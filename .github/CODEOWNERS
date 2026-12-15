@@ -3,7 +3,7 @@
 #   置き換えるまでは誰にも届かない（GitHub のユーザー名に _ は使えないため、実在の人に当たらない）。
 # 一人開発なので全体を本人にする。CI・依存・ハーネスの設定（下の3つ）は特に本人が見る。
 # レビューを「必須」にするかは docs/ruleset.md の「Require review from Code Owners」（一人開発の注意あり）。
-* @YOUR_GITHUB_USERNAME
-/.github/ @YOUR_GITHUB_USERNAME
-/.claude/ @YOUR_GITHUB_USERNAME
-/.harness.json @YOUR_GITHUB_USERNAME
+* @yusu31
+/.github/ @yusu31
+/.claude/ @yusu31
+/.harness.json @yusu31
