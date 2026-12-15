@@ -78,7 +78,7 @@ jobs:
         run: |
           if [ -f backend/build.gradle ] || [ -f backend/build.gradle.kts ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "ok=false" >> "$GITHUB_OUTPUT"; echo "backend/ がまだ無いので手順を飛ばす"; fi
       - if: steps.has.outputs.ok == 'true'
-        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           # build.gradle の toolchain の版に合わせる
@@ -86,7 +86,7 @@ jobs:
       # v6 の既定の Enhanced キャッシュは独自ライセンスの部品で、利用規約への同意が要る。
       # cache-provider: basic は MIT のみで、規約が関わる部品を読み込まない（これを消すと規約に同意したことになる）
       - if: steps.has.outputs.ok == 'true'
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-provider: basic
       # cleanTest を先に実行する理由: 入力が変わらないとテストが UP-TO-DATE で飛ばされ、
