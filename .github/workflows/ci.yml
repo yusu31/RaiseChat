@@ -1,0 +1,98 @@
+name: CI
+
+# main 宛ての PR で実行する（merge 前に壊れていないか確かめる）。
+# main に入った後にも実行する（merge 結果そのものが健全かを確かめる）。
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# 使う部品（Actions）はタグではなくコミットの SHA（中身の指紋）で固定し、版は行末のコメントに書く。
+# タグは付け替えられるため（2026年に乗っ取りが続いた）。新しい版への更新は Dependabot が PR を出す（.github/dependabot.yml）。
+# checkout は persist-credentials: false（GitHub の鍵を作業フォルダに残さない。後の手順が乗っ取られても鍵を持ち出せない）。
+# 権限は読み取りだけ（このワークフローは何も書き込まない）。
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    name: 文書の試験（要件定義書の形）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r tests/requirements.txt
+      # -v で実行件数と各テスト名を表示する（0件で緑になるのを見逃さないため）
+      - run: python -m pytest -v
+
+  frontend:
+    name: フロントエンド（lint・テスト・ビルド）
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      # frontend/ が無いうち（Phase 4 より前）は、この job の手順を飛ばして緑にする。作ったら自動で動き出す
+      - id: has
+        working-directory: .
+        run: |
+          if [ -f frontend/package.json ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "ok=false" >> "$GITHUB_OUTPUT"; echo "frontend/ がまだ無いので手順を飛ばす"; fi
+      - if: steps.has.outputs.ok == 'true'
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          # 手元の Node の版に合わせる（手元と CI の結果が食い違わないように）
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # npm ci は package-lock.json のとおりに厳密に入れる
+      - if: steps.has.outputs.ok == 'true'
+        run: npm ci
+      - if: steps.has.outputs.ok == 'true'
+        run: npm run lint
+      - if: steps.has.outputs.ok == 'true'
+        run: npm run test:run
+      - if: steps.has.outputs.ok == 'true'
+        run: npm run build
+
+  backend:
+    name: バックエンド（ビルド・テスト）
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      # backend/ が無いうち（Phase 4 より前）は、この job の手順を飛ばして緑にする。作ったら自動で動き出す
+      - id: has
+        working-directory: .
+        run: |
+          if [ -f backend/build.gradle ] || [ -f backend/build.gradle.kts ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "ok=false" >> "$GITHUB_OUTPUT"; echo "backend/ がまだ無いので手順を飛ばす"; fi
+      - if: steps.has.outputs.ok == 'true'
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          # build.gradle の toolchain の版に合わせる
+          java-version: '21'
+      # v6 の既定の Enhanced キャッシュは独自ライセンスの部品で、利用規約への同意が要る。
+      # cache-provider: basic は MIT のみで、規約が関わる部品を読み込まない（これを消すと規約に同意したことになる）
+      - if: steps.has.outputs.ok == 'true'
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+      # cleanTest を先に実行する理由: 入力が変わらないとテストが UP-TO-DATE で飛ばされ、
+      # 件数が出ないまま成功扱いになるのを防ぐ
+      - if: steps.has.outputs.ok == 'true'
+        run: ./gradlew cleanTest build
+
+# DB を使うテストがある場合は、backend job に services: postgres を足す
+# （コンテナもタグでなくダイジェスト @sha256:... で固定する）。E2E（Playwright）は別 job として足す。

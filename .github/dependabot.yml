@@ -1,0 +1,51 @@
+# 依存の更新を、Dependabot に PR で出させる（docs/ruleset.md の「Dependabot」）。
+# 週1回（月曜の朝・日本時間）にまとめる。小さい更新（minor・patch）は1本の PR にまとめ、大きな版上げ（major）は出さない
+# （major は docs/tech-stack.md の決定の見直しと一緒に人が判断する。有効にした直後に major の PR が何本も出て決定とぶつかるため）。
+# 脆弱性の修正（security updates）は、この週1回を待たずに個別に出る（GitHub の設定で有効にする）。
+# 注意: major の除外は脆弱性の修正 PR にも効く。修正が major にしかないときは PR が出ないので、Security タブの通知を週1回見る。
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Tokyo
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    open-pull-requests-limit: 5
+    groups:
+      frontend-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: gradle
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Tokyo
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    open-pull-requests-limit: 5
+    groups:
+      backend-minor-and-patch:
+        update-types: [minor, patch]
+
+  # ci.yml の Actions（SHA で固定してある）を、新しい版の SHA に更新する PR を出す
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Tokyo
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      actions:
+        patterns: ["*"]
