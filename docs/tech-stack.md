@@ -15,6 +15,9 @@
 | 型 | TypeScript | 6.0.3 | 型つきの lint（typescript-eslint 8.76.0）が対応するのは 6.1 未満のため。最新の 7.0.2 は lint が未対応 | 比較済み |
 | 画面の組み立て | Vite | 8.4.4 | 手元で `/api`・`/ws` をバックエンドへ中継し、同じオリジンにできる（ADR-0002） | 比較なし（型に含まれる。Phase 5 で使って問題があれば比べる） |
 | データベース | PostgreSQL | 18（手元・CI・RDS で同じ版） | 前の制作物で使っている。RDS が 18.7 に対応（19 は RDS ではまだ試用版） | 比較済み（検索の方式は [ADR-0003](adr/0003-日本語の部分一致検索.md)） |
+| DB のマイグレーション | Flyway（`spring-boot-starter-flyway`） | Spring Boot が版を決める（Flyway の最新は 13.15.0・2026-12-17 確認） | SQL のファイルをそのまま書けて、適用済みの書き換えを検出して止まる（[database-design.md](database-design.md)）。RaiseTimeLine で使い、Spring Boot 4 では専用の starter が要ることも分かっている | 比較済み（下の却下案） |
+| ビルド（バックエンド） | Gradle（Wrapper） | 9.9.4（2026-12-10。Spring Boot 4.2 と組めるかは Phase 5 で確かめる） | RaiseTimeLine・TaskManagement で使った。Wrapper で版をリポジトリに固定できる | 比較済み（下の却下案） |
+| 入れ物（手元の DB・CI・公開のアプリ） | Docker／Docker Compose（`postgres:18`） | イメージは `postgres:18`（18.7） | 手元・CI・RDS の DB の版をそろえる。公開の ECS Fargate は入れ物の形が前提（ADR-0006） | 比較済み（下の却下案） |
 | ブラウザ通知 | Notification API（Service Worker の `showNotification()`） | ブラウザの標準 | 開いている間だけ通知。サーバーの部品が要らない | 比較済み（[ADR-0004](adr/0004-ブラウザ通知の送り方.md)） |
 | 添付の置き場 | Amazon S3（公開）／ディスク（手元） | — | API で検査して保存。取得は参加者だけ | 比較済み（[ADR-0005](adr/0005-添付ファイルの置き場.md)） |
 | CI・自動レビュー | GitHub Actions・claude-code-action・gitleaks | ワークフローで SHA 固定 | 講師の指定（自動コードレビュー） | 導入済み |
@@ -33,6 +36,12 @@
 | TypeScript 7.0 | 型つきの lint（typescript-eslint）が 6.1 未満までしか対応していない（2026-12-17） |
 | PostgreSQL 19 | RDS ではまだ試用版で、公開と手元の版をそろえられない |
 | JWT・Web Push・pg_trgm・App Runner ほか | 各 ADR の「検討した代替案」 |
+| Liquibase | 変更を XML・YAML でも書ける分、覚えることが多い。SQL を直接書く Flyway で足りる |
+| `schema.sql`（Spring Boot の起動時の SQL） | どこまで流したかを覚えないので、公開中の DB に足していく変更が管理できない |
+| Maven | 前作の 2 つが Gradle。同じ道具にして、ビルドの設定で迷う時間を減らす |
+| PostgreSQL を手元に直接入れる | CI・RDS と版をそろえにくい。消して作り直すのも面倒 |
+
+DB を読み書きする部品（MyBatis・Spring Data JDBC・JPA）は、Phase 5（土台）の縦の 1 本を作るときに比べて決める（SQL を文字列で連結しないことは、どれを選んでも守る）。
 
 ## 導入前に確認したこと
 - [x] 実在と最新版（`gh` や `npm view` などで確認。2026-12-17）
