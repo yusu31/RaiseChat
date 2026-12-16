@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RaiseChat プロトタイプ v3（使い捨て）</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;800&display=swap">
+<style>
+:root{--ink:#10292e;--deep:#0e3b43;--line:#2a5a62;--lime:#c6f432;--bg:#eef3ef;--coral:#ff6b4a;--err:#b3261e}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"M PLUS Rounded 1c",system-ui,sans-serif;font-size:14px;color:var(--ink);height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+.guide{display:flex;gap:4px 8px;flex-wrap:wrap;align-items:center;padding:6px 8px;background:#fff7d6;border-bottom:1px solid #e5d58a;font-size:12px}
+.guide select{max-width:100%;border:1px solid #b9a445;border-radius:6px;background:#fff;padding:2px}
+#hint{flex:1;min-width:200px}
+#root{flex:1;min-height:0;display:flex;position:relative}
+.btn{background:var(--lime);border-radius:24px;padding:8px 18px;font-weight:800}
+.btn.sub{background:#fff;border:2px solid var(--deep);padding:6px 14px}
+.btn.danger{background:var(--coral);color:#fff}
+.link{color:var(--deep);text-decoration:underline}
+.field{display:block;margin:12px 0}
+.field input,.field select{display:block;width:100%;margin-top:4px;padding:9px 14px;border:2px solid var(--line);border-radius:14px;background:#fff}
+.field small{opacity:.7}
+.error{color:var(--err);font-weight:800;margin:8px 0}
+/* ログイン・登録 */
+.auth{flex:1;overflow:auto;display:grid;place-items:center;padding:20px;background:var(--deep) radial-gradient(circle at 50% 50%,transparent 180px,var(--line) 181px 184px,transparent 185px)}
+.auth::before{content:"";position:absolute;left:0;right:0;top:50%;height:3px;background:var(--line)}
+.card{position:relative;background:#fff;border-radius:24px;padding:26px;width:min(380px,100%);border-bottom:8px solid var(--lime)}
+.card h1{font-size:26px}
+.card .btn{width:100%;margin:8px 0}
+/* 本体 */
+.side{width:240px;flex:none;display:flex;flex-direction:column;overflow:auto;padding:10px 8px;gap:2px;color:#eef7f2;background:var(--deep) radial-gradient(circle at 100% 100%,transparent 90px,var(--line) 91px 93px,transparent 94px)}
+.side select{background:#0a2d33;border:2px solid var(--line);border-radius:20px;padding:6px;color:#eef7f2}
+.side h2{font-size:12px;opacity:.7;padding:12px 8px 4px}
+.item{display:flex;gap:6px;align-items:center;width:100%;text-align:left;border-radius:20px;padding:6px 12px}
+.item.on{background:var(--lime);color:var(--ink);font-weight:800}
+.item.unread{font-weight:800}
+.badge{margin-left:auto;background:var(--coral);color:#fff;border-radius:10px;font-size:11px;padding:0 7px;font-weight:800}
+.main{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--bg)}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:9px 14px;background:#fff;border-bottom:3px solid var(--lime)}
+header .sp{margin-left:auto}
+header input{padding:5px 12px;border:1px solid #d8dee4;border-radius:20px;width:190px;max-width:100%}
+#menu{display:none;font-size:20px}
+.banner{background:#f4fdd6;padding:6px 14px;font-size:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.list{flex:1;overflow:auto;padding:6px 0}
+.msg{display:flex;gap:10px;background:#fff;margin:6px 12px;padding:10px 12px;border-radius:16px}
+.msg.mention{background:#f4fdd6;outline:2px solid var(--lime)}
+.av{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:800;overflow:hidden}
+.body{min-width:0;flex:1;overflow-wrap:anywhere}
+.meta{font-size:12px;color:#656d76;margin-left:8px;font-weight:400}
+.at{background:var(--lime);border-radius:4px;padding:0 3px;font-weight:800}
+pre{background:#f6f8fa;border:1px solid #d8dee4;border-radius:8px;padding:8px;margin:4px 0;overflow:auto;white-space:pre-wrap}
+code{background:#f6f8fa;border-radius:4px;padding:0 3px}
+blockquote{border-left:3px solid var(--line);padding-left:8px;opacity:.8}
+.body ul{padding-left:20px}
+.file{display:inline-block;border:1px solid #d8dee4;border-radius:12px;padding:8px 12px;margin:4px 4px 0 0}
+.media{width:220px;max-width:100%;height:120px;border-radius:12px;margin-top:4px;display:grid;place-items:center;background:linear-gradient(135deg,var(--line),var(--deep));color:#fff}
+.react{border:1px solid #d8dee4;border-radius:12px;padding:0 8px;margin:4px 4px 0 0;background:#fff}
+.react.mine{border-color:var(--deep);background:#f4fdd6}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;font-size:12px;color:var(--line)}
+.replies{color:var(--deep);font-weight:800}
+.compose{margin:0 12px 12px;background:#fff;border:2px solid var(--deep);border-radius:24px;padding:6px 8px;display:flex;gap:8px;align-items:center}
+.compose textarea{flex:1;border:0;outline:0;resize:none;min-width:0;padding:4px}
+.chips{margin:0 14px 4px;font-size:12px}
+.thread{width:330px;flex:none;border-left:1px solid #d8dee4;display:flex;flex-direction:column;background:var(--bg)}
+.empty{margin:40px auto;text-align:center;max-width:320px;padding:0 16px}
+.empty i{display:block;width:64px;height:64px;border:3px solid var(--line);border-radius:50%;margin:0 auto 14px;background:linear-gradient(var(--line),var(--line)) center/3px 100% no-repeat}
+.row{display:flex;gap:10px;align-items:center;background:#fff;border-radius:16px;margin:6px 12px;padding:10px 12px;flex-wrap:wrap}
+dialog{border:0;border-radius:24px;padding:22px;width:min(380px,92vw);margin:auto;color:var(--ink);border-bottom:8px solid var(--lime)}
+dialog::backdrop{background:#0e3b4388}
+dialog .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.toast{position:fixed;right:12px;bottom:80px;z-index:9;background:var(--ink);color:#fff;border-radius:16px;padding:12px 16px;max-width:min(300px,90vw)}
+@media (max-width:700px){
+  #menu{display:block}
+  .side{position:absolute;top:0;bottom:0;z-index:2;left:-260px}
+  #root.nav .side{left:0}
+  .thread{position:absolute;inset:0;width:auto;z-index:3}
+  header input{width:120px}
+}
+</style>
+</head>
+<body>
+<div class="guide">
+  <b>見本の操作:</b>
+  <select id="uc" aria-label="ユースケースを選ぶ"></select>
+  <span id="hint"></span>
+</div>
+<div id="root"></div>
+<dialog id="dlg"></dialog>
+<script>
+// 使い捨ての見本。データはメモリだけで、再読み込みすると元に戻る
+const PASS = "court-sample-2026!";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const users = {
+  sato:   {name:"佐藤", color:"#1f7a8c", status:"", pw:PASS},
+  suzuki: {name:"鈴木", color:"#7c4dbe", status:"🎧 作業中", pw:PASS},
+  tanaka: {name:"田中", color:"#2e7d4f", status:"", pw:PASS},
+  yamada: {name:"山田", color:"#b5651d", status:"", pw:PASS},
+};
+const wss = [
+  {id:1, name:"開発チーム", owner:"sato", members:["sato","suzuki","tanaka"]},
+  {id:2, name:"勉強会", owner:"suzuki", members:["suzuki","sato"]},
+];
+let chans = [
+  {id:"c1", ws:1, name:"雑談", priv:false, members:["sato","suzuki","tanaka"]},
+  {id:"c2", ws:1, name:"質問", priv:false, members:["sato","suzuki","tanaka"]},
+  {id:"c3", ws:1, name:"リーダー相談", priv:true, members:["sato"]},
+  {id:"c4", ws:1, name:"お知らせ", priv:false, members:["sato"]},
+  {id:"c5", ws:2, name:"読書", priv:false, members:["suzuki","sato"]},
+];
+let seq = 100;
+const m = (room, by, time, text, more={}) => ({id:++seq, room, by, time, text, reacts:{}, files:[], parent:null, ...more});
+const msgs = [
+  m("c1","sato","10:02","今週の**リリース手順**を確認しました。気になる点があれば返信ください。",{reacts:{"👍":["suzuki","tanaka"],"🎉":["tanaka"]}}),
+  m("c1","tanaka","10:15","テストはこのコマンドです\n```\n./gradlew test\n```"),
+  m("c1","sato","10:20","@suzuki 画面の案を見てもらえますか？\n- ログイン\n- チャンネル",{edited:true}),
+  m("c1","suzuki","10:24","見ます！ 参考はこれです https://example.com",{files:["画面の案.pdf","画面.png","操作.mp4"]}),
+  m("c2","tanaka","09:40","会議は何時からですか？"),
+  m("c2","sato","09:45","> 会議は何時からですか？\n明日の会議は *15 時* からです。~~14 時~~"),
+  m("c3","sato","09:00","来月の体制の話をここに残します。"),
+  m("dm:1:sato:suzuki","sato","11:00","少し相談いいですか？"),
+];
+msgs.push(m("c1","tanaka","10:05","手順3の順番が逆かもしれません。",{parent:msgs[0].id}));
+msgs.push(m("c1","sato","10:08","直しておきます。",{parent:msgs[0].id}));
+
+const S = {me:null, ws:1, view:"login", room:"c1", thread:null, q:"", notify:false, err:"", nav:false, unread:{sato:{c2:1}, suzuki:{c2:2, "dm:1:sato:suzuki":1}}, files:[]};
+const ws = () => wss.find((w) => w.id === S.ws);
+const isOwner = () => ws()?.owner === S.me;
+const myWs = () => wss.filter((w) => w.members.includes(S.me));
+const chan = (id=S.room) => chans.find((c) => c.id === id);
+const myChans = () => chans.filter((c) => c.ws === S.ws && c.members.includes(S.me));
+const dmId = (other) => `dm:${S.ws}:` + [S.me, other].sort().join(":");
+const dmOther = (room) => room.split(":").slice(2).find((u) => u !== S.me);
+const unread = (room) => S.unread[S.me]?.[room] || 0;
+
+const av = (id) => `<div class="av" style="background:${users[id].color}">${users[id].img ? "🏐" : esc(users[id].name[0])}</div>`;
+function md(text, members){
+  const blocks = [];
+  let h = esc(text).replace(/```\n?([\s\S]*?)```/g, (_, c) => `\u0000${blocks.push(`<pre>${c}</pre>`) - 1}\u0000`);
+  h = h.replace(/`([^`\n]+)`/g, "<code>$1</code>").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*(.+?)\*/g, "<i>$1</i>")
+    .replace(/~~(.+?)~~/g, "<s>$1</s>").replace(/^&gt; (.*)$/gm, "<blockquote>$1</blockquote>").replace(/^- (.*)$/gm, "<ul><li>$1</li></ul>")
+    .replace(/<\/ul>\n<ul>/g, "").replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noreferrer">$1</a>')
+    .replace(/@(\w+)/g, (all, id) => members.includes(id) ? `<span class="at">${all}</span>` : all)
+    .replace(/(<\/(ul|blockquote)>)\n/g, "$1").replace(/\n/g, "<br>");
+  return h.replace(/\u0000(\d+)\u0000/g, (_, i) => blocks[i]);
+}
+const roomMembers = (room) => room.startsWith("dm:") ? room.split(":").slice(2) : chan(room)?.members || [];
+function fileHtml(f){
+  if (/\.(png|jpe?g|gif)$/i.test(f)) return `<div class="media">🖼 ${esc(f)}（縮小表示）</div>`;
+  if (/\.(mp4|mov|webm)$/i.test(f)) return `<div class="media">▶ ${esc(f)}（その場で再生）</div>`;
+  return `<button class="file">📄 ${esc(f)} ⬇</button>`;
+}
+function msgHtml(x, inThread){
+  const members = roomMembers(x.room);
+  const replies = msgs.filter((r) => r.parent === x.id && !r.deleted).length;
+  const reacts = Object.entries(x.reacts).filter(([,v]) => v.length)
+    .map(([e,v]) => `<button class="react ${v.includes(S.me) ? "mine" : ""}" data-a="react" data-id="${x.id}" data-e="${e}">${e} ${v.length}</button>`).join("");
+  return `<div class="msg ${x.text.includes("@" + S.me) ? "mention" : ""}">${av(x.by)}<div class="body">
+    <b>${esc(users[x.by].name)}</b><span class="meta">${x.time}${x.edited ? "（編集済み）" : ""}</span>
+    <div>${md(x.text, members)}</div>${x.files.map(fileHtml).join("")}<div>${reacts}</div>
+    <div class="acts">${["👍","🎉","👀"].map((e) => `<button data-a="react" data-id="${x.id}" data-e="${e}" aria-label="${e} を付ける">${e}</button>`).join("")}
+    ${!inThread ? `<button class="${replies ? "replies" : ""}" data-a="thread" data-id="${x.id}">${replies ? `返信 ${replies} 件` : "返信"}</button>` : ""}
+    ${x.by === S.me ? `<button data-a="edit" data-id="${x.id}">編集</button><button data-a="del" data-id="${x.id}">削除</button>` : ""}</div></div></div>`;
+}
+const empty = (title, text, extra="") => `<div class="empty"><i></i><b>${title}</b><p>${text}</p>${extra}</div>`;
+const compose = (where, label) => `<div class="compose">${where === "main" ? '<button data-a="attach" aria-label="ファイルを添付">📎</button>' : ""}<textarea id="t-${where}" rows="1" placeholder="${esc(label)}" aria-label="${esc(label)}"></textarea><button class="btn" data-a="send" data-w="${where}">送信</button></div>`;
+
+function authView(){
+  const reg = S.view === "register";
+  return `<div class="auth"><form class="card" id="authForm"><h1>RaiseChat</h1><p>${reg ? "新規登録" : "ログイン"}</p>
+    <label class="field">ユーザーID${reg ? " <small>半角英数字と _ の 3〜20 文字</small>" : ""}<input name="id" autocomplete="off" value="${esc(S.typed ?? (reg ? "" : "sato"))}"></label>
+    <label class="field">パスワード${reg ? " <small>15〜64 文字</small>" : ""}<input name="pw" type="password" autocomplete="off" value="${reg ? "" : PASS}"></label>
+    ${S.err ? `<p class="error" role="alert">${S.err}</p>` : ""}
+    <button class="btn">${reg ? "登録する" : "ログイン"}</button>
+    <button type="button" class="link" data-a="go" data-v="${reg ? "login" : "register"}">${reg ? "ログインへ戻る" : "はじめての方は新規登録"}</button></form></div>`;
+}
+function sideHtml(){
+  const item = (label, attrs, on, n=0) => `<button class="item ${on ? "on" : ""} ${n ? "unread" : ""}" ${attrs}>${label}${n ? `<span class="badge">${n}</span>` : ""}</button>`;
+  const me = users[S.me];
+  const wsSelect = `<select id="wsSel" aria-label="ワークスペース">${myWs().map((w) => `<option value="${w.id}" ${w.id === S.ws ? "selected" : ""}>${esc(w.name)}</option>`).join("")}${ws() ? "" : "<option selected>（未参加）</option>"}<option value="new">＋ ワークスペースを作る</option></select>`;
+  const foot = `<h2>自分</h2>${item(`${esc(me.name)}${me.status ? "・" + esc(me.status) : ""}`, 'data-a="go" data-v="profile"', S.view === "profile")}${item("ログアウト", 'data-a="logout"')}`;
+  if (!ws()) return `<aside class="side">${wsSelect}${foot}</aside>`;
+  const others = ws().members.filter((u) => u !== S.me);
+  return `<aside class="side">${wsSelect}
+    <h2>チャンネル</h2>${myChans().map((c) => item(`${c.priv ? "🔒" : "#"} ${esc(c.name)}`, `data-a="room" data-id="${c.id}"`, S.view === "room" && S.room === c.id, unread(c.id))).join("")}
+    ${item("🔍 公開チャンネルを探す", 'data-a="go" data-v="browse"', S.view === "browse")}
+    ${isOwner() ? item("＋ チャンネルを追加", 'data-a="addChan"') : ""}
+    <h2>ダイレクトメッセージ</h2>${others.map((u) => item(esc(users[u].name), `data-a="room" data-id="${dmId(u)}"`, S.view === "room" && S.room === dmId(u), unread(dmId(u)))).join("") || '<p class="item">相手がまだいません</p>'}
+    <h2>ワークスペース</h2>${item("👥 メンバー一覧", 'data-a="go" data-v="members"', S.view === "members")}${foot}</aside>`;
+}
+function headerHtml(title, extra=""){
+  return `<header><button id="menu" data-a="menu" aria-label="メニュー">☰</button><b>${title}</b><span class="sp"></span>${extra}${ws() ? `<form id="search"><input name="q" value="${esc(S.q)}" placeholder="🔍 メッセージを検索" aria-label="メッセージを検索"></form>` : ""}</header>`;
+}
+function mainHtml(){
+  const banner = S.notify ? "" : `<div class="banner">自分あてのメンションをブラウザ通知で受け取れます（許可しない間は、赤い数字で分かります）<button class="btn sub" data-a="allow">通知を許可</button></div>`;
+  if (S.view === "profile") {
+    const u = users[S.me];
+    return headerHtml("プロフィール") + `<div class="list"><form class="card" id="profileForm" style="margin:12px auto">${av(S.me)}<button type="button" class="link" data-a="avatar">アバター画像を選ぶ</button>
+      <label class="field">表示名 <small>1〜30 文字</small><input name="name" maxlength="30" value="${esc(u.name)}"></label>
+      <label class="field">ステータス <small>100 文字まで</small><input name="status" maxlength="100" value="${esc(u.status)}"></label>
+      ${S.err ? `<p class="error" role="alert">${S.err}</p>` : ""}<button class="btn">保存</button></form></div>`;
+  }
+  if (!ws()) return headerHtml("RaiseChat") + empty("まだワークスペースがありません", "自分で作るか、招待されるのを待ちます。", '<button class="btn" data-a="newWs">ワークスペースを作る</button>');
+  if (S.view === "members") {
+    return headerHtml("メンバー一覧", isOwner() ? '<button class="btn" data-a="invite">招待する</button>' : "") + `<div class="list">${ws().members.map((id) => `<div class="row">${av(id)}<div><b>${esc(users[id].name)}</b> <small>@${id}</small><br>${esc(users[id].status)}</div><span style="margin-left:auto">${id === ws().owner ? "オーナー" : "メンバー"}</span>${isOwner() && id !== S.me ? `<button class="btn danger" data-a="kick" data-id="${id}">退出させる</button>` : ""}</div>`).join("")}</div>`;
+  }
+  if (S.view === "browse") {
+    const pub = chans.filter((c) => c.ws === S.ws && !c.priv);
+    return headerHtml("公開チャンネル") + `<div class="list">${pub.map((c) => `<div class="row"><b># ${esc(c.name)}</b><span>${c.members.length} 人</span><button class="btn ${c.members.includes(S.me) ? "sub" : ""}" style="margin-left:auto" data-a="join" data-id="${c.id}">${c.members.includes(S.me) ? "退出する" : "参加する"}</button></div>`).join("") || empty("公開チャンネルはありません", "オーナーが追加すると、ここに出ます。")}</div>`;
+  }
+  if (S.view === "search") {
+    const readable = [...myChans().map((c) => c.id), ...ws().members.map(dmId)];
+    const hits = msgs.filter((x) => !x.deleted && readable.includes(x.room) && x.text.toLowerCase().includes(S.q.toLowerCase()));
+    return headerHtml(`「${esc(S.q)}」の検索結果 ${hits.length} 件`) + `<div class="list">${hits.map((x) => `<div class="row"><button class="link" data-a="jump" data-id="${x.id}">${x.room.startsWith("dm:") ? "DM: " + esc(users[dmOther(x.room)].name) : "# " + esc(chan(x.room).name)}</button><div style="flex-basis:100%"><b>${esc(users[x.by].name)}</b><span class="meta">${x.time}</span><br>${md(x.text, roomMembers(x.room))}</div></div>`).join("") || empty("見つかりませんでした", "参加しているチャンネルと自分の DM だけを探します。")}</div>`;
+  }
+  const isDm = S.room.startsWith("dm:");
+  const c = isDm ? null : chan();
+  if (!isDm && (!c || c.ws !== S.ws || !c.members.includes(S.me))) return headerHtml("チャンネル") + empty("開いているチャンネルはありません", isOwner() ? "チャンネルを追加して始めます。" : "公開チャンネルに参加して始めます。", `<button class="btn" data-a="${isOwner() ? "addChan" : "go"}" data-v="browse">${isOwner() ? "チャンネルを追加" : "公開チャンネルを探す"}</button>`);
+  const title = isDm ? `${esc(users[dmOther(S.room)].name)} さんとの DM` : `${c.priv ? "🔒" : "#"} ${esc(c.name)}`;
+  const tools = isDm ? "" : (isOwner() ? `${c.priv ? '<button class="btn sub" data-a="invitePriv">招待</button>' : ""}<button class="btn sub" data-a="delChan">削除</button>` : "") + (c.priv ? "" : `<button class="btn sub" data-a="join" data-id="${c.id}">退出</button>`);
+  const top = msgs.filter((x) => x.room === S.room && !x.parent && !x.deleted);
+  return headerHtml(title, tools) + banner + `<div class="list">${top.map((x) => msgHtml(x)).join("") || empty("まだメッセージがありません", "最初の 1 通を送ってみましょう。")}</div>
+    ${S.files.length ? `<div class="chips">添付: ${S.files.map(esc).join("・")} <button class="link" data-a="clearFiles">外す</button></div>` : ""}
+    ${compose("main", (isDm ? users[dmOther(S.room)].name + " さん" : "#" + c.name) + " へのメッセージ")}`;
+}
+function threadHtml(){
+  const p = msgs.find((x) => x.id === S.thread && !x.deleted);
+  if (!p || S.view !== "room" || p.room !== S.room) return "";
+  return `<section class="thread"><header><b>スレッド</b><button class="sp" data-a="closeThread" aria-label="閉じる">✕</button></header><div class="list">${msgHtml(p, true)}${msgs.filter((x) => x.parent === p.id && !x.deleted).map((x) => msgHtml(x, true)).join("")}</div>${compose("thread", "返信する")}</section>`;
+}
+function render(){
+  const root = $("#root");
+  root.className = S.nav ? "nav" : "";
+  if (!S.me) { root.innerHTML = authView(); return; }
+  if (S.view === "room" && S.unread[S.me]) delete S.unread[S.me][S.room];
+  root.innerHTML = sideHtml() + `<main class="main">${mainHtml()}</main>` + (ws() ? threadHtml() : "");
+}
+
+function ask(title, fields, ok, onOk, danger){
+  const d = $("#dlg");
+  d.innerHTML = `<form><b>${title}</b>${fields}<p class="error" role="alert"></p><div class="foot"><button type="button" class="btn sub">やめる</button><button class="btn ${danger ? "danger" : ""}">${ok}</button></div></form>`;
+  d.querySelector(".sub").onclick = () => d.close();
+  d.querySelector("form").onsubmit = (e) => {
+    e.preventDefault();
+    const err = onOk(Object.fromEntries(new FormData(e.target)));
+    if (err) d.querySelector(".error").textContent = err;
+    else { d.close(); render(); }
+  };
+  d.showModal();
+}
+function toast(html){
+  const t = document.createElement("div");
+  t.className = "toast";
+  t.innerHTML = html;
+  document.body.append(t);
+  setTimeout(() => t.remove(), 4000);
+}
+function firstRoom(){ S.room = myChans()[0]?.id || ""; S.view = "room"; S.thread = null; S.q = ""; S.files = []; }
+function login(id){ S.typed = null; S.me = id; S.ws = myWs()[0]?.id || 0; S.err = ""; firstRoom(); }
+
+const actions = {
+  go: (b) => { S.view = b.dataset.v; S.err = ""; S.typed = null; S.thread = null; },
+  menu: () => { S.nav = !S.nav; },
+  logout: () => { S.typed = null; S.me = null; S.view = "login"; S.err = ""; },
+  room: (b) => { S.room = b.dataset.id; S.view = "room"; S.thread = null; S.files = []; },
+  thread: (b) => { S.thread = +b.dataset.id; },
+  closeThread: () => { S.thread = null; },
+  allow: () => { S.notify = true; toast("通知を許可しました。あとでメンションされると、ここに通知の見本が出ます。"); setTimeout(() => toast("<b>RaiseChat</b><br>田中さんがあなたをメンションしました<br>#雑談"), 4500); },
+  react: (b) => { const x = msgs.find((y) => y.id === +b.dataset.id); const v = x.reacts[b.dataset.e] ||= []; x.reacts[b.dataset.e] = v.includes(S.me) ? v.filter((u) => u !== S.me) : [...v, S.me]; },
+  attach: () => ask("ファイルを添付（見本）", `<label class="field">選ぶファイル<select name="f"><option>議事録.pdf（1MB）</option><option>写真.jpg（2MB）</option><option>録画.mp4（8MB）</option><option>大きい動画.mp4（25MB）</option><option>setup.exe（3MB）</option></select></label>`, "添付する", ({f}) => {
+    if (f.startsWith("大きい")) return "1 ファイルは 10MB までです";
+    if (f.includes(".exe")) return "この種類のファイルは送れません";
+    S.files.push(f.replace(/（.*）/, ""));
+  }),
+  clearFiles: () => { S.files = []; },
+  send: (b) => {
+    const w = b.dataset.w, box = $("#t-" + w), text = box.value.trim();
+    if (!text && !(w === "main" && S.files.length)) { toast("空のメッセージは送れません"); return false; }
+    if (text.length > 4000) { toast("本文は 4,000 文字までです"); return false; }
+    const now = new Date().toTimeString().slice(0, 5);
+    msgs.push(m(S.room, S.me, now, text, {parent: w === "thread" ? S.thread : null, files: w === "main" ? S.files.splice(0) : []}));
+    for (const u of roomMembers(S.room).filter((u) => u !== S.me)) { (S.unread[u] ||= {})[S.room] = (S.unread[u][S.room] || 0) + 1; }
+  },
+  edit: (b) => { const x = msgs.find((y) => y.id === +b.dataset.id); ask("メッセージを編集", `<label class="field">本文<input name="t" value="${esc(x.text.replace(/\n/g, " "))}"></label>`, "保存", ({t}) => { if (!t.trim()) return "空にはできません"; x.text = t; x.edited = true; }); },
+  del: (b) => { const x = msgs.find((y) => y.id === +b.dataset.id); ask("このメッセージを削除しますか？", "<p>全員の画面から消えます。</p>", "削除する", () => { x.deleted = true; }, true); },
+  join: (b) => { const c = chan(b.dataset.id); if (c.members.includes(S.me)) { c.members = c.members.filter((u) => u !== S.me); if (S.view === "room") S.view = "browse"; } else { c.members.push(S.me); S.room = c.id; S.view = "room"; } },
+  newWs: () => ask("ワークスペースを作る", `<label class="field">名前<input name="n" maxlength="30"></label>`, "作る", ({n}) => {
+    if (!n.trim()) return "名前を入れてください";
+    const id = wss.length + 1; wss.push({id, name:n.trim(), owner:S.me, members:[S.me]}); S.ws = id; firstRoom();
+  }),
+  addChan: () => ask("チャンネルを追加", `<label class="field">名前<input name="n" maxlength="30"></label><label class="field">種類<select name="p"><option value="">公開（誰でも参加できる）</option><option value="1">非公開（招待した人だけ）</option></select></label>`, "追加", ({n, p}) => {
+    if (!n.trim()) return "名前を入れてください";
+    const c = {id:"c" + ++seq, ws:S.ws, name:n.trim(), priv:!!p, members:[S.me]}; chans.push(c); S.room = c.id; S.view = "room"; S.thread = null;
+  }),
+  delChan: () => ask(`#${esc(chan().name)} を削除しますか？`, "<p>誰の一覧にも出なくなります。</p>", "削除する", () => { chans = chans.filter((c) => c.id !== S.room); firstRoom(); }, true),
+  invite: () => ask("ワークスペースに招待", `<label class="field">相手のユーザーID<input name="u" placeholder="例: yamada"></label>`, "招待する", ({u}) => {
+    if (!users[u]) return "そのユーザーID の人はいません";
+    if (ws().members.includes(u)) return "すでにメンバーです";
+    ws().members.push(u);
+  }),
+  invitePriv: () => { const rest = ws().members.filter((u) => !chan().members.includes(u)); ask("非公開チャンネルに招待", rest.length ? `<label class="field">メンバー<select name="u">${rest.map((u) => `<option value="${u}">${esc(users[u].name)}</option>`).join("")}</select></label>` : "<p>招待できるメンバーがいません。</p>", rest.length ? "招待する" : "閉じる", ({u}) => { if (u) chan().members.push(u); }); },
+  kick: (b) => { const u = b.dataset.id; ask(`${esc(users[u].name)} さんを退出させますか？`, "<p>このワークスペースのチャンネルとメッセージが見られなくなります。</p>", "退出させる", () => {
+    ws().members = ws().members.filter((x) => x !== u);
+    chans.filter((c) => c.ws === S.ws).forEach((c) => { c.members = c.members.filter((x) => x !== u); });
+  }, true); },
+  avatar: () => { users[S.me].img = true; toast("画像を選んだことにしました（見本）"); },
+  jump: (b) => { const x = msgs.find((y) => y.id === +b.dataset.id); S.room = x.room; S.view = "room"; S.thread = x.parent; S.q = ""; },
+};
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-a]");
+  if (!b) { if (S.nav && !e.target.closest(".side")) { S.nav = false; $("#root").className = ""; } return; }
+  const a = b.dataset.a;
+  if (a !== "menu") S.nav = false;
+  if (actions[a](b) === false) return;
+  if (!$("#dlg").open) render();
+});
+document.addEventListener("change", (e) => {
+  if (e.target.id !== "wsSel") return;
+  if (e.target.value === "new") { render(); actions.newWs(); return; }
+  S.ws = +e.target.value; firstRoom(); render();
+});
+document.addEventListener("submit", (e) => {
+  const f = e.target, fid = f.getAttribute("id"); // f.id は name="id" の入力欄に上書きされる
+  if (f.closest("dialog")) return;
+  e.preventDefault();
+  const v = Object.fromEntries(new FormData(f));
+  if (fid === "search") { if (!v.q.trim()) return; S.q = v.q.trim(); S.view = "search"; S.thread = null; }
+  if (fid === "profileForm") {
+    if (!v.name.trim()) S.err = "表示名を入れてください";
+    else { Object.assign(users[S.me], {name:v.name.trim(), status:v.status}); S.err = ""; toast("保存しました"); }
+  }
+  if (fid === "authForm") {
+    S.typed = v.id;
+    if (S.view === "register") {
+      if (!/^\w{3,20}$/.test(v.id)) S.err = "ユーザーID は半角英数字と _ の 3〜20 文字です";
+      else if (users[v.id]) S.err = "そのユーザーID はすでに使われています";
+      else if (v.pw.length < 15 || v.pw.length > 64) S.err = "パスワードは 15〜64 文字にしてください";
+      else { users[v.id] = {name:v.id, color:"#0e3b43", status:"", pw:v.pw}; login(v.id); }
+    } else if (users[v.id]?.pw === v.pw) login(v.id);
+    else S.err = "ユーザーID かパスワードが違います";
+  }
+  render();
+});
+
+const UC = [
+  ["自由に触る", "sato", "ログイン画面からでも始められます。佐藤（sato）はオーナー、鈴木（suzuki）はメンバー。パスワードは入力済みです。"],
+  ["UC-01 登録して情報を整える", null, "新規登録 → 左下の自分の名前 → 表示名・ステータス・画像を保存 → 「ワークスペースを作る」か招待を待つ。"],
+  ["UC-02 チームの場を作る（オーナー）", "sato", "左上の「＋ ワークスペースを作る」→ メンバー一覧で yamada を招待 → 公開と非公開のチャンネルを追加 → 非公開の方で「招待」。"],
+  ["UC-03 チャンネルで話す（メンバー）", "suzuki", "公開チャンネルを探して参加 → 投稿（**太字** も使える）→ 📎 添付 → 絵文字 → 返信 → 自分の投稿を編集・削除。"],
+  ["UC-04 自分あての話に気づく（メンバー）", "suzuki", "左の赤い数字を見る → #質問 を開くと 0 になる → 「通知を許可」で通知の見本が出る。"],
+  ["UC-05 DM で相談し、前の話を探す", "suzuki", "左の「佐藤」で DM を送る → 右上の検索で「会議」→ 結果の行き先を押す。"],
+  ["UC-06 抜ける人を外す（オーナー）", "sato", "メンバー一覧 → 田中さんを「退出させる」→ 一覧と DM から消える。"],
+];
+$("#uc").innerHTML = UC.map((u, i) => `<option value="${i}">${u[0]}</option>`).join("");
+$("#uc").onchange = (e) => {
+  const [, who, hint] = UC[e.target.value];
+  $("#hint").textContent = hint;
+  if ($("#dlg").open) $("#dlg").close();
+  S.nav = false;
+  if (who) login(who); else { S.me = null; S.view = "register"; S.err = ""; S.typed = null; }
+  render();
+};
+$("#hint").textContent = UC[0][2];
+render();
+</script>
+</body>
+</html>
