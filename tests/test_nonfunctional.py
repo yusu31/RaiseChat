@@ -56,3 +56,15 @@ def test_every_target_value_contains_a_number():
         if not re.search(r"\d", re.sub(r"[A-Z]+-\d+", "", cells[1]))
     ]
     assert no_number == [], f"目標値に数字が無い項目: {no_number}"
+
+
+def test_password_length_matches_between_requirements_and_features():
+    """§5 の「安全（パスワード）」と features.md の AC-03 で、パスワードの最小・最大文字数が同じ。"""
+    row = next(c for c in nonfunctional_rows() if c[0] == "安全（パスワード）")
+    want = re.search(r"(\d+) 文字以上.*?(\d+) 文字まで", row[1])
+    assert want, f"§5 の目標値から文字数を読めない: {row[1]}"
+    features = (REQUIREMENTS.parent / "features.md").read_text(encoding="utf-8")
+    ac = next(l for l in features.splitlines() if l.startswith("- AC-03:"))
+    got = re.search(r"パスワードは\s*(\d+)〜(\d+)\s*文字", ac)
+    assert got, f"AC-03 から文字数を読めない: {ac}"
+    assert got.groups() == want.groups(), f"AC-03 {got.groups()} と §5 {want.groups()} が違う"
