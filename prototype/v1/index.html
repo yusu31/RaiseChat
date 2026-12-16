@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RaiseChat 画面の見本（使い捨て）</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,"Yu Gothic UI",sans-serif;font-size:14px;height:100dvh;display:flex;flex-direction:column;color:#1f2328}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.pick{display:flex;gap:6px;padding:6px 8px;background:#fff7d6;border-bottom:1px solid #e5d58a;flex-wrap:wrap;align-items:center}
+.pick button{border:1px solid #b9a445;border-radius:6px;padding:4px 10px;background:#fff}
+.pick button[aria-pressed="true"]{background:#1f2328;color:#fff;border-color:#1f2328}
+#app{flex:1;display:flex;min-height:0;position:relative}
+.rail{width:64px;background:#1e1f22;display:none;flex-direction:column;align-items:center;gap:8px;padding:10px 0;flex:none}
+.ws{width:44px;height:44px;border-radius:14px;background:#404249;color:#fff;font-weight:700}
+.ws.on{background:#5865f2}
+.side{width:240px;flex:none;display:flex;flex-direction:column;overflow:auto;padding:10px 8px;gap:1px}
+.side select{font:inherit;padding:6px;border-radius:6px;margin-bottom:6px}
+.side h2{font-size:12px;opacity:.7;padding:12px 8px 4px}
+.item{display:flex;gap:6px;align-items:center;width:100%;text-align:left;padding:6px 8px;border-radius:6px}
+.item.on{background:var(--sel)}
+.item.unread{font-weight:700}
+.badge{margin-left:auto;background:#d1242f;color:#fff;border-radius:10px;font-size:11px;padding:0 6px}
+.main{flex:1;display:flex;flex-direction:column;min-width:0;background:#fff}
+header{display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid #d8dee4}
+header input{margin-left:auto;font:inherit;padding:5px 10px;border:1px solid #d8dee4;border-radius:6px;width:min(220px,40%)}
+#menu{display:none}
+.list{flex:1;overflow:auto;padding:8px 0}
+.msg{display:flex;gap:10px;padding:6px 14px}
+.msg:hover{background:#f6f8fa}
+.msg.mention{background:#fff8c5}
+.av{width:36px;height:36px;border-radius:8px;flex:none;display:grid;place-items:center;color:#fff;font-weight:700}
+.body{min-width:0;overflow-wrap:anywhere}
+.meta{font-size:12px;color:#656d76;margin-left:8px;font-weight:400}
+.at{background:#ddf4ff;color:#0969da;border-radius:4px;padding:0 3px}
+pre{background:#f6f8fa;border:1px solid #d8dee4;border-radius:6px;padding:8px;margin:4px 0;overflow:auto}
+.file{display:inline-block;border:1px solid #d8dee4;border-radius:8px;padding:8px 12px;margin-top:4px}
+.react{border:1px solid #d8dee4;border-radius:12px;padding:0 8px;margin:4px 4px 0 0}
+.replies{color:#0969da;font-weight:600;margin-top:2px;display:block}
+.compose{margin:0 14px 12px;border:1px solid #d8dee4;border-radius:10px;padding:8px;display:flex;gap:8px}
+.compose input{flex:1;border:0;font:inherit;outline:0;min-width:0}
+.thread{width:320px;flex:none;border-left:1px solid #d8dee4;display:none;flex-direction:column;background:#fff}
+.thread.open{display:flex}
+.inline{margin:6px 0 0;border-left:3px solid #d8dee4}
+.inline .msg{padding:4px 10px}
+.inline .compose{margin:4px 10px}
+/* 案A: Slack に近い（濃い色のサイドバー・上で切り替え・右にスレッド） */
+.a .side{background:#3f0e40;color:#eee;--sel:#1164a3}
+.a .side select{background:#2b0a2c;color:#fff;border:1px solid #6b3a6c}
+/* 案B: Discord に近い（左端にワークスペースの列・暗い一覧・右にスレッド） */
+.b .rail{display:flex}
+.b .side{background:#2b2d31;color:#dbdee1;--sel:#404249}
+.b .side select{display:none}
+.b .av{border-radius:50%}
+/* 案C: 明るく簡素（明るいサイドバー・スレッドはメッセージの下に開く） */
+.c .side{background:#f6f8fa;border-right:1px solid #d8dee4;--sel:#dbeafe}
+.wsname{display:none;font-weight:700;padding:4px 8px}
+.b .wsname{display:block}
+@media (max-width:700px){
+  #menu{display:block;font-size:20px}
+  .side,.rail{position:absolute;top:0;bottom:0;z-index:2;left:-320px}
+  #app.nav .side{left:0}
+  #app.nav.b .rail{left:0}
+  #app.nav.b .side{left:64px}
+  .thread.open{position:absolute;inset:0;width:auto;z-index:3}
+}
+</style>
+</head>
+<body>
+<div class="pick">
+  <b>見本を切り替える:</b>
+  <button data-v="a">A: Slack 寄り</button>
+  <button data-v="b">B: Discord 寄り</button>
+  <button data-v="c">C: 明るく簡素</button>
+  <span>「返信」を押すとスレッドが開きます</span>
+</div>
+<div id="app">
+  <nav class="rail">
+    <button class="ws on">開発</button>
+    <button class="ws">勉強</button>
+    <button class="ws" title="ワークスペースを作る">＋</button>
+  </nav>
+  <aside class="side">
+    <div class="wsname">開発チーム</div>
+    <select aria-label="ワークスペース"><option>開発チーム</option><option>勉強会</option><option>＋ ワークスペースを作る</option></select>
+    <h2>チャンネル</h2>
+    <button class="item on"># 雑談</button>
+    <button class="item unread"># 質問 <span class="badge">3</span></button>
+    <button class="item">🔒 リーダー相談</button>
+    <button class="item">＋ チャンネルを追加（オーナー）</button>
+    <h2>ダイレクトメッセージ</h2>
+    <button class="item unread">佐藤 <span class="badge">1</span></button>
+    <button class="item">田中</button>
+    <h2>自分</h2>
+    <button class="item">鈴木・🎧 作業中</button>
+    <button class="item">メンバーを招待（オーナー）</button>
+    <button class="item">ログアウト</button>
+  </aside>
+  <main class="main">
+    <header><button id="menu" aria-label="メニュー">☰</button><b># 雑談</b><input placeholder="メッセージを検索"></header>
+    <div class="list" id="list"></div>
+    <div class="compose"><button title="ファイルを添付">📎</button><input placeholder="#雑談 へのメッセージ（マークダウンが使えます）"><button>送信</button></div>
+  </main>
+  <section class="thread" id="thread">
+    <header><b>スレッド</b><button id="close" style="margin-left:auto">✕</button></header>
+    <div class="list" id="tlist"></div>
+    <div class="compose"><input placeholder="返信する"><button>送信</button></div>
+  </section>
+</div>
+<script>
+const msg = (name, color, time, html, cls = "") =>
+  `<div class="msg ${cls}"><div class="av" style="background:${color}">${name[0]}</div><div class="body"><b>${name}</b><span class="meta">${time}</span><div>${html}</div></div></div>`;
+const react = '<button class="react">👍 2</button><button class="react">🎉 1</button>';
+const parent = msg("佐藤", "#0969da", "10:02", "今週の<b>リリース手順</b>を確認しました。気になる点があれば返信ください。" + "<br>" + react + '<button class="replies">返信 2 件</button>');
+const rest =
+  msg("田中", "#1a7f37", "10:15", "テストはこのコマンドです<pre>./gradlew test</pre>") +
+  msg("佐藤", "#0969da", "10:20", '<span class="at">@suzuki</span> 画面の案を見てもらえますか？（編集済み）', "mention") +
+  msg("鈴木", "#8250df", "10:24", '見ます！<br><span class="file">📄 画面の案.pdf（1.2MB）</span>');
+const replies =
+  msg("田中", "#1a7f37", "10:05", "手順3の順番が逆かもしれません。") +
+  msg("佐藤", "#0969da", "10:08", "直しておきます。");
+const $ = (id) => document.getElementById(id);
+const app = $("app");
+function show(v) {
+  app.className = v;
+  $("list").innerHTML = parent + rest;
+  $("tlist").innerHTML = parent.replace(/<button class="replies">.*?<\/button>/, "") + replies;
+  $("thread").classList.remove("open");
+  document.querySelectorAll("[data-v]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === v));
+}
+document.querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => show(b.dataset.v)));
+$("list").addEventListener("click", (e) => {
+  const btn = e.target.closest(".replies");
+  if (!btn) return;
+  if (app.classList.contains("c")) {
+    const old = btn.parentElement.querySelector(".inline");
+    if (old) return old.remove();
+    btn.insertAdjacentHTML("afterend", `<div class="inline">${replies}<div class="compose"><input placeholder="返信する"><button>送信</button></div></div>`);
+  } else $("thread").classList.add("open");
+});
+$("close").onclick = () => $("thread").classList.remove("open");
+$("menu").onclick = (e) => { e.stopPropagation(); app.classList.toggle("nav"); };
+document.querySelector(".main").addEventListener("click", () => app.classList.remove("nav"));
+show("a");
+</script>
+</body>
+</html>
