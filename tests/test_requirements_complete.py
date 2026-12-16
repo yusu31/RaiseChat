@@ -29,3 +29,13 @@ def test_every_required_feature_appears_in_a_use_case():
     used = {f for b in blocks for f in re.findall(r"F-\d+", b)}
     missing = [f for f, _, c in feature_rows(text) if c == "必須" and f not in used]
     assert missing == [], f"どのユースケースにも無い必須の機能: {missing}"
+
+
+def test_additions_are_listed_in_readme():
+    """「🟦 追加」の前提（P-xx）は、README の追加一覧にも載っている（講義の指定: 追加した分を分かるようにする）。"""
+    added = re.findall(r"^\| (P-\d+) \| 🟦 追加", REQUIREMENTS.read_text(encoding="utf-8"), re.M)
+    assert added, "requirements.md に「🟦 追加」の前提が無い"
+    readme = (REQUIREMENTS.parent.parent / "README.md").read_text(encoding="utf-8")
+    listed = section(readme, "こちらの判断で追加したもの")
+    missing = [p for p in added if p not in listed]
+    assert missing == [], f"README の追加一覧に無い: {missing}"
