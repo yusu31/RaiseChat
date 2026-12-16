@@ -16,6 +16,24 @@ permissions:
   contents: read
 
 jobs:
+  secret-scan:
+    name: 秘密情報の検査（gitleaks）
+    runs-on: ubuntu-latest
+    # このリポジトリは公開。鍵・トークンを誤ってコミットすると、消しても履歴に残って全世界から見える。
+    # 履歴ぜんぶ（fetch-depth: 0）を検査して、PR の段階で止める。権限は読み取りだけ（PR の一覧を読むのに pull-requests: read）
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # 個人のアカウントのリポジトリなのでライセンスキーは不要（組織のリポジトリでは要る）
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   docs:
     name: 文書の試験（要件定義書の形）
     runs-on: ubuntu-latest
