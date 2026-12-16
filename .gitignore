@@ -33,3 +33,8 @@ dist/
 # Java / Gradle
 .gradle/
 build/
+
+# Terraform の state（秘密の値が平文で入る）
+*.tfstate
+*.tfstate.*
+.terraform/

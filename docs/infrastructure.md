@@ -81,5 +81,6 @@ flowchart LR
 | DB のパスワード | `.env` | CI の中だけの使い捨ての値（ワークフローに書いてよい。外から届かない入れ物のため） | Secrets Manager（RDS が作る管理パスワード） |
 | CloudFront → ALB の秘密のヘッダーの値 | 不要 | 不要 | Secrets Manager（Terraform が乱数で作る） |
 | 自動コードレビューのトークン | 不要 | GitHub の Secrets（`CLAUDE_CODE_OAUTH_TOKEN`） | 不要 |
+| Terraform の state（秘密のヘッダーの値が平文で入る） | 不要 | 不要 | 本人の手元のファイル（`*.tfstate` を `.gitignore` に入れる。リポジトリに入れない）。destroy の後に消す |
 | AWS の鍵 | 本人の手元の AWS の設定（ルートユーザーは使わない・MFA） | **置かない**（CI からクラウドを触らない） | タスクのロール（鍵を持たせない） |
 | 確認用のアカウントのパスワード（ADR-0007） | — | — | 本人が講師に直接渡す。リポジトリ・Issue・PR に書かない |
