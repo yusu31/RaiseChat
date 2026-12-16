@@ -74,3 +74,18 @@ def test_acceptance_criteria_ids_are_unique():
     names = [n for n, _ in ids]
     dup = sorted({n for n in names if names.count(n) > 1})
     assert dup == [], f"重複した AC 番号: {dup}"
+
+
+def test_feature_ids_are_unique():
+    """機能の F 番号が重複しない（同じ番号を2行書いても緑になる穴を塞ぐ）。"""
+    ids = [f for f, _, _ in feature_rows(read_features())]
+    dup = sorted({f for f in ids if ids.count(f) > 1})
+    assert dup == [], f"重複した F 番号: {dup}"
+
+
+def test_every_acceptance_section_belongs_to_a_listed_feature():
+    """AC の節の F 番号は、すべて機能一覧にある（打ち間違いの見出しを残さない）。"""
+    text = read_features()
+    listed = {f for f, _, _ in feature_rows(text)}
+    orphan = sorted(set(acs_by_feature(text)) - listed)
+    assert orphan == [], f"機能一覧に無い F 番号の AC 節: {orphan}"
