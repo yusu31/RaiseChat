@@ -122,6 +122,7 @@ const msgs = [
   m("c2","sato","09:45","> 会議は何時からですか？\n明日の会議は *15 時* からです。~~14 時~~"),
   m("c3","sato","09:00","来月の体制の話をここに残します。"),
   m("dm:1:sato:suzuki","sato","11:00","少し相談いいですか？"),
+  m("dm:1:sato:tanaka","tanaka","09:10","引き継ぎ資料の場所は、チャンネルに書いておきます。"),
 ];
 msgs.push(m("c1","tanaka","10:05","手順3の順番が逆かもしれません。",{parent:msgs[0].id}));
 msgs.push(m("c1","sato","10:08","直しておきます。",{parent:msgs[0].id}));
@@ -134,6 +135,9 @@ const chan = (id=S.room) => chans.find((c) => c.id === id);
 const myChans = () => chans.filter((c) => c.ws === S.ws && c.members.includes(S.me));
 const dmId = (other) => `dm:${S.ws}:` + [S.me, other].sort().join(":");
 const dmOther = (room) => room.split(":").slice(2).find((u) => u !== S.me);
+// 退出した人との DM は、残った側だけが読める（送れない）
+const left = (room) => room.startsWith("dm:") && !ws().members.includes(dmOther(room));
+const partners = () => [...new Set([...ws().members.filter((u) => u !== S.me), ...msgs.filter((x) => x.room.startsWith(`dm:${S.ws}:`) && x.room.split(":").includes(S.me)).map((x) => dmOther(x.room))])];
 const unread = (room) => S.unread[S.me]?.[room] || 0;
 
 const av = (id) => `<div class="av" style="background:${users[id].color}">${users[id].img ? "🏐" : esc(users[id].name[0])}</div>`;
@@ -155,15 +159,16 @@ function fileHtml(f){
 }
 function msgHtml(x, inThread){
   const members = roomMembers(x.room);
+  const locked = left(x.room);
   const replies = msgs.filter((r) => r.parent === x.id && !r.deleted).length;
   const reacts = Object.entries(x.reacts).filter(([,v]) => v.length)
-    .map(([e,v]) => `<button class="react ${v.includes(S.me) ? "mine" : ""}" data-a="react" data-id="${x.id}" data-e="${e}">${e} ${v.length}</button>`).join("");
+    .map(([e,v]) => `<button class="react ${v.includes(S.me) ? "mine" : ""}" data-a="react" data-id="${x.id}" data-e="${e}" ${locked ? "disabled" : ""}>${e} ${v.length}</button>`).join("");
   return `<div class="msg ${x.text.includes("@" + S.me) ? "mention" : ""}">${av(x.by)}<div class="body">
     <b>${esc(users[x.by].name)}</b><span class="meta">${x.time}${x.edited ? "（編集済み）" : ""}</span>
     <div>${md(x.text, members)}</div>${x.files.map(fileHtml).join("")}<div>${reacts}</div>
-    <div class="acts">${["👍","🎉","👀"].map((e) => `<button data-a="react" data-id="${x.id}" data-e="${e}" aria-label="${e} を付ける">${e}</button>`).join("")}
-    ${!inThread ? `<button class="${replies ? "replies" : ""}" data-a="thread" data-id="${x.id}">${replies ? `返信 ${replies} 件` : "返信"}</button>` : ""}
-    ${x.by === S.me ? `<button data-a="edit" data-id="${x.id}">編集</button><button data-a="del" data-id="${x.id}">削除</button>` : ""}</div></div></div>`;
+    <div class="acts">${(locked ? [] : ["👍","🎉","👀"]).map((e) => `<button data-a="react" data-id="${x.id}" data-e="${e}" aria-label="${e} を付ける">${e}</button>`).join("")}
+    ${!inThread && (!locked || replies) ? `<button class="${replies ? "replies" : ""}" data-a="thread" data-id="${x.id}">${replies ? `返信 ${replies} 件` : "返信"}</button>` : ""}
+    ${x.by === S.me && !locked ? `<button data-a="edit" data-id="${x.id}">編集</button><button data-a="del" data-id="${x.id}">削除</button>` : ""}</div></div></div>`;
 }
 const empty = (title, text, extra="") => `<div class="empty"><i></i><b>${title}</b><p>${text}</p>${extra}</div>`;
 const compose = (where, label) => `<div class="compose">${where === "main" ? '<button data-a="attach" aria-label="ファイルを添付">📎</button>' : ""}<textarea id="t-${where}" rows="1" placeholder="${esc(label)}" aria-label="${esc(label)}"></textarea><button class="btn" data-a="send" data-w="${where}">送信</button></div>`;
@@ -183,12 +188,12 @@ function sideHtml(){
   const wsSelect = `<select id="wsSel" aria-label="ワークスペース">${myWs().map((w) => `<option value="${w.id}" ${w.id === S.ws ? "selected" : ""}>${esc(w.name)}</option>`).join("")}${ws() ? "" : "<option selected>（未参加）</option>"}<option value="new">＋ ワークスペースを作る</option></select>`;
   const foot = `<h2>自分</h2>${item(`${esc(me.name)}${me.status ? "・" + esc(me.status) : ""}`, 'data-a="go" data-v="profile"', S.view === "profile")}${item("ログアウト", 'data-a="logout"')}`;
   if (!ws()) return `<aside class="side">${wsSelect}${foot}</aside>`;
-  const others = ws().members.filter((u) => u !== S.me);
+  const others = partners();
   return `<aside class="side">${wsSelect}
     <h2>チャンネル</h2>${myChans().map((c) => item(`${c.priv ? "🔒" : "#"} ${esc(c.name)}`, `data-a="room" data-id="${c.id}"`, S.view === "room" && S.room === c.id, unread(c.id))).join("")}
     ${item("🔍 公開チャンネルを探す", 'data-a="go" data-v="browse"', S.view === "browse")}
     ${isOwner() ? item("＋ チャンネルを追加", 'data-a="addChan"') : ""}
-    <h2>ダイレクトメッセージ</h2>${others.map((u) => item(esc(users[u].name), `data-a="room" data-id="${dmId(u)}"`, S.view === "room" && S.room === dmId(u), unread(dmId(u)))).join("") || '<p class="item">相手がまだいません</p>'}
+    <h2>ダイレクトメッセージ</h2>${others.map((u) => item(esc(users[u].name) + (ws().members.includes(u) ? "" : "（退出）"), `data-a="room" data-id="${dmId(u)}"`, S.view === "room" && S.room === dmId(u), unread(dmId(u)))).join("") || '<p class="item">相手がまだいません</p>'}
     <h2>ワークスペース</h2>${item("👥 メンバー一覧", 'data-a="go" data-v="members"', S.view === "members")}${foot}</aside>`;
 }
 function headerHtml(title, extra=""){
@@ -212,7 +217,7 @@ function mainHtml(){
     return headerHtml("公開チャンネル") + `<div class="list">${pub.map((c) => `<div class="row"><b># ${esc(c.name)}</b><span>${c.members.length} 人</span><button class="btn ${c.members.includes(S.me) ? "sub" : ""}" style="margin-left:auto" data-a="join" data-id="${c.id}">${c.members.includes(S.me) ? "退出する" : "参加する"}</button></div>`).join("") || empty("公開チャンネルはありません", "オーナーが追加すると、ここに出ます。")}</div>`;
   }
   if (S.view === "search") {
-    const readable = [...myChans().map((c) => c.id), ...ws().members.map(dmId)];
+    const readable = [...myChans().map((c) => c.id), ...partners().map(dmId)];
     const hits = msgs.filter((x) => !x.deleted && readable.includes(x.room) && x.text.toLowerCase().includes(S.q.toLowerCase()));
     return headerHtml(`「${esc(S.q)}」の検索結果 ${hits.length} 件`) + `<div class="list">${hits.map((x) => `<div class="row"><button class="link" data-a="jump" data-id="${x.id}">${x.room.startsWith("dm:") ? "DM: " + esc(users[dmOther(x.room)].name) : "# " + esc(chan(x.room).name)}</button><div style="flex-basis:100%"><b>${esc(users[x.by].name)}</b><span class="meta">${x.time}</span><br>${md(x.text, roomMembers(x.room))}</div></div>`).join("") || empty("見つかりませんでした", "参加しているチャンネルと自分の DM だけを探します。")}</div>`;
   }
@@ -224,12 +229,12 @@ function mainHtml(){
   const top = msgs.filter((x) => x.room === S.room && !x.parent && !x.deleted);
   return headerHtml(title, tools) + banner + `<div class="list">${top.map((x) => msgHtml(x)).join("") || empty("まだメッセージがありません", "最初の 1 通を送ってみましょう。")}</div>
     ${S.files.length ? `<div class="chips">添付: ${S.files.map(esc).join("・")} <button class="link" data-a="clearFiles">外す</button></div>` : ""}
-    ${compose("main", (isDm ? users[dmOther(S.room)].name + " さん" : "#" + c.name) + " へのメッセージ")}`;
+    ${left(S.room) ? '<div class="banner">相手はこのワークスペースを退出しました。過去のやりとりは読めますが、送れません。</div>' : compose("main", (isDm ? users[dmOther(S.room)].name + " さん" : "#" + c.name) + " へのメッセージ")}`;
 }
 function threadHtml(){
   const p = msgs.find((x) => x.id === S.thread && !x.deleted);
   if (!p || S.view !== "room" || p.room !== S.room) return "";
-  return `<section class="thread"><header><b>スレッド</b><button class="sp" data-a="closeThread" aria-label="閉じる">✕</button></header><div class="list">${msgHtml(p, true)}${msgs.filter((x) => x.parent === p.id && !x.deleted).map((x) => msgHtml(x, true)).join("")}</div>${compose("thread", "返信する")}</section>`;
+  return `<section class="thread"><header><b>スレッド</b><button class="sp" data-a="closeThread" aria-label="閉じる">✕</button></header><div class="list">${msgHtml(p, true)}${msgs.filter((x) => x.parent === p.id && !x.deleted).map((x) => msgHtml(x, true)).join("")}</div>${left(p.room) ? "" : compose("thread", "返信する")}</section>`;
 }
 function render(){
   const root = $("#root");
@@ -352,7 +357,7 @@ const UC = [
   ["UC-03 チャンネルで話す（メンバー）", "suzuki", "公開チャンネルを探して参加 → 投稿（**太字** も使える）→ 📎 添付 → 絵文字 → 返信 → 自分の投稿を編集・削除。"],
   ["UC-04 自分あての話に気づく（メンバー）", "suzuki", "左の赤い数字を見る → #質問 を開くと 0 になる → 「通知を許可」で通知の見本が出る。"],
   ["UC-05 DM で相談し、前の話を探す", "suzuki", "左の「佐藤」で DM を送る → 右上の検索で「会議」→ 結果の行き先を押す。"],
-  ["UC-06 抜ける人を外す（オーナー）", "sato", "メンバー一覧 → 田中さんを「退出させる」→ 一覧と DM から消える。"],
+  ["UC-06 抜ける人を外す（オーナー）", "sato", "メンバー一覧 → 田中さんを「退出させる」→ 一覧から消える。左の「田中（退出）」の DM は読めるが送れない。"],
 ];
 $("#uc").innerHTML = UC.map((u, i) => `<option value="${i}">${u[0]}</option>`).join("");
 $("#uc").onchange = (e) => {
