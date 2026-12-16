@@ -2,7 +2,7 @@
 
 | 作成日 | バージョン | 作成者 | ステータス |
 |---|---|---|---|
-| 2026-12-15 | 1.2 | yusu31 | Phase 1 承認済み（2026-12-16）・Phase 3 設計中 |
+| 2026-12-15 | 1.3 | yusu31 | Phase 1 承認済み（2026-12-16）・Phase 3 設計中 |
 
 ## 改訂履歴
 | バージョン | 日付 | 変更者 | 変更内容 |
@@ -13,6 +13,7 @@
 | 1.0 | 2026-12-16 | yusu31 | 追加したものの一覧を README に置いた。Phase 1 を本人が承認 |
 | 1.1 | 2026-12-16 | yusu31 | Phase 2: プロトタイプで見つけた細部を前提 P-18〜20 に追加（AC-55） |
 | 1.2 | 2026-12-17 | yusu31 | Phase 3: 方式の決定（ADR-0001〜0008）を未決の一覧に反映。ブラウザ通知の範囲を前提 P-21 に追加 |
+| 1.3 | 2026-12-17 | yusu31 | Phase 3: 設計文書（画面・DB・API・インフラ・運用）と権限の対応表へのリンク |
 
 ## 1. 概要
 ### 目的
@@ -135,7 +136,7 @@ RaiseTech 特級編の課題（講義 No.46）。講師の方針は、答えを�
 出典（2026-12-16 に確認）: [web.dev: Core Web Vitals のしきい値](https://web.dev/articles/defining-core-web-vitals-thresholds)／[OWASP Top 10:2025](https://owasp.org/Top10/2025/0x00_2025-Introduction/)／[NIST SP 800-63B-4 認証器](https://pages.nist.gov/800-63-4/sp800-63b/authenticators)／[OWASP File Upload Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html)／[OWASP WebSocket Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html)
 
 ## 6〜9. 画面・データ・API・インフラ
-中身は分冊に書く（ここには書き写さない）。分冊は今は雛形で、Phase 3（基本設計）で埋める。
+中身は分冊に書く（ここには書き写さない）。Phase 3（基本設計）で書いた。権限の対応表（役割×操作）は [design.md §3](design.md)、運用は [operations.md](operations.md)。
 
 | § | 項目 | 正本 | いつ |
 |---|---|---|---|
