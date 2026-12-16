@@ -50,5 +50,9 @@ def test_every_nonfunctional_row_has_exactly_four_columns():
 
 def test_every_target_value_contains_a_number():
     """目標値に数字がある（「確かめられる数値で書く」という §5 の決まりを検査にする）。"""
-    no_number = [cells[0] for cells in nonfunctional_rows() if not re.search(r"\d", cells[1])]
+    # 「P-13」「AC-01」のような参照番号の数字は、目標値の数字として数えない
+    no_number = [
+        cells[0] for cells in nonfunctional_rows()
+        if not re.search(r"\d", re.sub(r"[A-Z]+-\d+", "", cells[1]))
+    ]
     assert no_number == [], f"目標値に数字が無い項目: {no_number}"
