@@ -155,6 +155,37 @@ input {
   border: 0;
   font-size: 20px;
 }
+.content {
+  padding: 14px;
+}
+.rows {
+  list-style: none;
+  padding: 0;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  background: #fff;
+  border-radius: 16px;
+  padding: 10px 12px;
+  margin: 6px 0;
+}
+.row .avatar {
+  width: 36px;
+  height: 36px;
+  font-size: 16px;
+}
+.who {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.btn.danger {
+  background: var(--err);
+  color: #fff;
+}
 .veil {
   display: none;
 }

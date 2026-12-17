@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { updateProfile, uploadAvatar, type Me } from './api.ts'
+import Avatar from './Avatar.tsx'
 
 const MAX_AVATAR_BYTES = 10 * 1024 * 1024
 
@@ -54,17 +55,7 @@ function Profile({ me, onChange }: Props) {
     <main className="page">
       <form className="card" onSubmit={handleSubmit}>
         <p>@{me.loginId}</p>
-        {me.hasAvatar ? (
-          <img
-            className="avatar"
-            alt="自分のアバター"
-            src={`/api/users/${me.loginId}/avatar?v=${version}`}
-          />
-        ) : (
-          <span className="avatar" role="img" aria-label="既定のアバター">
-            {Array.from(me.displayName)[0]}
-          </span>
-        )}
+        <Avatar {...me} alt="自分のアバター" version={version} />
         <label className="field">
           画像を選ぶ <small>JPEG・PNG・WebP・GIF、10MB まで</small>
           <input

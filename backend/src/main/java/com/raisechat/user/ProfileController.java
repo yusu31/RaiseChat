@@ -55,8 +55,9 @@ class ProfileController {
 	@GetMapping("/api/users/{loginId}/avatar")
 	ResponseEntity<byte[]> avatarOf(@PathVariable String loginId, Principal principal) {
 		User user = users.findByLoginId(loginId);
-		// ワークスペースが無い間は本人だけ。F-04・F-05 で「同じワークスペースの人」へ広げる（A-03）
-		if (user == null || user.id() != Long.parseLong(principal.getName())) {
+		// 本人か、同じワークスペースのメンバーだけ（design.md の A-03）
+		long me = Long.parseLong(principal.getName());
+		if (user == null || (user.id() != me && !users.sharesWorkspace(me, user.id()))) {
 			throw notFound();
 		}
 		String key = users.findAvatarKey(user.id());

@@ -80,3 +80,22 @@ export const listWorkspaces = async (): Promise<Workspace[]> =>
 
 export const createWorkspace = async (name: string): Promise<Workspace> =>
   (await (await request('POST', '/api/workspaces', { name })).json()) as Workspace
+
+export type Member = {
+  loginId: string
+  displayName: string
+  statusText: string | null
+  hasAvatar: boolean
+  role: 'OWNER' | 'MEMBER'
+}
+
+export const listMembers = async (workspaceId: number): Promise<Member[]> =>
+  (await (await request('GET', `/api/workspaces/${workspaceId}/members`)).json()) as Member[]
+
+export const inviteMember = async (workspaceId: number, loginId: string): Promise<void> => {
+  await request('POST', `/api/workspaces/${workspaceId}/members`, { loginId })
+}
+
+export const kickMember = async (workspaceId: number, loginId: string): Promise<void> => {
+  await request('DELETE', `/api/workspaces/${workspaceId}/members/${loginId}`)
+}

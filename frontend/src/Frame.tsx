@@ -1,7 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link, Navigate, Route, Routes, useLocation, useMatch, useNavigate, useParams } from 'react-router'
 import { listWorkspaces, type Me, type Workspace } from './api.ts'
 import CreateWorkspaceDialog from './CreateWorkspaceDialog.tsx'
+import Members from './Members.tsx'
 import Profile from './Profile.tsx'
 
 type Props = { me: Me; onChange: (me: Me) => void; onLogout: () => void }
@@ -22,6 +23,17 @@ function Frame({ me, onChange, onLogout }: Props) {
   useEffect(() => {
     listWorkspaces().then(setWorkspaces, (e: Error) => setError(e.message))
   }, [])
+
+  // キックされたなどで入れなくなったら、一覧を取り直してから入れる場所へ移る
+  const handleLost = useCallback(() => {
+    listWorkspaces().then(
+      (list) => {
+        setWorkspaces(list)
+        void navigate('/', { replace: true, state: { notice: LOST } })
+      },
+      (e: Error) => setError(e.message),
+    )
+  }, [navigate])
 
   if (error) {
     return (
@@ -86,6 +98,14 @@ function Frame({ me, onChange, onLogout }: Props) {
           ))}
           <option value="new">＋ ワークスペースを作る</option>
         </select>
+        {workspaces.some((w) => String(w.id) === current) && (
+          <>
+            <h2>ワークスペース</h2>
+            <Link className="item" to={`/w/${current}/members`}>
+              メンバー一覧
+            </Link>
+          </>
+        )}
         <h2>自分</h2>
         <Link className="item" to="/profile">
           {me.displayName}
@@ -104,6 +124,21 @@ function Frame({ me, onChange, onLogout }: Props) {
           <Route
             path="/w/:wsId"
             element={<WorkspacePage workspaces={workspaces} render={page} />}
+          />
+          <Route
+            path="/w/:wsId/members"
+            element={
+              <WorkspacePage workspaces={workspaces} render={page}>
+                {(workspace) => (
+                  <Members
+                    key={workspace.id}
+                    workspaceId={workspace.id}
+                    isOwner={workspace.isOwner}
+                    onLost={handleLost}
+                  />
+                )}
+              </WorkspacePage>
+            }
           />
           <Route
             path="/"
@@ -132,9 +167,14 @@ function Frame({ me, onChange, onLogout }: Props) {
   )
 }
 
-type PageProps = { workspaces: Workspace[]; render: (title: string, children: ReactNode) => ReactNode }
+type PageProps = {
+  workspaces: Workspace[]
+  render: (title: string, children: ReactNode) => ReactNode
+  children?: (workspace: Workspace) => ReactNode
+}
 
-function WorkspacePage({ workspaces, render }: PageProps) {
+/** 入っているワークスペースだけを出す。無い番号は、入れる最初の場所へ移す */
+function WorkspacePage({ workspaces, render, children }: PageProps) {
   const { wsId } = useParams()
   const workspace = workspaces.find((w) => String(w.id) === wsId)
   if (!workspace) {
@@ -143,9 +183,13 @@ function WorkspacePage({ workspaces, render }: PageProps) {
   }
   return render(
     workspace.name,
-    <div className="empty">
-      <p>チャンネルはまだありません</p>
-    </div>,
+    children ? (
+      children(workspace)
+    ) : (
+      <div className="empty">
+        <p>チャンネルはまだありません</p>
+      </div>
+    ),
   )
 }
 

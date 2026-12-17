@@ -34,6 +34,12 @@ public interface UserMapper {
 			""")
 	void updateProfile(long id, String displayName, String statusText);
 
+	@Select("""
+			SELECT EXISTS (SELECT 1 FROM workspace_members a JOIN workspace_members b USING (workspace_id)
+			               WHERE a.user_id = #{userId} AND b.user_id = #{otherId})
+			""")
+	boolean sharesWorkspace(long userId, long otherId);
+
 	@Select("SELECT avatar_key::text FROM users WHERE id = #{id}")
 	String findAvatarKey(long id);
 
