@@ -144,4 +144,12 @@ class UnreadApiTest {
 		unread(outsider).andExpect(status().isNotFound());
 		read(outsider, "1").andExpect(status().isNotFound());
 	}
+
+	@Test
+	void 削除したチャンネルは未読の一覧に出ない() throws Exception {
+		message(sato, null);
+		unread(suzuki).andExpect(jsonPath("$.length()").value(1));
+		jdbc.update("UPDATE channels SET deleted_at = now() WHERE id = ?", channel);
+		unread(suzuki).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+	}
 }

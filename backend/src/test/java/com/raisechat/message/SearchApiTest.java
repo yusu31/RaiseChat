@@ -165,4 +165,12 @@ class SearchApiTest {
 		mvc.perform(get("/api/channels/{id}/messages", channel).param("around", ids.get(29).toString())
 				.with(user(Long.toString(owner)))).andExpect(status().isForbidden());
 	}
+
+	@Test
+	void 削除したチャンネルの本文は出ない() throws Exception {
+		message(channel, null, "合言葉");
+		search(sato, "合言葉").andExpect(jsonPath("$.length()").value(1));
+		jdbc.update("UPDATE channels SET deleted_at = now() WHERE id = ?", channel);
+		search(sato, "合言葉").andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+	}
 }
