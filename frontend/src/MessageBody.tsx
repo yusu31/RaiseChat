@@ -42,13 +42,19 @@ const components: Components = {
   img: ({ src, alt }) => link(typeof src === 'string' ? src : undefined, alt || src),
 }
 
+// 全体がリンクになっている場所（検索の結果）では、中のリンクを文字にする
+const textOnly: Components = {
+  a: ({ children }) => children,
+  img: ({ src, alt }) => alt || (typeof src === 'string' ? src : ''),
+}
+
 /** 本文のマークダウン（F-12）。HTML は解釈せず文字のまま出る（react-markdown の既定） */
-function MessageBody({ body, mentions }: { body: string; mentions: string[] }) {
+function MessageBody({ body, mentions, noLinks }: { body: string; mentions: string[]; noLinks?: boolean }) {
   const mentioned = new Set(mentions.map((id) => id.toLowerCase()))
 
   return (
     <div className="body">
-      <Markdown remarkPlugins={[remarkGfm, remarkBreaks]} rehypePlugins={[highlight(mentioned)]} components={components}>
+      <Markdown remarkPlugins={[remarkGfm, remarkBreaks]} rehypePlugins={[highlight(mentioned)]} components={noLinks ? textOnly : components}>
         {body}
       </Markdown>
     </div>

@@ -124,3 +124,19 @@ test('見つからないときは、探す範囲を伝える', async () => {
   await screen.findByText('見つかりませんでした')
   expect(screen.getByText('参加しているチャンネルと自分の DM だけを探します')).toBeTruthy()
 })
+
+test('検索の結果は装飾して出し、記号は出さない。結果の中にリンクは作らない', async () => {
+  hits = [hit(10, '**明日の練習** [資料](https://example.com/a) ![図](https://example.com/b.png)')]
+  render(
+    <MemoryRouter initialEntries={['/w/1/search?q=練習']}>
+      <App />
+    </MemoryRouter>,
+  )
+  const strong = await screen.findByText('明日の練習')
+  expect(strong.tagName).toBe('STRONG')
+  const result = strong.closest('a')!
+  expect(result.textContent).not.toContain('**')
+  expect(result.textContent).toContain('資料')
+  expect(result.querySelector('a, img')).toBeNull()
+})
+

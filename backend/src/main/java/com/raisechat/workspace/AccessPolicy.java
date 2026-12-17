@@ -40,11 +40,20 @@ public class AccessPolicy {
 	 */
 	public ChannelAccess visibleChannel(long channelId, long userId) {
 		ChannelAccess channel = workspaces.findChannelAccess(channelId, userId);
-		if (channel == null || (!channel.kind().equals("PUBLIC") && !channel.isParticipant())) {
+		if (!seen(channel)) {
 			log.warn("見えないチャンネルへの操作を止めた userId={} channelId={}", userId, channelId);
 			throw channelNotFound();
 		}
 		return channel;
+	}
+
+	/** 存在を知ってよいか。公開はメンバー全員、非公開と DM は参加者だけ */
+	public boolean canSee(long channelId, long userId) {
+		return seen(workspaces.findChannelAccess(channelId, userId));
+	}
+
+	private static boolean seen(ChannelAccess channel) {
+		return channel != null && (channel.kind().equals("PUBLIC") || channel.isParticipant());
 	}
 
 	/** チャンネルの操作（削除・参加・退出・招待）。DM は当事者でも無いものとして扱う（design.md §3.2 の 5） */

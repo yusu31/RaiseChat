@@ -326,6 +326,20 @@ class MessageApiTest {
 		assertThat(removal.get(5, TimeUnit.SECONDS)).isEqualTo(1);
 	}
 
+	// design.md §3.2 の 3: 見えない投稿と無い投稿は、同じ答え（説明の文まで）
+	@Test
+	void 見えない投稿の番号と無い番号は同じ404を返す() throws Exception {
+		long hidden = message(secret, author, "秘密の投稿");
+		for (long id : List.of(hidden, hidden + 999)) {
+			for (ResultActions result : List.of(edit(other, id, "x"), remove(other, id),
+					send(get("/api/messages/{id}/replies", id), other),
+					send(put("/api/messages/{id}/reactions/{emoji}", id, "👍"), other))) {
+				result.andExpect(status().isNotFound())
+						.andExpect(jsonPath("$.detail").value("このメッセージは見られません"));
+			}
+		}
+	}
+
 	@Test
 	void 未ログインは401() throws Exception {
 		mvc.perform(get("/api/channels/{id}/messages", open)).andExpect(status().isUnauthorized());
