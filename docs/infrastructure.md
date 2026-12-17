@@ -6,6 +6,8 @@
 
 ## 構成
 
+公開の構成のコードは [terraform/](../terraform/README.md)。
+
 ### 手元（開発）
 | 部品 | 動かし方 | ポート |
 |---|---|---|
@@ -44,7 +46,7 @@ flowchart LR
 | 部品 | 設定の要点 | 理由 |
 |---|---|---|
 | CloudFront | HTTPS だけ（HTTP は HTTPS へ転送）。`/api/*`・`/ws` は ALB へ、キャッシュしない・Cookie とヘッダーを全部渡す。それ以外は S3 へ、知らないパスは `index.html` を返す（画面の中の移動のため）。**この置き換えは CloudFront の「カスタムエラーレスポンス」では作らない**。カスタムエラーレスポンスは配信全体（`/api/*` を含む）に効くので、API の 403・404 が `index.html` の 200 に化け、画面が権限の拒否を見分けられなくなる（文書では確認済み＝ADR-0011。実物は Phase 7-d の後に確かめる）。代わりに、画面（S3）の振り分けにだけ CloudFront Functions を付け、拡張子の無いパスを `/index.html` に書き換える | ADR-0002（Cookie）・ADR-0004（通知は HTTPS が前提） |
-| CloudFront → ALB のヘッダー | ①自分の CloudFront だけが付ける**秘密のヘッダー**（値は Secrets Manager）②`CloudFront-Viewer-Address`（送り元の IP。オリジンリクエストポリシーで渡す） | ADR-0008（IP の偽装を防ぐ） |
+| CloudFront → ALB のヘッダー | ①自分の CloudFront だけが付ける**秘密のヘッダー**（値は Terraform が乱数で作る。読む相手がいないので Secrets Manager には置かない）②`CloudFront-Viewer-Address`（送り元の IP。オリジンリクエストポリシーで渡す） | ADR-0008（IP の偽装を防ぐ） |
 | ALB | セキュリティグループは CloudFront のマネージドプレフィックスリストだけを許可。**さらにリスナーの規則で秘密のヘッダーを確かめ、無い・違うときは 403**。アイドルタイムアウトは WebSocket が切れにくいよう 300 秒（推測。Phase 10 で確かめる） | プレフィックスリストは他人の CloudFront も通すため（ADR-0008） |
 | ECS Fargate | タスクは 1 つに固定（自動で増やさない）。0.25vCPU・0.5GB から始め、足りなければ 0.5vCPU・1GB。足りるかは Phase 7-d の後に同じ大きさのタスクで測る（Argon2id の 1 回の照合・添付の中身の判定・51MB の送信。design.md §4.1） | ADR-0001（内蔵ブローカー）・ADR-0002（メモリのセッション） |
 | RDS | 公開しない（アプリのセキュリティグループからだけ）。自動バックアップ 1 日 1 回・保存 1 日以上。暗号化を有効にする | §5 の復旧（RPO 24 時間） |
@@ -75,7 +77,7 @@ flowchart LR
 | 項目 | 月額の目安 | 本人確認 |
 |---|---|---|
 | 手元・CI | $0（GitHub Actions は公開リポジトリの無料枠） | 不要 |
-| Phase 7-d の後の AWS の確認（S3 に数回置く・Fargate を短時間。作ったら消す） | 数円（推測） | **実行の直前に確認** |
+| Phase 7-d の後の AWS の確認（S3 に数回置く・Fargate を短時間。作ったら消す） | 1 回 約 $0.2（約 25 円。2 時間動かす見込み。時間単価は下の行。推測） | **実行の直前に確認** |
 | 公開（時間で課金される部分。約 $0.080／時） | 2 週間で約 $27（動かし続けると 730 時間で約 $58） | **Phase 10 の apply の直前に確認**（無料プランか有料プランかも一緒に） |
 | CloudFront・S3・通信量 | 数円（確認の規模。推測） | 同上 |
 
@@ -87,7 +89,7 @@ flowchart LR
 | 秘密 | 手元 | CI | 公開 |
 |---|---|---|---|
 | DB のパスワード | `.env` | CI の中だけの使い捨ての値（ワークフローに書いてよい。外から届かない入れ物のため） | Secrets Manager（RDS が作る管理パスワード） |
-| CloudFront → ALB の秘密のヘッダーの値 | 不要 | 不要 | Secrets Manager（Terraform が乱数で作る） |
+| CloudFront → ALB の秘密のヘッダーの値 | 不要 | 不要 | Terraform が乱数で作る（state と AWS の設定の中だけ） |
 | 自動コードレビューのトークン | 不要 | GitHub の Secrets（`CLAUDE_CODE_OAUTH_TOKEN`） | 不要 |
 | Terraform の state（秘密のヘッダーの値が平文で入る） | 不要 | 不要 | 本人の手元のファイル（`*.tfstate` を `.gitignore` に入れる。リポジトリに入れない）。destroy の後に消す |
 | AWS の鍵 | 本人の手元の AWS の設定（ルートユーザーは使わない・MFA） | **置かない**（CI からクラウドを触らない） | タスクのロール（鍵を持たせない） |
