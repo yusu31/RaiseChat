@@ -43,16 +43,21 @@ flowchart LR
 
 | 部品 | 設定の要点 | 理由 |
 |---|---|---|
-| CloudFront | HTTPS だけ（HTTP は HTTPS へ転送）。`/api/*`・`/ws` は ALB へ、キャッシュしない・Cookie とヘッダーを全部渡す。それ以外は S3 へ、知らないパスは `index.html` を返す（画面の中の移動のため） | ADR-0002（Cookie）・ADR-0004（通知は HTTPS が前提） |
+| CloudFront | HTTPS だけ（HTTP は HTTPS へ転送）。`/api/*`・`/ws` は ALB へ、キャッシュしない・Cookie とヘッダーを全部渡す。それ以外は S3 へ、知らないパスは `index.html` を返す（画面の中の移動のため）。**この置き換えは CloudFront の「カスタムエラーレスポンス」では作らない**。カスタムエラーレスポンスは配信全体（`/api/*` を含む）に効くので、API の 403・404 が `index.html` の 200 に化け、画面が権限の拒否を見分けられなくなる（推測。Phase 6 で CloudFront の文書と実物で確かめる）。代わりに、画面（S3）の振り分けにだけ CloudFront Functions を付け、拡張子の無いパスを `/index.html` に書き換える | ADR-0002（Cookie）・ADR-0004（通知は HTTPS が前提） |
 | CloudFront → ALB のヘッダー | ①自分の CloudFront だけが付ける**秘密のヘッダー**（値は Secrets Manager）②`CloudFront-Viewer-Address`（送り元の IP。オリジンリクエストポリシーで渡す） | ADR-0008（IP の偽装を防ぐ） |
 | ALB | セキュリティグループは CloudFront のマネージドプレフィックスリストだけを許可。**さらにリスナーの規則で秘密のヘッダーを確かめ、無い・違うときは 403**。アイドルタイムアウトは WebSocket が切れにくいよう 300 秒（推測。Phase 10 で確かめる） | プレフィックスリストは他人の CloudFront も通すため（ADR-0008） |
-| ECS Fargate | タスクは 1 つに固定（自動で増やさない）。0.25vCPU・0.5GB から始め、足りなければ 0.5vCPU・1GB | ADR-0001（内蔵ブローカー）・ADR-0002（メモリのセッション） |
+| ECS Fargate | タスクは 1 つに固定（自動で増やさない）。0.25vCPU・0.5GB から始め、足りなければ 0.5vCPU・1GB。足りるかは Phase 6 で同じ大きさのタスクで測る（Argon2id の 1 回の照合・添付の中身の判定・51MB の送信。design.md §4.1） | ADR-0001（内蔵ブローカー）・ADR-0002（メモリのセッション） |
 | RDS | 公開しない（アプリのセキュリティグループからだけ）。自動バックアップ 1 日 1 回・保存 1 日以上。暗号化を有効にする | §5 の復旧（RPO 24 時間） |
 | S3（添付） | すべての公開アクセスを止める。アプリのロールだけが読み書きできる（最小権限）。取得は 5 分の署名つき URL | ADR-0005・AC-38 |
 | S3（画面） | 公開アクセスは止め、CloudFront（OAC）からだけ読める | |
 | アクセスログ | **CloudFront と ALB のアクセスログは有効にしない** | 送り元の IP が残るため（F-02 の法令確認・ADR-0006）。障害はアプリのログ（IP・本文を出さない。design.md §5）で調べる |
 | アプリのログ | CloudWatch Logs。保存は 7 日（推測。確認期間に足りる長さ） | 消し忘れても残る量を小さくする |
 | 新規登録 | 環境変数 `REGISTRATION_ENABLED=false` | ADR-0007（R-01） |
+
+### Phase 6 で先に確かめること（設計レビュー 2026-12-17。Phase 10 まで待つと、直しが公開の直前に集まるため）
+- CloudFront → ALB → Fargate を短い時間だけ作り（費用は**実行の直前に本人へ確認**。確かめたら destroy）、WebSocket が CloudFront 越しにつながる・心拍で 5 分以上切れない・Origin の確認が公開の URL で通り、他のオリジンで断られる（design.md §4.2）
+- API の 403・404 が `index.html` に化けない（上の CloudFront の行）
+- S3 の署名つき URL で返したときの `Content-Type`・`Content-Disposition`・`nosniff` の有無（design.md §4.1）
 
 ### 確かめること（Phase 10 の確認の表に入れる）
 - ALB へ直接送ったとき・秘密のヘッダー無しで送ったときに、どちらも届かない（403）
