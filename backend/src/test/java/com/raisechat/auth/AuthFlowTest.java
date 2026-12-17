@@ -55,6 +55,18 @@ class AuthFlowTest {
 		return response.statusCode();
 	}
 
+	// 公開では CloudFront から後ろが HTTP なので、接続を見て決めると Secure が落ちる（#42 で確認）
+	@Test
+	void CSRFのCookieは接続がHTTPでもSecureを付ける() throws Exception {
+		HttpResponse<Void> response = http.send(
+				HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/me")).build(),
+				HttpResponse.BodyHandlers.discarding());
+
+		assertThat(response.headers().allValues("set-cookie"))
+				.filteredOn(header -> header.startsWith("XSRF-TOKEN="))
+				.singleElement().asString().contains("; Secure").doesNotContain("HttpOnly");
+	}
+
 	@Test
 	void ログインのたびにセッション番号が入れ替わり古い番号は使えない() throws Exception {
 		assertThat(send("GET", "/api/me", null)).isEqualTo(401);
