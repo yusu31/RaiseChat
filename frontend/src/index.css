@@ -71,6 +71,18 @@ input {
 .link {
   color: var(--deep);
 }
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--deep);
+  color: var(--lime);
+  font-size: 28px;
+  font-weight: 800;
+}
 .error {
   color: var(--err);
   font-weight: 800;

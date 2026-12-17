@@ -27,12 +27,14 @@ async function request(method: string, path: string, body?: unknown): Promise<Re
     if (!csrfToken()) await fetch('/api/me')
     headers['X-XSRF-TOKEN'] = decodeURIComponent(csrfToken() ?? '')
   }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  // ファイル（FormData）の Content-Type は、区切りの文字列が要るのでブラウザに任せる
+  const isForm = body instanceof FormData
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
 
   const response = await fetch(path, {
     method,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
   })
   if (!response.ok) {
     const problem = (await response.json().catch(() => ({}))) as Problem
@@ -60,4 +62,13 @@ export const login = async (loginId: string, password: string): Promise<Me> =>
 
 export const logout = async (): Promise<void> => {
   await request('POST', '/api/auth/logout')
+}
+
+export const updateProfile = async (displayName: string, statusText: string): Promise<Me> =>
+  (await (await request('PATCH', '/api/me/profile', { displayName, statusText })).json()) as Me
+
+export const uploadAvatar = async (file: File): Promise<Me> => {
+  const form = new FormData()
+  form.append('file', file)
+  return (await (await request('PUT', '/api/me/avatar', form)).json()) as Me
 }

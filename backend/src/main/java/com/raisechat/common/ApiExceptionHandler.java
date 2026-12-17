@@ -12,6 +12,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /** エラーの形を Problem Details にそろえる（design.md §4.1）。入力した値は返さない */
@@ -27,6 +28,13 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 		ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, "入力を確かめてください");
 		problem.setProperty("errors", errors);
 		return ResponseEntity.status(status).body(problem);
+	}
+
+	@Override
+	protected ResponseEntity<Object> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException ex,
+			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+		return ResponseEntity.status(status)
+				.body(ProblemDetail.forStatusAndDetail(status, "ファイルは 10MB までです"));
 	}
 
 	@ExceptionHandler(AuthenticationException.class)
