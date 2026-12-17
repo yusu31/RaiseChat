@@ -42,3 +42,5 @@ build/
 # 手元に置いた添付・アバター（利用者の画像を含むので入れない）
 backend/data/
 *.tfplan
+
+e2e/results/

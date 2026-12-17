@@ -13,6 +13,8 @@
 | eslint-plugin-react-hooks | 7.1.1 | MIT | 可 | 導入したパッケージの package.json の license | 2026-12-17 |
 | globals | 17.15.0 | MIT | 可 | 導入したパッケージの package.json の license | 2026-12-17 |
 | vitest | 5.1.2 | MIT | 可 | 導入したパッケージの package.json の license | 2026-12-17 |
+| @playwright/test | 1.66.0 | Apache-2.0 | 可 | 導入したパッケージの package.json の license | 2026-12-18 |
+| @axe-core/playwright | 4.14.1 | MPL-2.0 | 可（テストにだけ使い、配る物に含めない） | 導入したパッケージの package.json の license | 2026-12-18 |
 | jsdom | 31.3.0 | MIT | 可 | 導入したパッケージの package.json の license | 2026-12-17 |
 | @testing-library/react / dom | 16.3.3 / 10.4.2 | MIT | 可 | 導入したパッケージの package.json の license | 2026-12-17 |
 | react-router | 8.5.5 | MIT | 可 | 導入したパッケージの package.json の license | 2026-12-17 |
