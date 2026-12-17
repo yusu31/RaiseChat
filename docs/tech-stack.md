@@ -16,6 +16,9 @@
 | 画面の組み立て | Vite | 8.4.4 | 手元で `/api`・`/ws` をバックエンドへ中継し、同じオリジンにできる（ADR-0002） | 比較なし（型に含まれる。Phase 5 で使って問題があれば比べる） |
 | データベース | PostgreSQL | 18（手元・CI・RDS で同じ版） | 前の制作物で使っている。RDS が 18.7 に対応（19 は RDS ではまだ試用版） | 比較済み（検索の方式は [ADR-0003](adr/0003-日本語の部分一致検索.md)） |
 | DB のマイグレーション | Flyway（`spring-boot-starter-flyway`） | Spring Boot が版を決める（Flyway の最新は 13.15.0・2026-12-17 確認） | SQL のファイルをそのまま書けて、適用済みの書き換えを検出して止まる（[database-design.md](database-design.md)）。RaiseTimeLine で使い、Spring Boot 4 では専用の starter が要ることも分かっている | 比較済み（下の却下案） |
+| DB の読み書き | MyBatis（`mybatis-spring-boot-starter`） | 4.1.0 | 設計の SQL（行のロックなど）をそのまま書ける | 比較済み（[ADR-0010](adr/0010-DBの読み書きはMyBatis.md)） |
+| 画面の切り替え | React Router（`react-router`） | 8.5.5 | React で広く使われ、URL ごとの画面とログインの移動を書ける | 比較済み（下の却下案） |
+| テスト用の DB | Testcontainers（`testcontainers-postgresql`） | Spring Boot が版を決める | テストのたびに空の PostgreSQL 18 を立て、手元と CI で同じになる | 比較済み（下の却下案） |
 | ビルド（バックエンド） | Gradle（Wrapper） | 9.9.4（2026-12-10。Spring Boot 4.2 と組めるかは Phase 5 で確かめる） | RaiseTimeLine・TaskManagement で使った。Wrapper で版をリポジトリに固定できる | 比較済み（下の却下案） |
 | 入れ物（手元の DB・CI・公開のアプリ） | Docker／Docker Compose（`postgres:18`） | イメージは `postgres:18`（18.7） | 手元・CI・RDS の DB の版をそろえる。公開の ECS Fargate は入れ物の形が前提（ADR-0006） | 比較済み（下の却下案） |
 | ブラウザ通知 | Notification API（Service Worker の `showNotification()`） | ブラウザの標準 | 開いている間だけ通知。サーバーの部品が要らない | 比較済み（[ADR-0004](adr/0004-ブラウザ通知の送り方.md)） |
@@ -45,10 +48,12 @@
 | Jest | Vite とは別に変換の設定が要る |
 | oxlint（Vite の雛形の標準） | 速いが、型の情報を使う検査は typescript-eslint で決めていた（TypeScript 6.0.3 の前提） |
 | JDK 25 を PC に入れる | PATH・`JAVA_HOME` が変わると、Java 21 の前の制作物に影響しうる |
+| TanStack Router | 型の検査が強いが、画面が 9 つの今の規模では覚えることの方が多い |
+| 画面の切り替えを自分で書く | 戻る操作や URL の値の扱いを作ることになる |
+| テストで共用の DB を使う（CI の services） | データが残って結果が変わりうる。手元と CI で準備の書き方が 2 つになる |
+| H2（メモリの DB） | PostgreSQL と SQL が違う（`ILIKE`・`FOR SHARE`・部分索引） |
 | Maven | 前作の 2 つが Gradle。同じ道具にして、ビルドの設定で迷う時間を減らす |
 | PostgreSQL を手元に直接入れる | CI・RDS と版をそろえにくい。消して作り直すのも面倒 |
-
-DB を読み書きする部品（MyBatis・Spring Data JDBC・JPA）は、Phase 5（土台）の縦の 1 本を作るときに比べて決める（SQL を文字列で連結しないことは、どれを選んでも守る）。
 
 ## 導入前に確認したこと
 - [x] 実在と最新版（`gh` や `npm view` などで確認。2026-12-17）

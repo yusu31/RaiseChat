@@ -1,0 +1,63 @@
+export type Me = {
+  loginId: string
+  displayName: string
+  statusText: string | null
+  hasAvatar: boolean
+}
+
+/** API が返した失敗。message は画面にそのまま出せる日本語 */
+export class ApiError extends Error {
+  readonly status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+type Problem = { detail?: string; errors?: { message: string }[] }
+
+// サーバーが Cookie に入れた CSRF トークン（ADR-0002）
+const csrfToken = () => /(?:^|; )XSRF-TOKEN=([^;]*)/.exec(document.cookie)?.[1]
+
+async function request(method: string, path: string, body?: unknown): Promise<Response> {
+  const headers: Record<string, string> = {}
+  if (method !== 'GET') {
+    // ログアウトの直後などはトークンが無いので、先に取り直す
+    if (!csrfToken()) await fetch('/api/me')
+    headers['X-XSRF-TOKEN'] = decodeURIComponent(csrfToken() ?? '')
+  }
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+
+  const response = await fetch(path, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  if (!response.ok) {
+    const problem = (await response.json().catch(() => ({}))) as Problem
+    const message = problem.errors?.map((e) => e.message).join('／') ?? problem.detail
+    throw new ApiError(response.status, message ?? '通信に失敗しました。時間をおいて試してください')
+  }
+  return response
+}
+
+export async function fetchMe(): Promise<Me | null> {
+  try {
+    return (await (await request('GET', '/api/me')).json()) as Me
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return null
+    throw error
+  }
+}
+
+export const register = async (loginId: string, password: string): Promise<void> => {
+  await request('POST', '/api/auth/register', { loginId, password })
+}
+
+export const login = async (loginId: string, password: string): Promise<Me> =>
+  (await (await request('POST', '/api/auth/login', { loginId, password })).json()) as Me
+
+export const logout = async (): Promise<void> => {
+  await request('POST', '/api/auth/logout')
+}

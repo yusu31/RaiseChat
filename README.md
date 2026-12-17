@@ -58,17 +58,21 @@
 
 ## 起動手順
 
+必要なもの: Docker（起動しておく）・Node.js 24・Java 21 以上（ビルドに使う JDK 25 は Gradle が取得する）。
+
 ```bash
-# 1. DB 起動（初回・コンテナが落ちているときのみ）
-docker compose up -d
-# 2. バックエンド起動
-# 3. フロントエンド起動（別ターミナル）
+cp .env.example .env              # 初回だけ。中のパスワードを好きな値にする
+docker compose up -d              # DB
+(cd backend && sh ./gradlew bootRun)                 # API（8080）
+(cd frontend && npm ci && npm run dev)               # 画面（別の端末。5173）
 ```
 
-<!-- 実際のコマンドに書き換える。5ステップ以内に収める -->
+ブラウザで http://localhost:5173 を開く。
 
 ### 環境変数
-<!-- 必要な環境変数の名前と意味。値は書かない。`.env.example` を写して使う（`.env` は Git に入れない） -->
+| 名前 | 意味 |
+|---|---|
+| `POSTGRES_PASSWORD` | 手元の DB のパスワード（`.env` に書く。`.env` は Git に入れない） |
 
 ## 使い方
 

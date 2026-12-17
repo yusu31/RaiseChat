@@ -1,7 +1,81 @@
+/* 色と形は prototype/v3（コート）から */
 :root {
-  font-family: system-ui, sans-serif;
+  --ink: #10292e;
+  --deep: #0e3b43;
+  --line: #2a5a62;
+  --lime: #c6f432;
+  --bg: #eef3ef;
+  --err: #b3261e;
+  font-family: 'M PLUS Rounded 1c', system-ui, sans-serif;
+  font-size: 14px;
+  color: var(--ink);
 }
-
+* {
+  box-sizing: border-box;
+}
 body {
   margin: 0;
+  background: var(--bg);
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+.auth {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: var(--deep)
+    radial-gradient(circle at 50% 50%, transparent 180px, var(--line) 181px 184px, transparent 185px);
+}
+.card {
+  background: #fff;
+  border-radius: 24px;
+  padding: 26px;
+  width: min(380px, 100%);
+  border-bottom: 8px solid var(--lime);
+}
+.field {
+  display: block;
+  margin: 12px 0;
+}
+.field small {
+  opacity: 0.7;
+}
+.field input {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 9px 14px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+.btn {
+  background: var(--lime);
+  border: 0;
+  border-radius: 24px;
+  padding: 8px 18px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.card .btn {
+  width: 100%;
+  margin: 8px 0;
+}
+.btn:disabled {
+  opacity: 0.6;
+}
+.link {
+  color: var(--deep);
+}
+.error {
+  color: var(--err);
+  font-weight: 800;
+}
+.empty {
+  text-align: center;
+  padding: 60px 16px;
 }
