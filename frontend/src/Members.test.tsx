@@ -32,6 +32,7 @@ beforeEach(() => {
       Promise.resolve(new Response(data ? JSON.stringify(data) : null, { status }))
     if (path === '/api/me') return reply(200, me)
     if (path === '/api/workspaces') return reply(200, lost ? [] : [{ id: 1, name: '開発チーム', isOwner }])
+    if (path.endsWith('/channels')) return reply(200, [])
     if (method !== 'GET') sent.push(`${method} ${path} ${typeof init.body === 'string' ? init.body : ''}`.trim())
     if (failWith) return reply(409, { detail: failWith })
     if (method === 'POST') {

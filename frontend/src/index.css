@@ -249,3 +249,29 @@ dialog .link {
     background: #0e3b4355;
   }
 }
+.item[aria-current='page'] {
+  background: var(--line);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+fieldset {
+  display: grid;
+  gap: 4px;
+  border: 0;
+  padding: 0;
+  margin: 12px 0;
+}
+.field select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 9px 14px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  font: inherit;
+}

@@ -24,6 +24,7 @@ beforeEach(() => {
       workspaces = [...workspaces, created]
       return reply(201, created)
     }
+    if (path.endsWith('/channels')) return reply(200, [])
     return reply(200, workspaces)
   })
 })

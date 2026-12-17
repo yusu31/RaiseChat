@@ -1,7 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { ApiError, inviteMember, kickMember, listMembers, type Member } from './api.ts'
 import Avatar from './Avatar.tsx'
 import Dialog from './Dialog.tsx'
+import FormFoot from './FormFoot.tsx'
+import { useSubmit } from './useSubmit.ts'
 
 type Props = { workspaceId: number; isOwner: boolean; onLost: () => void }
 
@@ -68,27 +70,6 @@ function Members({ workspaceId, isOwner, onLost }: Props) {
   )
 }
 
-/** 窓の中で送る。失敗したら理由を出して、窓は閉じない */
-function useSubmit(action: () => Promise<void>, onDone: () => void) {
-  const [error, setError] = useState('')
-  const [sending, setSending] = useState(false)
-
-  async function submit(event: FormEvent) {
-    event.preventDefault()
-    setSending(true)
-    setError('')
-    try {
-      await action()
-      onDone()
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
-      setSending(false)
-    }
-  }
-
-  return { error, sending, submit: (event: FormEvent) => void submit(event) }
-}
-
 type DialogProps = { workspaceId: number; onDone: () => void; onClose: () => void }
 
 function InviteDialog({ workspaceId, onDone, onClose }: DialogProps) {
@@ -102,19 +83,7 @@ function InviteDialog({ workspaceId, onDone, onClose }: DialogProps) {
           相手のユーザーID
           <input required value={loginId} onChange={(e) => setLoginId(e.target.value)} />
         </label>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="foot">
-          <button type="button" className="link" onClick={onClose}>
-            やめる
-          </button>
-          <button className="btn" disabled={sending}>
-            招待
-          </button>
-        </div>
+        <FormFoot error={error} sending={sending} label="招待" onClose={onClose} />
       </form>
     </Dialog>
   )
@@ -127,19 +96,7 @@ function KickDialog({ workspaceId, target, onDone, onClose }: DialogProps & { ta
     <Dialog title={`${target.displayName}さんを退出させますか`} onClose={onClose}>
       <form onSubmit={submit}>
         <p>このワークスペースの中を見られなくなります。</p>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="foot">
-          <button type="button" className="link" onClick={onClose}>
-            やめる
-          </button>
-          <button className="btn danger" disabled={sending}>
-            退出させる
-          </button>
-        </div>
+        <FormFoot error={error} sending={sending} label="退出させる" danger onClose={onClose} />
       </form>
     </Dialog>
   )

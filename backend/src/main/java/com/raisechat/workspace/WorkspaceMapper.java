@@ -53,4 +53,30 @@ interface WorkspaceMapper {
 
 	@Delete("DELETE FROM workspace_members WHERE workspace_id = #{workspaceId} AND user_id = #{userId}")
 	int removeMember(long workspaceId, long userId);
+
+	/** キックした人の、そのワークスペースの参加の記録を消す。DM の記録は残す（AC-18・AC-55） */
+	@Delete("""
+			DELETE FROM channel_members m USING channels c
+			WHERE c.id = m.channel_id AND c.workspace_id = #{workspaceId} AND c.kind <> 'DM'
+			  AND m.user_id = #{userId}
+			""")
+	void removeChannelMemberships(long workspaceId, long userId);
+
+	@Select("""
+			SELECT c.workspace_id, c.kind, w.owner_id = m.user_id AS is_owner, cm.user_id IS NOT NULL AS is_participant
+			FROM channels c
+			JOIN workspaces w ON w.id = c.workspace_id
+			JOIN workspace_members m ON m.workspace_id = c.workspace_id AND m.user_id = #{userId}
+			LEFT JOIN channel_members cm ON cm.channel_id = c.id AND cm.user_id = m.user_id
+			WHERE c.id = #{channelId} AND c.deleted_at IS NULL
+			""")
+	@Options(flushCache = FlushCachePolicy.TRUE, useCache = false)
+	ChannelAccess findChannelAccess(long channelId, long userId);
+
+	@Select("""
+			SELECT user_id FROM workspace_members
+			WHERE workspace_id = #{workspaceId} AND user_id = #{userId} FOR SHARE
+			""")
+	@Options(flushCache = FlushCachePolicy.TRUE, useCache = false)
+	Long lockMember(long workspaceId, long userId);
 }

@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { Link, Navigate, Route, Routes, useLocation, useMatch, useNavigate, useParams } from 'react-router'
-import { listWorkspaces, type Me, type Workspace } from './api.ts'
+import { Link, Navigate, NavLink, Route, Routes, useLocation, useMatch, useNavigate, useParams } from 'react-router'
+import { ApiError, channelLabel, listChannels, listWorkspaces, type Channel, type Me, type Workspace } from './api.ts'
+import Browse from './Browse.tsx'
+import ChannelPage from './ChannelPage.tsx'
+import CreateChannelDialog from './CreateChannelDialog.tsx'
 import CreateWorkspaceDialog from './CreateWorkspaceDialog.tsx'
 import Members from './Members.tsx'
 import Profile from './Profile.tsx'
@@ -14,6 +17,10 @@ function Frame({ me, onChange, onLogout }: Props) {
   const [workspaces, setWorkspaces] = useState<Workspace[]>()
   const [error, setError] = useState('')
   const [creating, setCreating] = useState(false)
+  const [addingChannel, setAddingChannel] = useState(false)
+  // いつ（どの画面を開いたとき）取った一覧かを覚えて、古い一覧で「無い」と決めないようにする
+  const [channels, setChannels] = useState<{ workspaceId: string; key: string; list: Channel[] }>()
+  const [channelVersion, setChannelVersion] = useState(0)
   // 開いた画面を覚えておき、移ったら左の一覧（狭い幅）を閉じる
   const [menuAt, setMenuAt] = useState<string>()
   const location = useLocation()
@@ -35,6 +42,26 @@ function Frame({ me, onChange, onLogout }: Props) {
     )
   }, [navigate])
 
+  const isMember = workspaces?.some((w) => String(w.id) === current)
+
+  useEffect(() => {
+    if (!current || !isMember) return
+    let stale = false
+    listChannels(Number(current)).then(
+      (list) => {
+        if (!stale) setChannels({ workspaceId: current, key: location.key, list })
+      },
+      (e: Error) => {
+        if (stale) return
+        if (e instanceof ApiError && e.status === 404) handleLost()
+        else setError(e.message)
+      },
+    )
+    return () => {
+      stale = true
+    }
+  }, [current, isMember, location.key, channelVersion, handleLost])
+
   if (error) {
     return (
       <p className="error" role="alert">
@@ -46,6 +73,9 @@ function Frame({ me, onChange, onLogout }: Props) {
 
   const notice = (location.state as { notice?: string } | null)?.notice
   const first = workspaces[0]
+  const currentWorkspace = workspaces.find((w) => String(w.id) === current)
+  const list = channels && channels.workspaceId === current ? channels.list : undefined
+  const fresh = list !== undefined && channels?.key === location.key
 
   function handleSwitch(value: string) {
     if (value === 'new') setCreating(true)
@@ -98,8 +128,22 @@ function Frame({ me, onChange, onLogout }: Props) {
           ))}
           <option value="new">＋ ワークスペースを作る</option>
         </select>
-        {workspaces.some((w) => String(w.id) === current) && (
+        {currentWorkspace && (
           <>
+            <h2>チャンネル</h2>
+            {list?.map((c) => (
+              <NavLink key={c.id} className="item" to={`/w/${current}/c/${c.id}`}>
+                {channelLabel(c)}
+              </NavLink>
+            ))}
+            <NavLink className="item" to={`/w/${current}/browse`}>
+              公開チャンネルを探す
+            </NavLink>
+            {currentWorkspace.isOwner && (
+              <button type="button" className="item" onClick={() => setAddingChannel(true)}>
+                ＋ チャンネルを追加
+              </button>
+            )}
             <h2>ワークスペース</h2>
             <Link className="item" to={`/w/${current}/members`}>
               メンバー一覧
@@ -123,7 +167,47 @@ function Frame({ me, onChange, onLogout }: Props) {
           <Route path="/profile" element={page('プロフィール', <Profile me={me} onChange={onChange} />)} />
           <Route
             path="/w/:wsId"
-            element={<WorkspacePage workspaces={workspaces} render={page} />}
+            element={
+              <WorkspacePage workspaces={workspaces} render={page}>
+                {(workspace) => {
+                  if (!fresh) return <p>読み込み中…</p>
+                  if (list[0]) {
+                    return <Navigate to={`/w/${workspace.id}/c/${list[0].id}`} replace state={location.state as unknown} />
+                  }
+                  return (
+                    <div className="empty">
+                      <p>チャンネルはまだありません</p>
+                      {workspace.isOwner ? (
+                        <button type="button" className="btn" onClick={() => setAddingChannel(true)}>
+                          チャンネルを追加
+                        </button>
+                      ) : (
+                        <Link to={`/w/${workspace.id}/browse`}>公開チャンネルを探す</Link>
+                      )}
+                    </div>
+                  )
+                }}
+              </WorkspacePage>
+            }
+          />
+          <Route
+            path="/w/:wsId/c/:channelId"
+            element={<ChannelRoute workspaces={workspaces} channels={list} fresh={fresh} render={page} />}
+          />
+          <Route
+            path="/w/:wsId/browse"
+            element={
+              <WorkspacePage workspaces={workspaces} render={page}>
+                {(workspace) => (
+                  <Browse
+                    key={workspace.id}
+                    workspaceId={workspace.id}
+                    onChanged={() => setChannelVersion((v) => v + 1)}
+                    onLost={handleLost}
+                  />
+                )}
+              </WorkspacePage>
+            }
           />
           <Route
             path="/w/:wsId/members"
@@ -162,6 +246,16 @@ function Frame({ me, onChange, onLogout }: Props) {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div>
+      {addingChannel && currentWorkspace && (
+        <CreateChannelDialog
+          workspaceId={currentWorkspace.id}
+          onCreated={(channel) => {
+            setAddingChannel(false)
+            void navigate(`/w/${currentWorkspace.id}/c/${channel.id}`)
+          }}
+          onClose={() => setAddingChannel(false)}
+        />
+      )}
       {creating && <CreateWorkspaceDialog onCreated={handleCreated} onClose={() => setCreating(false)} />}
     </div>
   )
@@ -170,7 +264,7 @@ function Frame({ me, onChange, onLogout }: Props) {
 type PageProps = {
   workspaces: Workspace[]
   render: (title: string, children: ReactNode) => ReactNode
-  children?: (workspace: Workspace) => ReactNode
+  children: (workspace: Workspace) => ReactNode
 }
 
 /** 入っているワークスペースだけを出す。無い番号は、入れる最初の場所へ移す */
@@ -181,15 +275,36 @@ function WorkspacePage({ workspaces, render, children }: PageProps) {
     const to = workspaces[0] ? `/w/${workspaces[0].id}` : '/'
     return <Navigate to={to} replace state={{ notice: LOST }} />
   }
+  return render(workspace.name, children(workspace))
+}
+
+type ChannelRouteProps = {
+  workspaces: Workspace[]
+  channels?: Channel[]
+  fresh: boolean
+  render: PageProps['render']
+}
+
+/** 参加しているチャンネルだけを出す。一覧に無い番号は、入れる場所へ移す */
+function ChannelRoute({ workspaces, channels, fresh, render }: ChannelRouteProps) {
+  const { wsId, channelId } = useParams()
+  const navigate = useNavigate()
+  const workspace = workspaces.find((w) => String(w.id) === wsId)
+  if (!workspace) return <Navigate to="/" replace state={{ notice: LOST }} />
+  const channel = channels?.find((c) => String(c.id) === channelId)
+  if (!channel) {
+    if (fresh) return <Navigate to={`/w/${workspace.id}`} replace state={{ notice: LOST }} />
+    return render(workspace.name, <p>読み込み中…</p>)
+  }
   return render(
-    workspace.name,
-    children ? (
-      children(workspace)
-    ) : (
-      <div className="empty">
-        <p>チャンネルはまだありません</p>
-      </div>
-    ),
+    channelLabel(channel),
+    <ChannelPage
+      key={channel.id}
+      workspaceId={workspace.id}
+      isOwner={workspace.isOwner}
+      channel={channel}
+      onGone={() => void navigate(`/w/${workspace.id}`)}
+    />,
   )
 }
 
