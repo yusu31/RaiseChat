@@ -1,0 +1,6 @@
+plugins {
+	// JDK 25 が手元に無ければ Gradle が自分の置き場（~/.gradle/jdks）に取得する。PC の JAVA_HOME・PATH は変えない
+	id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+rootProject.name = 'backend'

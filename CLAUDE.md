@@ -70,7 +70,8 @@ RaiseChat/
 
 ## 品質チェック
 <!-- profile ごとのコマンドを書く。例: lint 0/0 → テスト → ビルド。実行件数も確認する -->
-- コマンド: <!-- 例: `python -m pytest -q` -->
+- バックエンド: `backend/` で `./gradlew cleanTest build`
+- フロントエンド: `frontend/` で `npm run lint`・`npm run test:run`・`npm run build`
 
 ## 区切りの報告
 - PR の merge・Issue の完了のたびに、本人へ短く報告する。書式は `rt brief --role report`

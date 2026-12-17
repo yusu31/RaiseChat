@@ -22,6 +22,10 @@
 | 添付の置き場 | Amazon S3（公開）／ディスク（手元） | — | API で検査して保存。取得は参加者だけ | 比較済み（[ADR-0005](adr/0005-添付ファイルの置き場.md)） |
 | CI・自動レビュー | GitHub Actions・claude-code-action・gitleaks | ワークフローで SHA 固定 | 講師の指定（自動コードレビュー） | 導入済み |
 | 公開 | AWS（CloudFront・ALB・ECS Fargate・RDS・S3）・Terraform | Terraform は Phase 10 で確かめる | 前作で作成・削除を実機で通した形。確認期間だけ動かす（2 週間で約 $27） | 比較済み（[ADR-0006](adr/0006-公開の構成と費用.md)） |
+| テスト（バックエンド） | JUnit（`spring-boot-starter-webmvc-test`） | Spring Boot が版を決める | Spring Boot の公式の雛形に含まれる | 比較なし（雛形の標準。困ったら比べる） |
+| テスト（フロントエンド） | Vitest・Testing Library・jsdom | 5.1.2・16.3.3・31.3.0 | Vite の設定をそのまま使える | 比較済み（下の却下案） |
+| lint（フロントエンド） | ESLint・typescript-eslint・eslint-plugin-react-hooks | 10.17.0・8.76.0・7.1.1 | 型の情報を使う検査ができる（TypeScript の版の決定の前提） | 比較済み（下の却下案） |
+| JDK の取得 | foojay-resolver-convention（Gradle の部品） | 1.0.0 | JDK 25 が無い PC でも Gradle が取得する。`JAVA_HOME` を変えない | 比較済み（下の却下案） |
 
 ライブラリの細かい部品（ルーター・データ取得・マークダウンの表示・ファイルの種類の判定など）は、使う機能を作る Phase で比較して足す。
 
@@ -38,6 +42,9 @@
 | JWT・Web Push・pg_trgm・App Runner ほか | 各 ADR の「検討した代替案」 |
 | Liquibase | 変更を XML・YAML でも書ける分、覚えることが多い。SQL を直接書く Flyway で足りる |
 | `schema.sql`（Spring Boot の起動時の SQL） | どこまで流したかを覚えないので、公開中の DB に足していく変更が管理できない |
+| Jest | Vite とは別に変換の設定が要る |
+| oxlint（Vite の雛形の標準） | 速いが、型の情報を使う検査は typescript-eslint で決めていた（TypeScript 6.0.3 の前提） |
+| JDK 25 を PC に入れる | PATH・`JAVA_HOME` が変わると、Java 21 の前の制作物に影響しうる |
 | Maven | 前作の 2 つが Gradle。同じ道具にして、ビルドの設定で迷う時間を減らす |
 | PostgreSQL を手元に直接入れる | CI・RDS と版をそろえにくい。消して作り直すのも面倒 |
 
