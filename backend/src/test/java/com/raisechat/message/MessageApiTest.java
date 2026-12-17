@@ -295,6 +295,38 @@ class MessageApiTest {
 	}
 
 	@Test
+	void 参加させる前の確認の後のキックは確定まで待たされる() throws Exception {
+		var removal = new CompletableFuture<Integer>();
+		new TransactionTemplate(transactions).executeWithoutResult(status -> {
+			assertThat(access.lockMember(ws, Long.parseLong(other))).isTrue();
+			new Thread(() -> removal.complete(jdbc.update(
+					"DELETE FROM workspace_members WHERE workspace_id = ? AND user_id = ?", ws, Long.parseLong(other))))
+					.start();
+			assertThatThrownBy(() -> removal.get(500, TimeUnit.MILLISECONDS)).isInstanceOf(TimeoutException.class);
+		});
+		assertThat(removal.get(5, TimeUnit.SECONDS)).isEqualTo(1);
+	}
+
+	@Test
+	void DMに書き込んでいる間は相手のキックが確定まで待たされる() throws Exception {
+		long dm = jdbc.queryForObject("""
+				INSERT INTO channels (workspace_id, kind, dm_user_low, dm_user_high, created_by)
+				VALUES (?, 'DM', ?, ?, ?) RETURNING id""", Long.class, ws, Long.parseLong(author),
+				Long.parseLong(reader), Long.parseLong(author));
+		join(dm, author);
+		join(dm, reader);
+		var removal = new CompletableFuture<Integer>();
+		new TransactionTemplate(transactions).executeWithoutResult(status -> {
+			access.requireWriter(dm, Long.parseLong(author));
+			new Thread(() -> removal.complete(jdbc.update(
+					"DELETE FROM workspace_members WHERE workspace_id = ? AND user_id = ?", ws, Long.parseLong(reader))))
+					.start();
+			assertThatThrownBy(() -> removal.get(500, TimeUnit.MILLISECONDS)).isInstanceOf(TimeoutException.class);
+		});
+		assertThat(removal.get(5, TimeUnit.SECONDS)).isEqualTo(1);
+	}
+
+	@Test
 	void 未ログインは401() throws Exception {
 		mvc.perform(get("/api/channels/{id}/messages", open)).andExpect(status().isUnauthorized());
 	}

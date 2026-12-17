@@ -145,52 +145,57 @@ test('30 接続で送り続けて、エラー 0 件', async ({ browser, baseURL 
   const pages = [owner, ...members.map((m) => m.page)]
 
   let received = 0
-  const sockets = await Promise.all(
-    pages.map(async (page) => {
-      const cookies = await page.context().cookies()
-      const headers = { Origin: baseURL!, Cookie: cookies.map((c) => `${c.name}=${c.value}`).join('; ') }
-      // Node の WebSocket はヘッダーを渡せる（型の定義には無い）
-      const socket = new WebSocket(`${baseURL!.replace('http', 'ws')}/ws`, { headers, protocols: ['v12.stomp'] } as never)
-      const token = cookies.find((c) => c.name === 'XSRF-TOKEN')!.value
-      await new Promise<void>((resolve, reject) => {
-        socket.onerror = () => reject(new Error('接続できない'))
-        socket.onopen = () => socket.send(`CONNECT\naccept-version:1.2\nX-XSRF-TOKEN:${token}\n\n\0`)
-        socket.onmessage = ({ data }) => {
-          const frame = String(data)
-          if (frame.startsWith('CONNECTED')) {
-            socket.send(`SUBSCRIBE\nid:c\ndestination:/topic/channels/${channelId}\nreceipt:r\n\n\0`)
-          } else if (frame.startsWith('RECEIPT')) resolve()
-          else if (frame.startsWith('MESSAGE') && frame.includes('MESSAGE_CREATED')) received++
-          else if (frame.startsWith('ERROR')) reject(new Error(frame))
-        }
-        // 内蔵ブローカーは RECEIPT を返さないことがあるので、少し待って先へ進む
-        setTimeout(resolve, 3000)
-      })
-      return socket
-    }),
-  )
-
+  // 途中で失敗しても閉じられるように、作った時点で控える
+  const sockets: WebSocket[] = []
   const took: number[] = []
   let errors = 0
-  // 全員が 10 通ずつ（同時に 30 件を 10 回）
-  for (let round = 0; round < 10; round++) {
+  try {
     await Promise.all(
-      pages.map(async (page, i) => {
-        const started = Date.now()
-        const token = (await page.context().cookies()).find((c) => c.name === 'XSRF-TOKEN')!.value
-        const res = await page.request.post(`/api/channels/${channelId}/messages`, {
-          data: { body: `負荷 ${round}-${i}` },
-          headers: { 'X-XSRF-TOKEN': token },
+      pages.map(async (page) => {
+        const cookies = await page.context().cookies()
+        const headers = { Origin: baseURL!, Cookie: cookies.map((c) => `${c.name}=${c.value}`).join('; ') }
+        // Node の WebSocket はヘッダーを渡せる（型の定義には無い）
+        const socket = new WebSocket(`${baseURL!.replace('http', 'ws')}/ws`, { headers, protocols: ['v12.stomp'] } as never)
+        sockets.push(socket)
+        const token = cookies.find((c) => c.name === 'XSRF-TOKEN')!.value
+        await new Promise<void>((resolve, reject) => {
+          socket.onerror = () => reject(new Error('接続できない'))
+          socket.onopen = () => socket.send(`CONNECT\naccept-version:1.2\nX-XSRF-TOKEN:${token}\n\n\0`)
+          socket.onmessage = ({ data }) => {
+            const frame = String(data)
+            if (frame.startsWith('CONNECTED')) {
+              socket.send(`SUBSCRIBE\nid:c\ndestination:/topic/channels/${channelId}\nreceipt:r\n\n\0`)
+            } else if (frame.startsWith('RECEIPT')) resolve()
+            else if (frame.startsWith('MESSAGE') && frame.includes('MESSAGE_CREATED')) received++
+            else if (frame.startsWith('ERROR')) reject(new Error(frame))
+          }
+          // 内蔵ブローカーは RECEIPT を返さないことがあるので、少し待って先へ進む
+          setTimeout(resolve, 3000)
         })
-        took.push(Date.now() - started)
-        if (!res.ok()) errors++
       }),
     )
+
+    // 全員が 10 通ずつ（同時に 30 件を 10 回）
+    for (let round = 0; round < 10; round++) {
+      await Promise.all(
+        pages.map(async (page, i) => {
+          const started = Date.now()
+          const token = (await page.context().cookies()).find((c) => c.name === 'XSRF-TOKEN')!.value
+          const res = await page.request.post(`/api/channels/${channelId}/messages`, {
+            data: { body: `負荷 ${round}-${i}` },
+            headers: { 'X-XSRF-TOKEN': token },
+          })
+          took.push(Date.now() - started)
+          if (!res.ok()) errors++
+        }),
+      )
+    }
+    await expect.poll(() => received, { timeout: 30_000 }).toBe(30 * 300)
+    report('30 接続の投稿の応答', took)
+    console.log(`[測定] 30 接続: 投稿 ${took.length} 件・エラー ${errors} 件・受信 ${received} 件（期待 ${30 * 300}）`)
+  } finally {
+    sockets.forEach((s) => s.close())
   }
-  await expect.poll(() => received, { timeout: 30_000 }).toBe(30 * 300)
-  report('30 接続の投稿の応答', took)
-  console.log(`[測定] 30 接続: 投稿 ${took.length} 件・エラー ${errors} 件・受信 ${received} 件（期待 ${30 * 300}）`)
-  sockets.forEach((s) => s.close())
   expect(errors).toBe(0)
   expect(percentile(took, 95)).toBeLessThanOrEqual(LIMIT.api)
 })
