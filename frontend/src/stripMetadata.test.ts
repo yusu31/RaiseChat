@@ -43,3 +43,24 @@ test('描き直せなければ、元の画像を返さずに失敗する', async
     '画像を読み込めませんでした',
   )
 })
+
+test('描く場所を用意できなければ、空白の画像を送らずに失敗する', async () => {
+  stubCanvas('')
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+  await expect(stripMetadata(new File(['x'], 'a.jpg', { type: 'image/jpeg' }))).rejects.toThrow(
+    '画像を読み込めませんでした',
+  )
+})
+
+test('拡張子の無い名前でも、PNG になったら .png を付ける', async () => {
+  stubCanvas('image/png')
+  const result = await stripMetadata(new File(['x'], 'photo', { type: 'image/webp' }))
+  expect(result.name).toBe('photo.png')
+})
+
+test('写真の向きを反映して読み込む', async () => {
+  stubCanvas('')
+  const file = new File(['x'], 'a.jpg', { type: 'image/jpeg' })
+  await stripMetadata(file)
+  expect(createImageBitmap).toHaveBeenCalledWith(file, { imageOrientation: 'from-image' })
+})
