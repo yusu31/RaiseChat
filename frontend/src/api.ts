@@ -179,6 +179,24 @@ export const postFiles = async (channelId: number, body: string, files: File[]):
   return (await (await request('POST', `/api/channels/${channelId}/messages`, form)).json()) as Message
 }
 
+export type Hit = {
+  messageId: number
+  channelId: number
+  channelKind: 'PUBLIC' | 'PRIVATE' | 'DM'
+  channelName: string | null
+  dmPartner: string | null
+  parentId: number | null
+  author: Message['author']
+  body: string
+  createdAt: string
+}
+
+export const searchMessages = async (workspaceId: number, q: string): Promise<Hit[]> =>
+  (await (await request('GET', `/api/workspaces/${workspaceId}/search?q=${encodeURIComponent(q)}`)).json()) as Hit[]
+
+export const listAround = async (channelId: number, around: number): Promise<Message[]> =>
+  (await (await request('GET', `/api/channels/${channelId}/messages?around=${around}`)).json()) as Message[]
+
 export const listReplies = async (messageId: number): Promise<Message[]> =>
   (await (await request('GET', `/api/messages/${messageId}/replies`)).json()) as Message[]
 

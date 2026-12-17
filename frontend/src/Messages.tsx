@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { listMessages, type Message } from './api.ts'
+import { listAround, listMessages, type Message } from './api.ts'
 import Composer from './Composer.tsx'
 import MessageItem from './MessageItem.tsx'
 import { applyEvent, merge } from './messageList.ts'
@@ -10,6 +10,8 @@ import Thread from './Thread.tsx'
 export type Listen = (listener: (event: RealtimeEvent) => void) => () => void
 
 const PAGE = 50
+// ?around= は、その投稿までをこの数、後ろを 1 件多く返す（多い 1 件は、さらに後ろがあるかの目印）
+const HALF = PAGE / 2
 
 type Props = { channelId: number; loginId: string; listen: Listen; readOnly?: boolean }
 
@@ -20,17 +22,23 @@ function Messages({ channelId, loginId, listen, readOnly = false }: Props) {
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0)
   const [params, setParams] = useSearchParams()
+  // 検索の結果から来たときは、その投稿の前後を出す
+  const around = Number(params.get('around')) || undefined
+  // 後ろにまだ読んでいない投稿があるか
+  const [gap, setGap] = useState(false)
   const end = useRef<HTMLDivElement>(null)
   const lastId = messages?.at(-1)?.id
   const parent = messages?.find((m) => String(m.id) === params.get('thread'))
 
   useEffect(() => {
     let stale = false
-    listMessages(channelId).then(
+    const load = around ? listAround(channelId, around) : listMessages(channelId)
+    load.then(
       (page) => {
         if (stale) return
         setMessages(merge([], page))
-        setHasMore(page.length === PAGE)
+        setHasMore(around ? page.filter((m) => m.id <= around).length === HALF : page.length === PAGE)
+        setGap(around !== undefined && page.filter((m) => m.id > around).length > HALF)
       },
       (e: Error) => {
         if (!stale) setError(e.message)
@@ -39,7 +47,7 @@ function Messages({ channelId, loginId, listen, readOnly = false }: Props) {
     return () => {
       stale = true
     }
-  }, [channelId, version])
+  }, [channelId, version, around])
 
   useEffect(
     () =>
@@ -48,16 +56,22 @@ function Messages({ channelId, loginId, listen, readOnly = false }: Props) {
         else if (event.type === 'MEMBERSHIP_CHANGED' || event.channelId !== channelId) return
         else if (event.type === 'MESSAGE_CREATED') {
           // 返信はスレッドの中に出す
-          if (event.message.parentId === null) setMessages((list) => list && merge(list, [event.message]))
+          // 間が抜けるので、後ろを読み切っていないときは足さない
+          if (event.message.parentId === null && !gap) setMessages((list) => list && merge(list, [event.message]))
         } else setMessages((list) => list && applyEvent(list, event))
       }),
-    [channelId, listen],
+    [channelId, listen, gap],
   )
 
   // 新しい投稿が増えたら下まで送る（前の分を読み込んだときは動かさない）
   useEffect(() => {
-    end.current?.scrollIntoView?.({ block: 'end' })
-  }, [lastId])
+    if (!around) end.current?.scrollIntoView?.({ block: 'end' })
+  }, [lastId, around])
+
+  const found = messages?.some((m) => m.id === around)
+  useEffect(() => {
+    if (found) document.querySelector('.chat .hit')?.scrollIntoView?.({ block: 'center' })
+  }, [found, around])
 
   async function loadOlder() {
     try {
@@ -71,6 +85,18 @@ function Messages({ channelId, loginId, listen, readOnly = false }: Props) {
 
   const remove = (id: number) => setMessages((list) => list?.filter((m) => m.id !== id))
   const put = (message: Message) => setMessages((list) => merge(list ?? [], [message]))
+
+  // スレッドの開け閉めでは、開いている場所（around）を変えない
+  function setThread(id?: number) {
+    const next = new URLSearchParams(params)
+    if (id) next.set('thread', String(id))
+    else next.delete('thread')
+    setParams(next)
+  }
+
+  const toLatest = () => setParams({})
+  // 後ろを読み切っていないときに送ったら、最新へ移る
+  const sent = (message: Message) => (gap ? toLatest() : put(message))
 
   return (
     <div className={parent ? 'panes open' : 'panes'}>
@@ -100,15 +126,19 @@ function Messages({ channelId, loginId, listen, readOnly = false }: Props) {
                 onChanged={put}
                 onRemoved={remove}
                 readOnly={readOnly}
-                onReply={
-                  readOnly && !message.replyCount ? undefined : () => setParams({ thread: String(message.id) })
-                }
+                hit={message.id === around}
+                onReply={readOnly && !message.replyCount ? undefined : () => setThread(message.id)}
               />
             ))}
           </ul>
+          {gap && (
+            <button type="button" className="link" onClick={toLatest}>
+              最新のメッセージへ
+            </button>
+          )}
           <div ref={end} />
         </div>
-        {!readOnly && <Composer channelId={channelId} label="メッセージ" attachable onSent={put} />}
+        {!readOnly && <Composer channelId={channelId} label="メッセージ" attachable onSent={sent} />}
       </div>
       {parent && (
         <Thread
@@ -119,7 +149,7 @@ function Messages({ channelId, loginId, listen, readOnly = false }: Props) {
           readOnly={readOnly}
           onParentChanged={put}
           onParentRemoved={remove}
-          onClose={() => setParams({})}
+          onClose={() => setThread()}
         />
       )}
     </div>

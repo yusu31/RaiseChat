@@ -57,6 +57,16 @@ interface MessageMapper {
 	@Options(flushCache = FlushCachePolicy.TRUE, useCache = false)
 	List<MessageRow> findPage(long channelId, Long before);
 
+	/** 指定の投稿とその前で 25 件、後で 26 件まで（26 件目は、さらに後ろがあるかの目印）。新しい順（検索の結果からその場所へ移る。S-08） */
+	@Select("SELECT * FROM ((" + ROW + """
+			WHERE m.channel_id = #{channelId} AND m.parent_id IS NULL AND m.deleted_at IS NULL AND m.id <= #{around}
+			ORDER BY m.id DESC LIMIT 25) UNION ALL (""" + ROW + """
+			WHERE m.channel_id = #{channelId} AND m.parent_id IS NULL AND m.deleted_at IS NULL AND m.id > #{around}
+			ORDER BY m.id LIMIT 26)) x ORDER BY id DESC
+			""")
+	@Options(flushCache = FlushCachePolicy.TRUE, useCache = false)
+	List<MessageRow> findAround(long channelId, long around);
+
 	/** スレッドの返信（古い順） */
 	@Select(ROW + "WHERE m.parent_id = #{parentId} AND m.deleted_at IS NULL ORDER BY m.id")
 	@Options(flushCache = FlushCachePolicy.TRUE, useCache = false)

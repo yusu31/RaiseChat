@@ -107,7 +107,7 @@ flowchart LR
 - エラーの形: RFC 9457 の Problem Details（Spring の `ProblemDetail`）。`{"type","title","status","detail","errors":[{"field","message"}]}`。`detail` は画面にそのまま出せる日本語にする。**本文・パスワード・IP はエラーにもログにも入れない**
 - 番号: 利用者は登録時の「ユーザーID」（`login_id`。例: `yamada`）で指す。ユーザーID の照合（パス・招待・メンション・ログイン）は、どこでも**大文字と小文字を区別しない**（`lower()` で比べる。[database-design.md](database-design.md) の一意の索引と同じ規則）。ワークスペース・チャンネル・メッセージ・添付は DB の番号で指す（番号を推測されても、§3 の確認で読めない）
 - STOMP の利用者名（`Principal` の名前）は `login_id` ではなく **`users.id` の数字の文字列**にする（中8）。`/user/queue/...` へ送るときも同じ番号で送る。`login_id` で送ると、大文字と小文字の違い（`Yamada` と `yamada`）で本人に届かないことがあるため
-- 一覧の区切り: メッセージは新しい順に 50 件ずつ。`?before={messageId}` で前の 50 件。`?around={messageId}` はその前後 25 件ずつ（検索の結果から「その場所へ移る」ため。S-08）
+- 一覧の区切り: メッセージは新しい順に 50 件ずつ。`?before={messageId}` で前の 50 件。`?around={messageId}` はその投稿までの 25 件と後の 26 件まで（26 件目は、さらに後ろがあるかの目印）（検索の結果から「その場所へ移る」ため。S-08）
 - メッセージの形（#23・#24・#25・#26 の答え・STOMP の `MESSAGE_CREATED` で共通）: `{id, channelId, parentId, author: {loginId, displayName, hasAvatar}, body, createdAt, editedAt, replyCount, reactions: [{emoji, users: [loginId]}], attachments: [{id, name, contentType, sizeBytes}], mentions: [loginId]}`。`reactions` は付けた人の ID の一覧で、数と自分が付けたかは画面が数える（全員に同じ通知を配るため。2026-12-17 の実装で変更）。`mentions` は画面が `@ID` を強調するのに使う（AC-41。画面が本文から勝手に探すと、参加者でない ID まで強調してしまうため）
 
 | # | メソッド | パス | 中身 | 成功 | 主な失敗 | AC・権限 |

@@ -21,6 +21,8 @@ import DmList from './DmList.tsx'
 import Members from './Members.tsx'
 import Messages, { type Listen } from './Messages.tsx'
 import Profile from './Profile.tsx'
+import SearchBox from './SearchBox.tsx'
+import SearchPage from './SearchPage.tsx'
 import { connectRealtime, type Realtime, type RealtimeEvent } from './realtime.ts'
 
 type Props = { me: Me; onChange: (me: Me) => void; onLogout: () => void }
@@ -154,6 +156,7 @@ function Frame({ me, onChange, onLogout }: Props) {
           ☰
         </button>
         <h1>{title}</h1>
+        {currentWorkspace && <SearchBox key={currentWorkspace.id} workspaceId={currentWorkspace.id} />}
       </header>
       {notice && (
         <p className="banner" role="status">
@@ -265,6 +268,14 @@ function Frame({ me, onChange, onLogout }: Props) {
                 loginId={me.loginId}
                 listen={listen}
               />
+            }
+          />
+          <Route
+            path="/w/:wsId/search"
+            element={
+              <WorkspacePage workspaces={workspaces} render={page}>
+                {(workspace) => <SearchPage key={workspace.id} workspaceId={workspace.id} />}
+              </WorkspacePage>
             }
           />
           <Route
