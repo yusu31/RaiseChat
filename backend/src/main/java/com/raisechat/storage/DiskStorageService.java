@@ -8,10 +8,12 @@ import java.nio.file.Path;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /** ディスクに置く。名前は UUID だけなので、利用者の入力でパスが変わることはない */
 @Component
+@ConditionalOnProperty(name = "raisechat.storage.type", havingValue = "disk", matchIfMissing = true)
 class DiskStorageService implements StorageService {
 
 	private final Path dir;

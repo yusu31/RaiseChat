@@ -1,6 +1,10 @@
 package com.raisechat.message;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -13,9 +17,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.raisechat.PostgresTestConfig;
+import com.raisechat.storage.StorageService;
 import java.io.File;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,6 +34,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -45,6 +53,9 @@ class AttachmentApiTest {
 
 	@Autowired
 	JdbcTemplate jdbc;
+
+	@MockitoSpyBean
+	StorageService storage;
 
 	// sato と suzuki は参加者、ito はメンバーだが参加していない（オーナー）
 	private String sato;
@@ -181,6 +192,18 @@ class AttachmentApiTest {
 		fetch(sato, id + 1000).andExpect(status().isNotFound());
 		jdbc.update("DELETE FROM channel_members WHERE user_id = ?", Long.parseLong(suzuki));
 		fetch(suzuki, id).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void 置き場がURLを出すときは読める人だけそこへ送る() throws Exception {
+		long id = sentAttachment("a.pdf", PDF);
+		doReturn(Optional.of(URI.create("https://files.example/signed"))).when(storage).downloadUrl(any(), any(), any());
+
+		fetch(ito, id).andExpect(status().isNotFound());
+		verify(storage, never()).downloadUrl(any(), any(), any());
+
+		fetch(suzuki, id).andExpect(status().isFound())
+				.andExpect(header().string("Location", "https://files.example/signed"));
 	}
 
 	@Test

@@ -37,10 +37,16 @@ class AttachmentController {
 		if (found == null || !access.canRead(found.channelId(), Long.parseLong(principal.getName()))) {
 			throw notFound();
 		}
-		byte[] content = storage.load(UUID.fromString(found.storageKey())).orElseThrow(AttachmentController::notFound);
 		boolean inline = found.contentType().startsWith("image/") || found.contentType().startsWith("video/");
 		ContentDisposition disposition = (inline ? ContentDisposition.inline() : ContentDisposition.attachment())
 				.filename(found.originalName(), StandardCharsets.UTF_8).build();
+		UUID key = UUID.fromString(found.storageKey());
+		// 公開では置き場から直接受け取る（動画の途中再生も置き場が応える）
+		var direct = storage.downloadUrl(key, found.contentType(), disposition.toString());
+		if (direct.isPresent()) {
+			return ResponseEntity.status(HttpStatus.FOUND).location(direct.get()).build();
+		}
+		byte[] content = storage.load(key).orElseThrow(AttachmentController::notFound);
 		return ResponseEntity.ok()
 				.header(HttpHeaders.CONTENT_TYPE, found.contentType())
 				.header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())

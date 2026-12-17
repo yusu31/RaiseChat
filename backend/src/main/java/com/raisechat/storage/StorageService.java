@@ -1,5 +1,6 @@
 package com.raisechat.storage;
 
+import java.net.URI;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -11,4 +12,9 @@ public interface StorageService {
 	Optional<byte[]> load(UUID key);
 
 	void delete(UUID key);
+
+	/** 置き場から直接受け取れるときの、期限つきの URL。無い置き場では空（API が中身を返す） */
+	default Optional<URI> downloadUrl(UUID key, String contentType, String contentDisposition) {
+		return Optional.empty();
+	}
 }
