@@ -5,5 +5,5 @@
   "size": "l",
   "merge": "ai",
   "guard": "warn",
-  "learning": "on"
+  "learning": "off"
 }
