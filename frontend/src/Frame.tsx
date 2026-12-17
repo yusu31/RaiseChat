@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useMatch, useNavigate, useParams } from 'react-router'
 import { ApiError, channelLabel, listChannels, listWorkspaces, type Channel, type Me, type Workspace } from './api.ts'
 import Browse from './Browse.tsx'
@@ -6,7 +6,9 @@ import ChannelPage from './ChannelPage.tsx'
 import CreateChannelDialog from './CreateChannelDialog.tsx'
 import CreateWorkspaceDialog from './CreateWorkspaceDialog.tsx'
 import Members from './Members.tsx'
+import type { Listen } from './Messages.tsx'
 import Profile from './Profile.tsx'
+import { connectRealtime, type Realtime, type RealtimeEvent } from './realtime.ts'
 
 type Props = { me: Me; onChange: (me: Me) => void; onLogout: () => void }
 
@@ -21,11 +23,42 @@ function Frame({ me, onChange, onLogout }: Props) {
   // いつ（どの画面を開いたとき）取った一覧かを覚えて、古い一覧で「無い」と決めないようにする
   const [channels, setChannels] = useState<{ workspaceId: string; key: string; list: Channel[] }>()
   const [channelVersion, setChannelVersion] = useState(0)
+  const realtime = useRef<Realtime>(undefined)
+  const listeners = useRef(new Set<(event: RealtimeEvent) => void>())
+  // つながった直後は、一覧を取り直して購読してから、開いている画面に知らせる
+  const connected = useRef(false)
   // 開いた画面を覚えておき、移ったら左の一覧（狭い幅）を閉じる
   const [menuAt, setMenuAt] = useState<string>()
   const location = useLocation()
   const navigate = useNavigate()
   const current = useMatch('/w/:wsId/*')?.params.wsId
+
+  const listen = useCallback<Listen>((listener) => {
+    listeners.current.add(listener)
+    return () => listeners.current.delete(listener)
+  }, [])
+  const tell = useCallback((event: RealtimeEvent) => listeners.current.forEach((listener) => listener(event)), [])
+
+  useEffect(() => {
+    const connection = connectRealtime((event) => {
+      if (event.type === 'CONNECTED') {
+        connected.current = true
+        setChannelVersion((v) => v + 1)
+      } else if (event.type === 'MEMBERSHIP_CHANGED') setChannelVersion((v) => v + 1)
+      else tell(event)
+    })
+    realtime.current = connection
+    return () => connection.close()
+  }, [tell])
+
+  useEffect(() => {
+    if (!channels) return
+    realtime.current?.setChannels(channels.list.map((c) => c.id))
+    if (connected.current) {
+      connected.current = false
+      tell({ type: 'CONNECTED' })
+    }
+  }, [channels, tell])
 
   useEffect(() => {
     listWorkspaces().then(setWorkspaces, (e: Error) => setError(e.message))
@@ -192,7 +225,16 @@ function Frame({ me, onChange, onLogout }: Props) {
           />
           <Route
             path="/w/:wsId/c/:channelId"
-            element={<ChannelRoute workspaces={workspaces} channels={list} fresh={fresh} render={page} />}
+            element={
+              <ChannelRoute
+                workspaces={workspaces}
+                channels={list}
+                fresh={fresh}
+                render={page}
+                loginId={me.loginId}
+                listen={listen}
+              />
+            }
           />
           <Route
             path="/w/:wsId/browse"
@@ -283,10 +325,12 @@ type ChannelRouteProps = {
   channels?: Channel[]
   fresh: boolean
   render: PageProps['render']
+  loginId: string
+  listen: Listen
 }
 
 /** 参加しているチャンネルだけを出す。一覧に無い番号は、入れる場所へ移す */
-function ChannelRoute({ workspaces, channels, fresh, render }: ChannelRouteProps) {
+function ChannelRoute({ workspaces, channels, fresh, render, loginId, listen }: ChannelRouteProps) {
   const { wsId, channelId } = useParams()
   const navigate = useNavigate()
   const workspace = workspaces.find((w) => String(w.id) === wsId)
@@ -303,6 +347,8 @@ function ChannelRoute({ workspaces, channels, fresh, render }: ChannelRouteProps
       workspaceId={workspace.id}
       isOwner={workspace.isOwner}
       channel={channel}
+      loginId={loginId}
+      listen={listen}
       onGone={() => void navigate(`/w/${workspace.id}`)}
     />,
   )

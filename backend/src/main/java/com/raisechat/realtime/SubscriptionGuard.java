@@ -1,25 +1,25 @@
-package com.raisechat.spike;
+package com.raisechat.realtime;
 
+import com.raisechat.workspace.AccessPolicy;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.MessageDeliveryException;
 import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 import org.springframework.messaging.simp.SimpMessageType;
 import org.springframework.messaging.support.ChannelInterceptor;
+import org.springframework.stereotype.Component;
 
 /** 入口の確認: 決まった 3 つの形の購読だけを通し、画面からの SEND はすべて断る（design.md §4.2） */
+@Component
 class SubscriptionGuard implements ChannelInterceptor {
 
-	static final Pattern CHANNEL = Pattern.compile("^/topic/channels/([1-9][0-9]{0,17})$");
 	private static final Set<String> USER_QUEUES = Set.of("/user/queue/dm", "/user/queue/notifications");
 
-	private final Membership membership;
+	private final AccessPolicy access;
 
-	SubscriptionGuard(Membership membership) {
-		this.membership = membership;
+	SubscriptionGuard(AccessPolicy access) {
+		this.access = access;
 	}
 
 	@Override
@@ -42,8 +42,8 @@ class SubscriptionGuard implements ChannelInterceptor {
 		if (USER_QUEUES.contains(destination)) {
 			return true;
 		}
-		Matcher channel = CHANNEL.matcher(destination);
-		return channel.matches() && headers.getUser() != null
-				&& membership.canRead(Long.parseLong(channel.group(1)), Long.parseLong(headers.getUser().getName()));
+		Long channelId = Destinations.channelId(destination);
+		return channelId != null && headers.getUser() != null
+				&& access.canSubscribe(channelId, Long.parseLong(headers.getUser().getName()));
 	}
 }

@@ -22,9 +22,11 @@ interface ChannelMapper {
 	@Update("UPDATE channels SET deleted_at = now() WHERE id = #{channelId} AND deleted_at IS NULL")
 	void markDeleted(long channelId);
 
-	// メッセージの表ができたら、last_read_message_id にはそのチャンネルの最新の番号を入れる（Phase 7-d）
+	// 参加する前の投稿は未読にしない（design.md §4.1）
 	@Insert("""
-			INSERT INTO channel_members (channel_id, user_id) VALUES (#{channelId}, #{userId})
+			INSERT INTO channel_members (channel_id, user_id, last_read_message_id)
+			VALUES (#{channelId}, #{userId},
+			        (SELECT coalesce(max(id), 0) FROM messages WHERE channel_id = #{channelId}))
 			ON CONFLICT DO NOTHING
 			""")
 	int addMember(long channelId, long userId);
@@ -57,4 +59,8 @@ interface ChannelMapper {
 			ORDER BY m.joined_at, u.id
 			""")
 	List<Participant> findParticipants(long channelId);
+
+	@Select("SELECT user_id FROM channel_members WHERE channel_id = #{channelId}")
+	@Options(flushCache = FlushCachePolicy.TRUE, useCache = false)
+	List<Long> findParticipantIds(long channelId);
 }

@@ -3,6 +3,8 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App.tsx'
 
+vi.mock('./realtime.ts', () => ({ connectRealtime: () => ({ setChannels: () => {}, close: () => {} }) }))
+
 const me = { loginId: 'yamada', displayName: '山田', statusText: null, hasAvatar: false }
 type Ch = { id: number; name: string; kind: 'PUBLIC' | 'PRIVATE' }
 let isOwner = true
@@ -52,6 +54,7 @@ beforeEach(() => {
     }
     const [, id, rest] = /^\/api\/channels\/(\d+)(.*)$/.exec(path)!
     const channelId = Number(id)
+    if (rest === '/messages') return reply(200, [])
     if (rest === '' && method === 'DELETE') {
       all = all.filter((c) => c.id !== channelId)
       return reply(204)

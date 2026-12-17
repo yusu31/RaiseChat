@@ -1,0 +1,205 @@
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import App from './App.tsx'
+import type { Message } from './api.ts'
+import type { RealtimeEvent } from './realtime.ts'
+
+let emit: (event: RealtimeEvent) => void
+let subscribed: number[] = []
+let closed = false
+vi.mock('./realtime.ts', () => ({
+  connectRealtime: (onEvent: (event: RealtimeEvent) => void) => {
+    emit = onEvent
+    closed = false
+    return {
+      setChannels: (ids: number[]) => (subscribed = ids),
+      close: () => (closed = true),
+    }
+  },
+}))
+
+const me = { loginId: 'yamada', displayName: '山田', statusText: null, hasAvatar: false }
+let stored: Message[] = []
+let channels = [{ id: 10, name: '雑談', kind: 'PUBLIC' }]
+let sent: string[] = []
+let failWith: string | null = null
+
+const message = (id: number, loginId: string, body: string, editedAt: string | null = null): Message => ({
+  id,
+  channelId: 10,
+  author: { loginId, displayName: loginId, hasAvatar: false },
+  body,
+  createdAt: '2026-12-17T03:00:00Z',
+  editedAt,
+})
+
+beforeEach(() => {
+  stored = [message(1, 'sato', '<b>こんにちは</b>'), message(2, 'yamada', '自分の投稿')]
+  channels = [{ id: 10, name: '雑談', kind: 'PUBLIC' }]
+  sent = []
+  failWith = null
+  subscribed = []
+  document.cookie = 'XSRF-TOKEN=token-1'
+  vi.stubGlobal('fetch', (path: string, init: RequestInit = {}) => {
+    const method = init.method ?? 'GET'
+    const reply = (status: number, data?: unknown) =>
+      Promise.resolve(new Response(data ? JSON.stringify(data) : null, { status }))
+    if (path === '/api/me') return reply(200, me)
+    if (path === '/api/workspaces') return reply(200, [{ id: 1, name: '開発チーム', isOwner: false }])
+    if (path === '/api/workspaces/1/channels') return reply(200, channels)
+    if (method === 'GET') {
+      const before = Number(new URL(path, 'http://x').searchParams.get('before') ?? Infinity)
+      return reply(200, stored.filter((m) => m.id < before).reverse().slice(0, 50))
+    }
+    const body = typeof init.body === 'string' ? (JSON.parse(init.body) as { body: string }).body : ''
+    sent.push(`${method} ${path} ${body}`.trim())
+    if (failWith) return reply(400, { errors: [{ message: failWith }] })
+    if (method === 'POST') return reply(201, message(100, 'yamada', body))
+    if (method === 'PATCH') return reply(200, message(2, 'yamada', body, '2026-12-17T04:00:00Z'))
+    return reply(204)
+  })
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+const open = () =>
+  render(
+    <MemoryRouter initialEntries={['/w/1/c/10']}>
+      <App />
+    </MemoryRouter>,
+  )
+
+const item = async (text: string) => (await screen.findByText(text)).closest('li')!
+const input = () => screen.getByLabelText<HTMLTextAreaElement>('メッセージ')
+const texts = () => screen.queryAllByRole('listitem').map((li) => li.querySelector('.body')?.textContent)
+
+test('古い順に出て、HTML は文字のまま。自分の投稿にだけ編集と削除', async () => {
+  open()
+  await item('自分の投稿')
+  expect(texts()).toEqual(['<b>こんにちは</b>', '自分の投稿'])
+  expect(within(await item('<b>こんにちは</b>')).queryByRole('button')).toBeNull()
+  expect(within(await item('自分の投稿')).getByRole('button', { name: '編集' })).toBeTruthy()
+  expect(subscribed).toEqual([10])
+})
+
+test('送ると 1 件だけ増えて、入力欄が空になる', async () => {
+  open()
+  await item('自分の投稿')
+  fireEvent.change(input(), { target: { value: 'はじめまして' } })
+  fireEvent.click(screen.getByRole('button', { name: '送信' }))
+  await item('はじめまして')
+  // 配信が後から届いても増えない
+  act(() =>
+    emit({ type: 'MESSAGE_CREATED', channelId: 10, messageId: 100, message: message(100, 'yamada', 'はじめまして') }),
+  )
+  expect(screen.getAllByText('はじめまして')).toHaveLength(1)
+  expect(input().value).toBe('')
+  expect(sent).toEqual(['POST /api/channels/10/messages はじめまして'])
+})
+
+test('送れなかったら理由を出して、入力は消さない', async () => {
+  open()
+  await item('自分の投稿')
+  failWith = '本文は 1〜4,000 文字で入力してください'
+  fireEvent.change(input(), { target: { value: '長い文' } })
+  fireEvent.click(screen.getByRole('button', { name: '送信' }))
+  expect((await screen.findByRole('alert')).textContent).toBe(failWith)
+  expect(input().value).toBe('長い文')
+})
+
+test('届いた追加・編集・削除を、再読み込みなしで反映する。他のチャンネルの分は出さない', async () => {
+  open()
+  await item('自分の投稿')
+  act(() => emit({ type: 'MESSAGE_CREATED', channelId: 10, messageId: 3, message: message(3, 'sato', '届いた') }))
+  act(() =>
+    emit({
+      type: 'MESSAGE_CREATED',
+      channelId: 11,
+      messageId: 4,
+      message: { ...message(4, 'sato', '別の場所'), channelId: 11 },
+    }),
+  )
+  expect(texts()).toEqual(['<b>こんにちは</b>', '自分の投稿', '届いた'])
+  act(() =>
+    emit({
+      type: 'MESSAGE_UPDATED',
+      channelId: 10,
+      messageId: 3,
+      message: message(3, 'sato', '直した', '2026-12-17T04:00:00Z'),
+    }),
+  )
+  expect((await item('直した')).textContent).toContain('編集済み')
+  act(() => emit({ type: 'MESSAGE_DELETED', channelId: 10, messageId: 3 }))
+  expect(screen.queryByText('直した')).toBeNull()
+})
+
+test('編集して保存すると「編集済み」になる', async () => {
+  open()
+  fireEvent.click(within(await item('自分の投稿')).getByRole('button', { name: '編集' }))
+  fireEvent.change(screen.getByLabelText('本文を編集'), { target: { value: '直した自分の投稿' } })
+  fireEvent.click(screen.getByRole('button', { name: '保存' }))
+  await screen.findByText('（編集済み）')
+  expect(screen.queryByLabelText('本文を編集')).toBeNull()
+  expect((await item('直した自分の投稿')).textContent).toContain('編集済み')
+  expect(sent).toEqual(['PATCH /api/messages/2 直した自分の投稿'])
+})
+
+test('削除は確かめてから送る', async () => {
+  open()
+  fireEvent.click(within(await item('自分の投稿')).getByRole('button', { name: '削除' }))
+  expect(sent).toEqual([])
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '削除する' }))
+  await vi.waitFor(() => expect(screen.queryByText('自分の投稿')).toBeNull())
+  expect(sent).toEqual(['DELETE /api/messages/2'])
+})
+
+test('50 件あれば前を読み込める', async () => {
+  stored = Array.from({ length: 52 }, (_, i) => message(i + 1, 'sato', `m${i + 1}`))
+  open()
+  await item('m52')
+  expect(screen.queryByText('m2')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: '前のメッセージを読み込む' }))
+  await item('m1')
+  expect(texts()).toHaveLength(52)
+  expect(screen.queryByRole('button', { name: '前のメッセージを読み込む' })).toBeNull()
+})
+
+test('つなぎ直したら、切れていた間の分を取り直す', async () => {
+  open()
+  await item('自分の投稿')
+  stored = [...stored, message(3, 'sato', '切れていた間の分')]
+  act(() => emit({ type: 'CONNECTED' }))
+  expect(await item('切れていた間の分')).toBeTruthy()
+})
+
+test('招待の知らせで、チャンネルの一覧を取り直す', async () => {
+  open()
+  await item('自分の投稿')
+  channels = [...channels, { id: 11, name: '招かれた', kind: 'PRIVATE' }]
+  act(() => emit({ type: 'MEMBERSHIP_CHANGED' }))
+  expect(await screen.findByRole('link', { name: '🔒 招かれた' })).toBeTruthy()
+  await vi.waitFor(() => expect(subscribed).toEqual([10, 11]))
+})
+
+test('ログアウトすると接続を閉じる', async () => {
+  open()
+  await item('自分の投稿')
+  fireEvent.click(screen.getByRole('button', { name: 'ログアウト' }))
+  await vi.waitFor(() => expect(closed).toBe(true))
+})
+
+test('Enter で送り、日本語の変換中の Enter と Shift+Enter では送らない', async () => {
+  open()
+  await item('自分の投稿')
+  fireEvent.change(input(), { target: { value: 'へんかん' } })
+  fireEvent.keyDown(input(), { key: 'Enter', isComposing: true })
+  fireEvent.keyDown(input(), { key: 'Enter', shiftKey: true })
+  expect(sent).toEqual([])
+  fireEvent.keyDown(input(), { key: 'Enter' })
+  await item('へんかん')
+  expect(sent).toEqual(['POST /api/channels/10/messages へんかん'])
+})

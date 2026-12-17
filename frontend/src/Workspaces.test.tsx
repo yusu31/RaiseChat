@@ -3,6 +3,8 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App.tsx'
 
+vi.mock('./realtime.ts', () => ({ connectRealtime: () => ({ setChannels: () => {}, close: () => {} }) }))
+
 const me = { loginId: 'yamada', displayName: '山田', statusText: '会議中', hasAvatar: false }
 let workspaces: { id: number; name: string; isOwner: boolean }[] = []
 let posted: unknown[] = []

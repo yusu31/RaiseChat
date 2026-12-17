@@ -79,4 +79,15 @@ interface WorkspaceMapper {
 			""")
 	@Options(flushCache = FlushCachePolicy.TRUE, useCache = false)
 	Long lockMember(long workspaceId, long userId);
+
+	@Select("""
+			SELECT cm.user_id
+			FROM channel_members cm
+			JOIN channels c ON c.id = cm.channel_id
+			JOIN workspace_members wm ON wm.workspace_id = c.workspace_id AND wm.user_id = cm.user_id
+			WHERE cm.channel_id = #{channelId} AND cm.user_id = #{userId}
+			FOR SHARE OF cm, wm
+			""")
+	@Options(flushCache = FlushCachePolicy.TRUE, useCache = false)
+	Long lockParticipant(long channelId, long userId);
 }
