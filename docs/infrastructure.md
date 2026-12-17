@@ -45,7 +45,7 @@ flowchart LR
 
 | 部品 | 設定の要点 | 理由 |
 |---|---|---|
-| CloudFront | HTTPS だけ（HTTP は HTTPS へ転送）。`/api/*`・`/ws` は ALB へ、キャッシュしない・Cookie とヘッダーを全部渡す。それ以外は S3 へ、知らないパスは `index.html` を返す（画面の中の移動のため）。**この置き換えは CloudFront の「カスタムエラーレスポンス」では作らない**。カスタムエラーレスポンスは配信全体（`/api/*` を含む）に効くので、API の 403・404 が `index.html` の 200 に化け、画面が権限の拒否を見分けられなくなる（文書では確認済み＝ADR-0011。実物は Phase 7-d の後に確かめる）。代わりに、画面（S3）の振り分けにだけ CloudFront Functions を付け、拡張子の無いパスを `/index.html` に書き換える | ADR-0002（Cookie）・ADR-0004（通知は HTTPS が前提） |
+| CloudFront | HTTPS だけ（HTTP は HTTPS へ転送）。`/api/*`・`/ws` は ALB へ、キャッシュしない・Cookie とヘッダーを全部渡す。それ以外は S3 へ、知らないパスは `index.html` を返す（画面の中の移動のため）。**この置き換えは CloudFront の「カスタムエラーレスポンス」では作らない**。カスタムエラーレスポンスは配信全体（`/api/*` を含む）に効くので、API の 403・404 が `index.html` の 200 に化け、画面が権限の拒否を見分けられなくなる（実物でも確認済み＝ADR-0012）。代わりに、画面（S3）の振り分けにだけ CloudFront Functions を付け、拡張子の無いパスを `/index.html` に書き換える | ADR-0002（Cookie）・ADR-0004（通知は HTTPS が前提） |
 | CloudFront → ALB のヘッダー | ①自分の CloudFront だけが付ける**秘密のヘッダー**（値は Terraform が乱数で作る。読む相手がいないので Secrets Manager には置かない）②`CloudFront-Viewer-Address`（送り元の IP。オリジンリクエストポリシーで渡す） | ADR-0008（IP の偽装を防ぐ） |
 | ALB | セキュリティグループは CloudFront のマネージドプレフィックスリストだけを許可。**さらにリスナーの規則で秘密のヘッダーを確かめ、無い・違うときは 403**。アイドルタイムアウトは WebSocket が切れにくいよう 300 秒（推測。Phase 10 で確かめる） | プレフィックスリストは他人の CloudFront も通すため（ADR-0008） |
 | ECS Fargate | タスクは 1 つに固定（自動で増やさない）。0.25vCPU・0.5GB から始め、足りなければ 0.5vCPU・1GB。足りるかは Phase 7-d の後に同じ大きさのタスクで測る（Argon2id の 1 回の照合・添付の中身の判定・51MB の送信。design.md §4.1） | ADR-0001（内蔵ブローカー）・ADR-0002（メモリのセッション） |
@@ -56,7 +56,7 @@ flowchart LR
 | アプリのログ | CloudWatch Logs。保存は 7 日（推測。確認期間に足りる長さ） | 消し忘れても残る量を小さくする |
 | 新規登録 | 環境変数 `REGISTRATION_ENABLED=false` | ADR-0007（R-01） |
 
-### Phase 7-d の後に AWS で確かめること（#42）
+### Phase 7-d の後に AWS で確かめること（#42。2026-12-18 に確認済み＝[ADR-0012](adr/0012-AWSの実物で確かめた結果.md)）
 
 設計レビュー（2026-12-17）で Phase 6 に入れたが、本番のコードに `/ws` が無いうちは試す物が無いので後ろへ移した。Phase 10 まで待たないのは、直しが公開の直前に集まらないようにするため。
 

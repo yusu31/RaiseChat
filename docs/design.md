@@ -172,7 +172,7 @@ flowchart LR
   - 中身の判定は先頭のバイト列だけを読む（文書を全部解析しない。小さいサーバーで重くしないため。中11）
 - **添付の保存の順番**（中5）: ①中身を確かめる ②置き場に保存 ③DB に行を書いて commit。③で失敗したら置き場の物を消す（消せなければ WARN。置き場に孤児が残るのは引き受け、公開の終わりにバケットごと消す（[operations.md](operations.md)））。DB に行があって置き場に物が無い、の向きは起きない
 - **大きさの上限**（中5）: 1 ファイル 10MB（`spring.servlet.multipart.max-file-size`）・1 回の送信全体 51MB（5 つ×10MB＋本文。`max-request-size`）。`server.tomcat.max-swallow-size=60MB` も要る（無いと 413 が返らず接続が切れる。ADR-0011）。受け取ったファイルはメモリでなく一時ファイルに書く（小さいサーバーのメモリを守るため）
-- **公開（S3）で返すときのヘッダー**（中5）: 302 で S3 へ移ると、API が付けるヘッダーは届かない。そこで、保存のときに S3 の物に `Content-Type`（判定した種類）と `Content-Disposition`（上の表の `inline`／`attachment`）を付け、署名つき URL でも同じ値を指定する。`X-Content-Type-Options: nosniff` は S3 の物には付けられない見込み（S3 の文書で確認済み＝ADR-0011。実物は #42 で確かめる）。付けられなくても、①S3 はアプリと**別のオリジン**なので、仮に開かれてもログインの Cookie や画面には触れない ②HTML・SVG を許可の一覧に入れていない ③種類を判定した値で明示している、の 3 つで「Web ページとして実行される 0 件」（requirements.md §5）を守る。#42 で守れないと分かったら、API が中身を中継する形に変え、ADR を書く
+- **公開（S3）で返すときのヘッダー**（中5）: 302 で S3 へ移ると、API が付けるヘッダーは届かない。そこで、保存のときに S3 の物に `Content-Type`（判定した種類）と `Content-Disposition`（上の表の `inline`／`attachment`）を付け、署名つき URL でも同じ値を指定する。`X-Content-Type-Options: nosniff` は S3 の物には付けられない（#42 の実物で、付かないことを確認した＝ADR-0012）。付けられなくても、①S3 はアプリと**別のオリジン**なので、仮に開かれてもログインの Cookie や画面には触れない ②HTML・SVG を許可の一覧に入れていない ③種類を判定した値で明示している、の 3 つで「Web ページとして実行される 0 件」（requirements.md §5）を守る。守れないと分かったら、API が中身を中継する形に変え、ADR を書く
 
 ### 4.2 STOMP（リアルタイムの配信）
 接続は `/ws`（WebSocket。SockJS は使わない）。CONNECT のときにログインの Cookie で利用者を決め、ヘッダーに `X-XSRF-TOKEN` を付ける（Spring Security は CONNECT に CSRF トークンを既定で求める。2026-12-17 公式文書で確認）。ログインしていなければ接続を断る。
@@ -181,7 +181,7 @@ flowchart LR
 - **Origin の確認**: `/ws` は自分のオリジンだけを許す（手元 `http://localhost:5173`、公開は公開の URL。`setAllowedOrigins` に設定から渡す。`*` にしない）
 - **心拍（ハートビート）**: 内蔵ブローカーに `TaskScheduler` を渡し、サーバーと画面の両方が 10 秒ごとに送る（`@stomp/stompjs` の `heartbeatIncoming`・`heartbeatOutgoing` も 10000）。渡さないと心拍は動かない（公式文書で確認）。止まった接続を見つけて片付け、ALB のアイドルタイムアウト（300 秒）で切れないようにする
 - **ログインの後に CSRF トークンを取り直す**: ログインでセッションが入れ替わると CSRF トークンも変わる。画面はログイン・ログアウトの後に、新しいトークンで CONNECT し直す（古いトークンの CONNECT は断られる）
-- **プロキシの後ろ**（公開）: 送り元の IP は `X-Forwarded-For` を使わず `CloudFront-Viewer-Address`（ADR-0008）。`https` で来たことは `X-Forwarded-Proto` で判定する（Cookie の `Secure` のため）。設定の細部は #42 で決める
+- **プロキシの後ろ**（公開）: 送り元の IP は `X-Forwarded-For` を使わず `CloudFront-Viewer-Address`（ADR-0008）。CloudFront から後ろは HTTP なので、`https` で来たかは接続やヘッダーから判定せず、Cookie（`JSESSIONID`・`XSRF-TOKEN`）には常に `Secure` を付ける（[ADR-0012](adr/0012-AWSの実物で確かめた結果.md)）
 
 購読の決まり（高3）: SUBSCRIBE の宛先は、次の 3 つの形に**完全に一致するものだけ**受け付け、ほかは断る（ERROR のフレーム）。内蔵ブローカーは購読の宛先を `AntPathMatcher` で照合する（既定。2026-12-17 公式文書で確認）ので、`/topic/**` や `/topic/channels/*` の購読を通すと、全部のチャンネルが届いてしまうため。`*`・`{`・`?` を含む宛先は、形を見る前に断る。
 - `/topic/channels/{channelId}`（`{channelId}` は 1 以上の数字だけ。正規表現 `^/topic/channels/[1-9][0-9]{0,17}$`。19 桁は数値の型に収まらないことがある）

@@ -47,7 +47,11 @@ class SecurityConfig {
 	@Bean
 	CsrfTokenRepository csrfTokenRepository() {
 		// 画面の JavaScript が読んでヘッダーに写すので HttpOnly にしない
-		return CookieCsrfTokenRepository.withHttpOnlyFalse();
+		CookieCsrfTokenRepository repository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+		// 公開では CloudFront から後ろが HTTP で、接続を見て決めると Secure が落ちる。
+		// http://localhost はブラウザが安全な接続とみなすので、手元でもそのまま動く
+		repository.setCookieCustomizer(cookie -> cookie.secure(true));
+		return repository;
 	}
 
 	@Bean
