@@ -1,5 +1,6 @@
 package com.raisechat.workspace;
 
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -75,10 +76,21 @@ public class AccessPolicy {
 	 * （design.md §1）。トランザクションの中で呼ぶ
 	 */
 	public void requireWriter(long channelId, long userId) {
-		requireParticipant(visibleChannel(channelId, userId), userId);
+		ChannelAccess channel = visibleChannel(channelId, userId);
+		requireParticipant(channel, userId);
 		if (workspaces.lockParticipant(channelId, userId) == null) {
 			throw channelNotFound();
 		}
+		// 相手が退出した DM は読むだけ（AC-55）
+		if (channel.kind().equals("DM") && workspaces.lockDmMembers(channelId).size() < 2) {
+			log.warn("相手が退出した DM への書き込みを止めた userId={} channelId={}", userId, channelId);
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "相手はこのワークスペースを退出しました");
+		}
+	}
+
+	/** DM は本人あての宛先に配る。DM でなければ空（チャンネルの宛先に配る） */
+	public List<Long> dmRecipients(long channelId) {
+		return workspaces.findDmRecipients(channelId);
 	}
 
 	/** リアルタイムの配信を受け取ってよいか。DM は /user の宛先で配るので、ここでは断る */

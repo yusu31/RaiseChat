@@ -32,6 +32,7 @@ export function connectRealtime(onEvent: (event: RealtimeEvent) => void): Realti
     onConnect: () => {
       subscriptions.clear()
       client.subscribe('/user/queue/notifications', receive)
+      client.subscribe('/user/queue/dm', receive)
       // 切られた直後は一覧が古いことがあるので、購読の前に取り直してもらう
       onEvent({ type: 'CONNECTED' })
     },

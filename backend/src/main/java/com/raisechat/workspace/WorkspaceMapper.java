@@ -90,4 +90,36 @@ interface WorkspaceMapper {
 			""")
 	@Options(flushCache = FlushCachePolicy.TRUE, useCache = false)
 	Long lockParticipant(long channelId, long userId);
+
+	/** DM の 2 人のうち、今もメンバーの人の行を押さえる */
+	@Select("""
+			SELECT w.user_id
+			FROM channels c
+			JOIN workspace_members w ON w.workspace_id = c.workspace_id
+			     AND w.user_id IN (c.dm_user_low, c.dm_user_high)
+			WHERE c.id = #{channelId}
+			ORDER BY w.user_id
+			FOR SHARE OF w
+			""")
+	@Options(flushCache = FlushCachePolicy.TRUE, useCache = false)
+	List<Long> lockDmMembers(long channelId);
+
+	/** DM の配り先。DM でなければ空 */
+	@Select("""
+			SELECT w.user_id
+			FROM channels c
+			JOIN workspace_members w ON w.workspace_id = c.workspace_id
+			     AND w.user_id IN (c.dm_user_low, c.dm_user_high)
+			WHERE c.id = #{channelId} AND c.kind = 'DM'
+			""")
+	@Options(flushCache = FlushCachePolicy.TRUE, useCache = false)
+	List<Long> findDmRecipients(long channelId);
+
+	@Select("""
+			SELECT CASE WHEN dm_user_low = #{userId} THEN dm_user_high ELSE dm_user_low END
+			FROM channels
+			WHERE workspace_id = #{workspaceId} AND kind = 'DM' AND #{userId} IN (dm_user_low, dm_user_high)
+			""")
+	@Options(flushCache = FlushCachePolicy.TRUE, useCache = false)
+	List<Long> findDmPartners(long workspaceId, long userId);
 }

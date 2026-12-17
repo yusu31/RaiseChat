@@ -25,13 +25,15 @@ function highlight(body: string, mentions: string[]) {
 type Props = {
   message: Message
   loginId: string
+  /** 相手が退出した DM。反応も編集も出さない（AC-55） */
+  readOnly?: boolean
   onChanged: (message: Message) => void
   onRemoved: (id: number) => void
   /** スレッドの中では渡さない（返信への返信は作れない） */
   onReply?: () => void
 }
 
-function MessageItem({ message, loginId, onChanged, onRemoved, onReply }: Props) {
+function MessageItem({ message, loginId, readOnly = false, onChanged, onRemoved, onReply }: Props) {
   const [draft, setDraft] = useState<string>()
   const [removing, setRemoving] = useState(false)
   const [failed, setFailed] = useState('')
@@ -71,12 +73,14 @@ function MessageItem({ message, loginId, onChanged, onRemoved, onReply }: Props)
           {EMOJIS.map((emoji) => {
             const users = message.reactions.find((r) => r.emoji === emoji)?.users ?? []
             const pressed = users.includes(loginId)
+            if (readOnly && !users.length) return null
             return (
               <button
                 key={emoji}
                 type="button"
                 className="chip"
                 aria-pressed={pressed}
+                disabled={readOnly}
                 onClick={() => void toggle(emoji, !pressed)}
               >
                 {users.length ? `${emoji} ${users.length}` : emoji}
@@ -88,7 +92,7 @@ function MessageItem({ message, loginId, onChanged, onRemoved, onReply }: Props)
               {message.replyCount ? `返信 ${message.replyCount} 件` : '返信'}
             </button>
           )}
-          {mine && draft === undefined && (
+          {mine && !readOnly && draft === undefined && (
             <>
               <button type="button" className="link" onClick={() => setDraft(message.body)}>
                 編集

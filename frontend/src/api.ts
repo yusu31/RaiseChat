@@ -105,6 +105,14 @@ export type Channel = { id: number; name: string; kind: 'PUBLIC' | 'PRIVATE' }
 /** 画面に出すチャンネル名（🔒 は非公開） */
 export const channelLabel = (channel: Channel) => `${channel.kind === 'PRIVATE' ? '🔒' : '#'} ${channel.name}`
 
+export type Dm = { channelId: number; loginId: string; displayName: string; hasAvatar: boolean; left: boolean }
+
+export const listDms = async (workspaceId: number): Promise<Dm[]> =>
+  (await (await request('GET', `/api/workspaces/${workspaceId}/dms`)).json()) as Dm[]
+
+export const startDm = async (workspaceId: number, loginId: string): Promise<Dm> =>
+  (await (await request('POST', `/api/workspaces/${workspaceId}/dms`, { loginId })).json()) as Dm
+
 export type PublicChannel = { id: number; name: string; memberCount: number; joined: boolean }
 
 export type Participant = { loginId: string; displayName: string; hasAvatar: boolean }

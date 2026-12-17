@@ -9,13 +9,14 @@ type Props = {
   parent: Message
   loginId: string
   listen: Listen
+  readOnly: boolean
   onParentChanged: (message: Message) => void
   onParentRemoved: (id: number) => void
   onClose: () => void
 }
 
 /** S-05 スレッド（docs/screen-design.md）。親と返信（古い順）。返信の中には返信を作れない */
-function Thread({ parent, loginId, listen, onParentChanged, onParentRemoved, onClose }: Props) {
+function Thread({ parent, loginId, listen, readOnly, onParentChanged, onParentRemoved, onClose }: Props) {
   const [replies, setReplies] = useState<Message[]>([])
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0)
@@ -64,19 +65,26 @@ function Thread({ parent, loginId, listen, onParentChanged, onParentRemoved, onC
       )}
       <div className="log">
         <ul className="rows">
-          <MessageItem message={parent} loginId={loginId} onChanged={onParentChanged} onRemoved={onParentRemoved} />
+          <MessageItem
+            message={parent}
+            loginId={loginId}
+            readOnly={readOnly}
+            onChanged={onParentChanged}
+            onRemoved={onParentRemoved}
+          />
           {replies.map((reply) => (
             <MessageItem
               key={reply.id}
               message={reply}
               loginId={loginId}
+              readOnly={readOnly}
               onChanged={put}
               onRemoved={(id) => setReplies((list) => list.filter((m) => m.id !== id))}
             />
           ))}
         </ul>
       </div>
-      <Composer channelId={parent.channelId} parentId={parent.id} label="返信" onSent={put} />
+      {!readOnly && <Composer channelId={parent.channelId} parentId={parent.id} label="返信" onSent={put} />}
     </section>
   )
 }

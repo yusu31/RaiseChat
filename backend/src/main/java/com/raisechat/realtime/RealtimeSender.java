@@ -27,6 +27,11 @@ class RealtimeSender {
 	}
 
 	@TransactionalEventListener(fallbackExecution = true)
+	void toDm(DmEvent event) {
+		broker.convertAndSendToUser(Long.toString(event.userId()), "/queue/dm", event.payload());
+	}
+
+	@TransactionalEventListener(fallbackExecution = true)
 	void disconnect(DisconnectEvent event) {
 		connections.closeByUser(event.userId());
 	}

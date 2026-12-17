@@ -382,6 +382,33 @@ class RealtimeTest {
 	}
 
 	@Test
+	void DMは当事者の本人あてにだけ届き相手の退出で知らせる() throws Exception {
+		Browser owner = owner();
+		Browser sender = outsideChannel();
+		Browser partner = outsideChannel();
+		Tab mine = sender.open("/user/queue/dm", "/user/queue/notifications");
+		Tab theirs = partner.open("/user/queue/dm");
+		Tab other = owner.open("/user/queue/dm");
+		Thread.sleep(500);
+		assertThat(sender.send("POST", "/api/workspaces/" + workspace + "/dms",
+				"{\"loginId\":\"" + partner.loginId + "\"}")).isEqualTo(201);
+		long dm = jdbc.queryForObject("SELECT id FROM channels WHERE kind = 'DM'", Long.class);
+		assertThat(sender.send("POST", "/api/channels/" + dm + "/messages", "{\"body\":\"内緒\"}")).isEqualTo(201);
+
+		await("2 人に届く", () -> mine.events().stream().anyMatch(m -> m.contains("MESSAGE_CREATED"))
+				&& theirs.events().stream().anyMatch(m -> m.contains("MESSAGE_CREATED")));
+		assertThat(other.received).isEmpty();
+		// DM の番号は、当事者でもチャンネルの宛先では購読できない
+		Tab topic = sender.open("/topic/channels/" + dm);
+		await("断る", topic::closed);
+
+		assertThat(owner.send("DELETE", "/api/workspaces/" + workspace + "/members/" + partner.loginId, null))
+				.isEqualTo(204);
+		await("残った側に知らせる",
+				() -> mine.events().stream().anyMatch(m -> m.contains("MEMBERSHIP_CHANGED")));
+	}
+
+	@Test
 	void 断られた書き込みは何も配らない() throws Exception {
 		Tab listener = subscribed(member());
 		assertThat(outsideChannel().send("POST", "/api/channels/" + channel + "/messages", "{\"body\":\"x\"}"))
