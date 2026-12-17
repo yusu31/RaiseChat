@@ -6,5 +6,5 @@ afterEach(cleanup)
 
 test('アプリ名が見出しに出る', () => {
   render(<App />)
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('broken')
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('RaiseChat')
 })
