@@ -1,12 +1,25 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useMatch, useNavigate, useParams } from 'react-router'
-import { ApiError, channelLabel, listChannels, listWorkspaces, type Channel, type Me, type Workspace } from './api.ts'
+import {
+  ApiError,
+  channelLabel,
+  listChannels,
+  listDms,
+  listMembers,
+  listWorkspaces,
+  type Channel,
+  type Dm,
+  type Me,
+  type Member,
+  type Workspace,
+} from './api.ts'
 import Browse from './Browse.tsx'
 import ChannelPage from './ChannelPage.tsx'
 import CreateChannelDialog from './CreateChannelDialog.tsx'
 import CreateWorkspaceDialog from './CreateWorkspaceDialog.tsx'
+import DmList from './DmList.tsx'
 import Members from './Members.tsx'
-import type { Listen } from './Messages.tsx'
+import Messages, { type Listen } from './Messages.tsx'
 import Profile from './Profile.tsx'
 import { connectRealtime, type Realtime, type RealtimeEvent } from './realtime.ts'
 
@@ -21,7 +34,13 @@ function Frame({ me, onChange, onLogout }: Props) {
   const [creating, setCreating] = useState(false)
   const [addingChannel, setAddingChannel] = useState(false)
   // いつ（どの画面を開いたとき）取った一覧かを覚えて、古い一覧で「無い」と決めないようにする
-  const [channels, setChannels] = useState<{ workspaceId: string; key: string; list: Channel[] }>()
+  const [channels, setChannels] = useState<{
+    workspaceId: string
+    key: string
+    list: Channel[]
+    dms: Dm[]
+    members: Member[]
+  }>()
   const [channelVersion, setChannelVersion] = useState(0)
   const realtime = useRef<Realtime>(undefined)
   const listeners = useRef(new Set<(event: RealtimeEvent) => void>())
@@ -80,9 +99,10 @@ function Frame({ me, onChange, onLogout }: Props) {
   useEffect(() => {
     if (!current || !isMember) return
     let stale = false
-    listChannels(Number(current)).then(
-      (list) => {
-        if (!stale) setChannels({ workspaceId: current, key: location.key, list })
+    const id = Number(current)
+    Promise.all([listChannels(id), listDms(id), listMembers(id)]).then(
+      ([list, dms, members]) => {
+        if (!stale) setChannels({ workspaceId: current, key: location.key, list, dms, members })
       },
       (e: Error) => {
         if (stale) return
@@ -107,7 +127,8 @@ function Frame({ me, onChange, onLogout }: Props) {
   const notice = (location.state as { notice?: string } | null)?.notice
   const first = workspaces[0]
   const currentWorkspace = workspaces.find((w) => String(w.id) === current)
-  const list = channels && channels.workspaceId === current ? channels.list : undefined
+  const loaded = channels && channels.workspaceId === current ? channels : undefined
+  const list = loaded?.list
   const fresh = list !== undefined && channels?.key === location.key
 
   function handleSwitch(value: string) {
@@ -177,6 +198,15 @@ function Frame({ me, onChange, onLogout }: Props) {
                 ＋ チャンネルを追加
               </button>
             )}
+            {loaded && (
+              <DmList
+                key={currentWorkspace.id}
+                workspaceId={String(currentWorkspace.id)}
+                loginId={me.loginId}
+                members={loaded.members}
+                dms={loaded.dms}
+              />
+            )}
             <h2>ワークスペース</h2>
             <Link className="item" to={`/w/${current}/members`}>
               メンバー一覧
@@ -229,6 +259,7 @@ function Frame({ me, onChange, onLogout }: Props) {
               <ChannelRoute
                 workspaces={workspaces}
                 channels={list}
+                dms={loaded?.dms}
                 fresh={fresh}
                 render={page}
                 loginId={me.loginId}
@@ -323,6 +354,7 @@ function WorkspacePage({ workspaces, render, children }: PageProps) {
 type ChannelRouteProps = {
   workspaces: Workspace[]
   channels?: Channel[]
+  dms?: Dm[]
   fresh: boolean
   render: PageProps['render']
   loginId: string
@@ -330,12 +362,26 @@ type ChannelRouteProps = {
 }
 
 /** 参加しているチャンネルだけを出す。一覧に無い番号は、入れる場所へ移す */
-function ChannelRoute({ workspaces, channels, fresh, render, loginId, listen }: ChannelRouteProps) {
+function ChannelRoute({ workspaces, channels, dms, fresh, render, loginId, listen }: ChannelRouteProps) {
   const { wsId, channelId } = useParams()
   const navigate = useNavigate()
   const workspace = workspaces.find((w) => String(w.id) === wsId)
   if (!workspace) return <Navigate to="/" replace state={{ notice: LOST }} />
   const channel = channels?.find((c) => String(c.id) === channelId)
+  const dm = dms?.find((d) => String(d.channelId) === channelId)
+  if (dm) {
+    return render(
+      `DM: ${dm.displayName}`,
+      <div className="channel" key={dm.channelId}>
+        {dm.left && (
+          <p className="banner" role="status">
+            相手はこのワークスペースを退出しました。過去のやりとりは読めますが、送れません
+          </p>
+        )}
+        <Messages channelId={dm.channelId} loginId={loginId} listen={listen} readOnly={dm.left} />
+      </div>,
+    )
+  }
   if (!channel) {
     if (fresh) return <Navigate to={`/w/${workspace.id}`} replace state={{ notice: LOST }} />
     return render(workspace.name, <p>読み込み中…</p>)

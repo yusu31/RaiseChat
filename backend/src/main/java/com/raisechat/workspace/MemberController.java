@@ -1,11 +1,13 @@
 package com.raisechat.workspace;
 
 import com.raisechat.realtime.DisconnectEvent;
+import com.raisechat.realtime.UserEvent;
 import com.raisechat.user.User;
 import com.raisechat.user.UserMapper;
 import jakarta.validation.Valid;
 import java.security.Principal;
 import java.util.List;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
@@ -79,6 +81,9 @@ class MemberController {
 		}
 		workspaces.removeChannelMemberships(wsId, user.id());
 		events.publishEvent(new DisconnectEvent(user.id()));
+		// DM の相手の画面を「退出しました」に変える（AC-55）
+		workspaces.findDmPartners(wsId, user.id()).forEach(
+				id -> events.publishEvent(new UserEvent(id, Map.of("type", "MEMBERSHIP_CHANGED"))));
 		log.info("退出させた userId={} workspaceId={} targetId={}", ownerId, wsId, user.id());
 	}
 }

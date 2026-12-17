@@ -1,6 +1,7 @@
 package com.raisechat.message;
 
 import com.raisechat.realtime.ChannelEvent;
+import com.raisechat.realtime.DmEvent;
 import com.raisechat.workspace.AccessPolicy;
 import jakarta.validation.Valid;
 import java.security.Principal;
@@ -74,7 +75,7 @@ class MessageController {
 		long id = messages.insert(channelId, userId, parentId, request.body());
 		messages.addMentions(id, channelId, userId, Mentions.names(request.body()));
 		MessageView created = view(id);
-		events.publishEvent(new ChannelEvent(channelId, MessageEvent.created(created)));
+		publish(channelId, MessageEvent.created(created));
 		if (parentId != null) {
 			publishReplyCount(channelId, parentId);
 		}
@@ -92,7 +93,7 @@ class MessageController {
 		messages.removeMentions(messageId);
 		messages.addMentions(messageId, message.channelId(), userId, Mentions.names(request.body()));
 		MessageView updated = view(messageId);
-		events.publishEvent(new ChannelEvent(message.channelId(), MessageEvent.updated(updated)));
+		publish(message.channelId(), MessageEvent.updated(updated));
 		return updated;
 	}
 
@@ -106,8 +107,7 @@ class MessageController {
 			messages.lock(message.parentId());
 		}
 		if (messages.markDeleted(messageId) == 1) {
-			events.publishEvent(
-					new ChannelEvent(message.channelId(), MessageEvent.deleted(message.channelId(), messageId)));
+			publish(message.channelId(), MessageEvent.deleted(message.channelId(), messageId));
 			if (message.parentId() != null) {
 				publishReplyCount(message.channelId(), message.parentId());
 			}
@@ -163,14 +163,23 @@ class MessageController {
 	private void publishReplyCount(long channelId, long parentId) {
 		MessageRow parent = messages.find(parentId);
 		if (parent != null) {
-			events.publishEvent(
-					new ChannelEvent(channelId, MessageEvent.replyCount(channelId, parentId, parent.replyCount())));
+			publish(channelId, MessageEvent.replyCount(channelId, parentId, parent.replyCount()));
 		}
 	}
 
 	private void publishReactions(long messageId) {
 		MessageView message = view(messageId);
-		events.publishEvent(new ChannelEvent(message.channelId(), MessageEvent.reactions(message)));
+		publish(message.channelId(), MessageEvent.reactions(message));
+	}
+
+	private void publish(long channelId, MessageEvent event) {
+		List<Long> dm = access.dmRecipients(channelId);
+		if (dm.isEmpty()) {
+			events.publishEvent(new ChannelEvent(channelId, event));
+		}
+		else {
+			dm.forEach(id -> events.publishEvent(new DmEvent(id, event)));
+		}
 	}
 
 	private MessageView view(long messageId) {

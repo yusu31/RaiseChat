@@ -11,10 +11,10 @@ export type Listen = (listener: (event: RealtimeEvent) => void) => () => void
 
 const PAGE = 50
 
-type Props = { channelId: number; loginId: string; listen: Listen }
+type Props = { channelId: number; loginId: string; listen: Listen; readOnly?: boolean }
 
 /** S-04 のメッセージの一覧と入力欄。開いているスレッドは URL の ?thread= で持つ。装飾は F-12 */
-function Messages({ channelId, loginId, listen }: Props) {
+function Messages({ channelId, loginId, listen, readOnly = false }: Props) {
   const [messages, setMessages] = useState<Message[]>()
   const [hasMore, setHasMore] = useState(false)
   const [error, setError] = useState('')
@@ -99,13 +99,16 @@ function Messages({ channelId, loginId, listen }: Props) {
                 loginId={loginId}
                 onChanged={put}
                 onRemoved={remove}
-                onReply={() => setParams({ thread: String(message.id) })}
+                readOnly={readOnly}
+                onReply={
+                  readOnly && !message.replyCount ? undefined : () => setParams({ thread: String(message.id) })
+                }
               />
             ))}
           </ul>
           <div ref={end} />
         </div>
-        <Composer channelId={channelId} label="メッセージ" onSent={put} />
+        {!readOnly && <Composer channelId={channelId} label="メッセージ" onSent={put} />}
       </div>
       {parent && (
         <Thread
@@ -113,6 +116,7 @@ function Messages({ channelId, loginId, listen }: Props) {
           parent={parent}
           loginId={loginId}
           listen={listen}
+          readOnly={readOnly}
           onParentChanged={put}
           onParentRemoved={remove}
           onClose={() => setParams({})}

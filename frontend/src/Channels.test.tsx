@@ -37,6 +37,7 @@ beforeEach(() => {
     if (path === '/api/workspaces') return reply(200, [{ id: 1, name: '開発チーム', isOwner }])
     if (failWith && method !== 'GET') return reply(409, { detail: failWith })
     if (path === '/api/workspaces/1/members') return reply(200, [person('yamada'), person('sato')])
+    if (path === '/api/workspaces/1/dms') return reply(200, [])
     if (path === '/api/workspaces/1/public-channels')
       return reply(
         200,
