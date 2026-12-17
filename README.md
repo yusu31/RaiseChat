@@ -67,7 +67,9 @@ docker compose up -d              # DB
 (cd frontend && npm ci && npm run dev)               # 画面（別の端末。5173）
 ```
 
-ブラウザで http://localhost:5173 を開く。
+ブラウザで http://localhost:5173 を開く（動作確認は Chromium 系。Safari は http の手元では Cookie が付かない可能性があり、未確認）。
+
+今はログインの回数制限が無いので、このまま外部に公開しない（制限は Phase 7 で入れる。ADR-0008）。
 
 ### 環境変数
 | 名前 | 意味 |

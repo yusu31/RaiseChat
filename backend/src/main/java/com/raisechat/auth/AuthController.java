@@ -63,7 +63,7 @@ class AuthController {
 		catch (DuplicateKeyException e) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "このユーザーID はすでに使われています");
 		}
-		log.info("利用者を登録した loginId={}", request.loginId());
+		log.info("利用者を登録した userId={}", users.findByLoginId(request.loginId()).id());
 	}
 
 	@PostMapping("/login")
