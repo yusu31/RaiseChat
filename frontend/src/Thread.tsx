@@ -1,0 +1,84 @@
+import { useEffect, useState } from 'react'
+import { listReplies, type Message } from './api.ts'
+import Composer from './Composer.tsx'
+import MessageItem from './MessageItem.tsx'
+import { applyEvent, merge } from './messageList.ts'
+import type { Listen } from './Messages.tsx'
+
+type Props = {
+  parent: Message
+  loginId: string
+  listen: Listen
+  onParentChanged: (message: Message) => void
+  onParentRemoved: (id: number) => void
+  onClose: () => void
+}
+
+/** S-05 スレッド（docs/screen-design.md）。親と返信（古い順）。返信の中には返信を作れない */
+function Thread({ parent, loginId, listen, onParentChanged, onParentRemoved, onClose }: Props) {
+  const [replies, setReplies] = useState<Message[]>([])
+  const [error, setError] = useState('')
+  const [version, setVersion] = useState(0)
+
+  useEffect(() => {
+    let stale = false
+    listReplies(parent.id).then(
+      (list) => {
+        if (!stale) setReplies(list)
+      },
+      (e: Error) => {
+        if (!stale) setError(e.message)
+      },
+    )
+    return () => {
+      stale = true
+    }
+  }, [parent.id, version])
+
+  useEffect(
+    () =>
+      listen((event) => {
+        if (event.type === 'CONNECTED') setVersion((v) => v + 1)
+        else if (event.type === 'MEMBERSHIP_CHANGED') return
+        else if (event.type === 'MESSAGE_CREATED') {
+          if (event.message.parentId === parent.id) setReplies((list) => merge(list, [event.message]))
+        } else setReplies((list) => applyEvent(list, event))
+      }),
+    [parent.id, listen],
+  )
+
+  const put = (message: Message) => setReplies((list) => merge(list, [message]))
+
+  return (
+    <section className="thread" aria-label="スレッド">
+      <div className="actions">
+        <b className="who">スレッド</b>
+        <button type="button" className="link" onClick={onClose}>
+          閉じる
+        </button>
+      </div>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="log">
+        <ul className="rows">
+          <MessageItem message={parent} loginId={loginId} onChanged={onParentChanged} onRemoved={onParentRemoved} />
+          {replies.map((reply) => (
+            <MessageItem
+              key={reply.id}
+              message={reply}
+              loginId={loginId}
+              onChanged={put}
+              onRemoved={(id) => setReplies((list) => list.filter((m) => m.id !== id))}
+            />
+          ))}
+        </ul>
+      </div>
+      <Composer channelId={parent.channelId} parentId={parent.id} label="返信" onSent={put} />
+    </section>
+  )
+}
+
+export default Thread

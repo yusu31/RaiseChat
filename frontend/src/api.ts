@@ -144,7 +144,13 @@ export type Message = {
   body: string
   createdAt: string
   editedAt: string | null
+  parentId: number | null
+  replyCount: number
+  reactions: Reaction[]
+  mentions: string[]
 }
+
+export type Reaction = { emoji: string; users: string[] }
 
 /** 新しい順に 50 件。before を渡すとその前の 50 件 */
 export const listMessages = async (channelId: number, before?: number): Promise<Message[]> => {
@@ -152,8 +158,15 @@ export const listMessages = async (channelId: number, before?: number): Promise<
   return (await (await request('GET', `/api/channels/${channelId}/messages${query}`)).json()) as Message[]
 }
 
-export const postMessage = async (channelId: number, body: string): Promise<Message> =>
-  (await (await request('POST', `/api/channels/${channelId}/messages`, { body })).json()) as Message
+export const postMessage = async (channelId: number, body: string, parentId?: number): Promise<Message> =>
+  (await (await request('POST', `/api/channels/${channelId}/messages`, { body, parentId })).json()) as Message
+
+export const listReplies = async (messageId: number): Promise<Message[]> =>
+  (await (await request('GET', `/api/messages/${messageId}/replies`)).json()) as Message[]
+
+export const setReaction = async (messageId: number, emoji: string, on: boolean): Promise<void> => {
+  await request(on ? 'PUT' : 'DELETE', `/api/messages/${messageId}/reactions/${encodeURIComponent(emoji)}`)
+}
 
 export const editMessage = async (messageId: number, body: string): Promise<Message> =>
   (await (await request('PATCH', `/api/messages/${messageId}`, { body })).json()) as Message
