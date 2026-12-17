@@ -214,4 +214,20 @@ class AttachmentApiTest {
 				.andExpect(status().isNoContent());
 		fetch(sato, id).andExpect(status().isNotFound());
 	}
+
+	// AC-38・AC-50: DM の添付は当事者 2 人だけ（オーナーも取れない）
+	@Test
+	void DMでも添付を送れて当事者だけが取れる() throws Exception {
+		long dm = jdbc.queryForObject("""
+				INSERT INTO channels (workspace_id, kind, dm_user_low, dm_user_high, created_by)
+				VALUES (?, 'DM', ?, ?, ?) RETURNING id""", Long.class, ws, Long.parseLong(sato), Long.parseLong(suzuki),
+				Long.parseLong(sato));
+		for (String id : List.of(sato, suzuki)) {
+			jdbc.update("INSERT INTO channel_members (channel_id, user_id) VALUES (?, ?)", dm, Long.parseLong(id));
+		}
+		channel = dm;
+		long id = sentAttachment("a.png", PNG);
+		fetch(suzuki, id).andExpect(status().isOk()).andExpect(content().bytes(PNG));
+		fetch(ito, id).andExpect(status().isNotFound());
+	}
 }
