@@ -112,5 +112,57 @@ jobs:
       - if: steps.has.outputs.ok == 'true'
         run: sh ./gradlew cleanTest build
 
+  e2e:
+    name: E2E（ブラウザの通しの試験）
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      db:
+        image: postgres:18
+        env:
+          POSTGRES_DB: raisechat_e2e
+          POSTGRES_USER: raisechat
+          # この job の中だけで使う使い捨ての DB
+          POSTGRES_PASSWORD: ci-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U raisechat -d raisechat_e2e"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      POSTGRES_PASSWORD: ci-only-password
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            e2e/package-lock.json
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+      - run: npm ci
+        working-directory: frontend
+      - run: npm ci
+        working-directory: e2e
+      - run: npx playwright install --with-deps chromium
+        working-directory: e2e
+      - run: npx playwright test
+        working-directory: e2e
+      # 失敗したときに、画面の録画と操作の記録を後から見られるようにする
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-results
+          path: e2e/results/
+          retention-days: 7
+
 # DB を使うテストは Testcontainers が使い捨ての PostgreSQL を立てる（ubuntu-latest には Docker がある）。
-# E2E（Playwright）は別 job として足す。

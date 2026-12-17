@@ -32,6 +32,7 @@
 | テスト（バックエンド） | JUnit（`spring-boot-starter-webmvc-test`） | Spring Boot が版を決める | Spring Boot の公式の雛形に含まれる | 比較なし（雛形の標準。困ったら比べる） |
 | テスト（フロントエンド） | Vitest・Testing Library・jsdom | 5.1.2・16.3.3・31.3.0 | Vite の設定をそのまま使える | 比較済み（下の却下案） |
 | lint（フロントエンド） | ESLint・typescript-eslint・eslint-plugin-react-hooks | 10.17.0・8.76.0・7.1.1 | 型の情報を使う検査ができる（TypeScript の版の決定の前提） | 比較済み（下の却下案） |
+| E2E テスト | Playwright（`@playwright/test`）・`@axe-core/playwright` | 1.66.0・4.14.1 | 2人分の画面を同時に動かせて、リアルタイムの確認ができる。axe でアクセシビリティも同じ道具で見る | 比較済み（下の却下案） |
 | JDK の取得 | foojay-resolver-convention（Gradle の部品） | 1.0.0 | JDK 25 が無い PC でも Gradle が取得する。`JAVA_HOME` を変えない | 比較済み（下の却下案） |
 
 ライブラリの細かい部品（ルーター・データ取得・マークダウンの表示・ファイルの種類の判定など）は、使う機能を作る Phase で比較して足す。
@@ -48,6 +49,7 @@
 | PostgreSQL 19 | RDS ではまだ試用版で、公開と手元の版をそろえられない |
 | JWT・Web Push・pg_trgm・App Runner ほか | 各 ADR の「検討した代替案」 |
 | Liquibase | 変更を XML・YAML でも書ける分、覚えることが多い。SQL を直接書く Flyway で足りる |
+| Cypress（E2E） | 1つのテストで2人分の画面を同時に扱いにくく、招待やリアルタイムの確認に向かない |
 | `schema.sql`（Spring Boot の起動時の SQL） | どこまで流したかを覚えないので、公開中の DB に足していく変更が管理できない |
 | Jest | Vite とは別に変換の設定が要る |
 | oxlint（Vite の雛形の標準） | 速いが、型の情報を使う検査は typescript-eslint で決めていた（TypeScript 6.0.3 の前提） |
