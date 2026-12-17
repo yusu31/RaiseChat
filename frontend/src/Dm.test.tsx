@@ -36,6 +36,7 @@ const post: Message = {
   replyCount: 1,
   reactions: [{ emoji: '👍', users: ['sato'] }],
   mentions: [],
+  attachments: [],
 }
 
 const dm = (left: boolean): Dm => ({ channelId: 20, loginId: 'sato', displayName: '佐藤', hasAvatar: false, left })

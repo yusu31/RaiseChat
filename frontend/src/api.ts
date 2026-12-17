@@ -156,7 +156,10 @@ export type Message = {
   replyCount: number
   reactions: Reaction[]
   mentions: string[]
+  attachments: Attachment[]
 }
+
+export type Attachment = { id: number; name: string; contentType: string; size: number }
 
 export type Reaction = { emoji: string; users: string[] }
 
@@ -168,6 +171,13 @@ export const listMessages = async (channelId: number, before?: number): Promise<
 
 export const postMessage = async (channelId: number, body: string, parentId?: number): Promise<Message> =>
   (await (await request('POST', `/api/channels/${channelId}/messages`, { body, parentId })).json()) as Message
+
+export const postFiles = async (channelId: number, body: string, files: File[]): Promise<Message> => {
+  const form = new FormData()
+  form.append('body', body)
+  files.forEach((file) => form.append('files', file))
+  return (await (await request('POST', `/api/channels/${channelId}/messages`, form)).json()) as Message
+}
 
 export const listReplies = async (messageId: number): Promise<Message[]> =>
   (await (await request('GET', `/api/messages/${messageId}/replies`)).json()) as Message[]

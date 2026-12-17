@@ -37,6 +37,7 @@ const message = (id: number, loginId: string, body: string, editedAt: string | n
   replyCount: 0,
   reactions: [],
   mentions: [],
+  attachments: [],
 })
 
 beforeEach(() => {
