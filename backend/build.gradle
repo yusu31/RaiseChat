@@ -25,4 +25,13 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	// 成功したときも実行件数を出す（0件で緑になるのを見逃さないため）
+	testLogging {
+		events 'passed', 'skipped', 'failed'
+	}
+	afterSuite { desc, result ->
+		if (!desc.parent) {
+			println "テスト: ${result.testCount} 件（成功 ${result.successfulTestCount}・失敗 ${result.failedTestCount}・スキップ ${result.skippedTestCount}）"
+		}
+	}
 }
