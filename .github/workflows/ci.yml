@@ -112,5 +112,5 @@ jobs:
       - if: steps.has.outputs.ok == 'true'
         run: sh ./gradlew cleanTest build
 
-# DB を使うテストがある場合は、backend job に services: postgres を足す
-# （コンテナもタグでなくダイジェスト @sha256:... で固定する）。E2E（Playwright）は別 job として足す。
+# DB を使うテストは Testcontainers が使い捨ての PostgreSQL を立てる（ubuntu-latest には Docker がある）。
+# E2E（Playwright）は別 job として足す。

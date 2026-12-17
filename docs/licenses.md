@@ -15,6 +15,13 @@
 | vitest | 5.1.2 | MIT | 可 | 導入したパッケージの package.json の license | 2026-12-17 |
 | jsdom | 31.3.0 | MIT | 可 | 導入したパッケージの package.json の license | 2026-12-17 |
 | @testing-library/react / dom | 16.3.3 / 10.4.2 | MIT | 可 | 導入したパッケージの package.json の license | 2026-12-17 |
+| react-router | 8.5.5 | MIT | 可 | 導入したパッケージの package.json の license | 2026-12-17 |
+| MyBatis / mybatis-spring-boot-starter | 3.5.19 / 4.1.0 | Apache-2.0 | 可 | https://github.com/mybatis/spring-boot-starter/blob/master/LICENSE | 2026-12-17 |
+| Flyway（flyway-core） | 12.11.0 | Apache-2.0 | 可 | https://github.com/flyway/flyway/blob/main/LICENSE.txt | 2026-12-17 |
+| PostgreSQL JDBC Driver | 42.7.14 | BSD-2-Clause | 可 | https://jdbc.postgresql.org/license/ | 2026-12-17 |
+| Bouncy Castle（bcprov-jdk18on） | 1.87 | Bouncy Castle License（MIT と同等） | 可 | https://www.bouncycastle.org/licence.html | 2026-12-17 |
+| PostgreSQL（Docker イメージ） | 18 | PostgreSQL License | 可 | https://www.postgresql.org/about/licence/ | 2026-12-17 |
+| Testcontainers | Spring Boot が版を決める | MIT | 可 | https://github.com/testcontainers/testcontainers-java/blob/main/LICENSE | 2026-12-17 |
 | Spring Boot | 4.2.0 | Apache-2.0 | 可 | https://github.com/spring-projects/spring-boot/blob/main/LICENSE.txt | 2026-12-17 |
 | Gradle（Wrapper） | 9.9.4 | Apache-2.0 | 可 | https://github.com/gradle/gradle/blob/master/LICENSE | 2026-12-17 |
 | Eclipse Temurin JDK | 25.0.4.1 | GPL-2.0 with Classpath Exception | 可 | https://adoptium.net/about/ | 2026-12-17 |

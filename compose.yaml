@@ -1,0 +1,16 @@
+# 手元の PostgreSQL。起動: docker compose up -d（先に .env.example を .env に写す）
+name: raisechat
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: raisechat
+      POSTGRES_USER: raisechat
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env に POSTGRES_PASSWORD を書いてください}
+    ports:
+      # この PC の中からだけつなげる
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+volumes:
+  db-data:
