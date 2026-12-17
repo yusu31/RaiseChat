@@ -20,6 +20,7 @@
 | Flyway（flyway-core） | 12.11.0 | Apache-2.0 | 可 | https://github.com/flyway/flyway/blob/main/LICENSE.txt | 2026-12-17 |
 | PostgreSQL JDBC Driver | 42.7.14 | BSD-2-Clause | 可 | https://jdbc.postgresql.org/license/ | 2026-12-17 |
 | Bouncy Castle（bcprov-jdk18on） | 1.87 | Bouncy Castle License（MIT と同等） | 可 | https://www.bouncycastle.org/licence.html | 2026-12-17 |
+| Caffeine | 3.3.1 | Apache-2.0 | 可 | https://github.com/ben-manes/caffeine/blob/master/LICENSE | 2026-12-17 |
 | PostgreSQL（Docker イメージ） | 18 | PostgreSQL License | 可 | https://www.postgresql.org/about/licence/ | 2026-12-17 |
 | Testcontainers | Spring Boot が版を決める | MIT | 可 | https://github.com/testcontainers/testcontainers-java/blob/main/LICENSE | 2026-12-17 |
 | Spring Boot | 4.2.0 | Apache-2.0 | 可 | https://github.com/spring-projects/spring-boot/blob/main/LICENSE.txt | 2026-12-17 |

@@ -26,6 +26,8 @@ dependencies {
 	implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:4.1.0'
 	// Argon2id の計算に使う（ADR-0002）
 	implementation 'org.bouncycastle:bcprov-jdk18on:1.87'
+	// ログインの失敗回数をメモリで数える（ADR-0008）。版は Spring Boot が管理する
+	implementation 'com.github.ben-manes.caffeine:caffeine'
 	runtimeOnly 'org.postgresql:postgresql'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
