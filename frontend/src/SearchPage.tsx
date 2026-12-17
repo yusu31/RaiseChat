@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { channelLabel, searchMessages, type Hit } from './api.ts'
+import MessageBody from './MessageBody.tsx'
 import { formatTime } from './time.ts'
 
 const place = (hit: Hit) =>
@@ -57,8 +58,8 @@ function SearchPage({ workspaceId }: { workspaceId: number }) {
           <li key={hit.messageId} className="row">
             <Link className="who hit-link" to={link(workspaceId, hit)}>
               <b>{place(hit)}</b> {hit.author.displayName} <span>{formatTime(hit.createdAt)}</span>
-              {/* リンクの中にリンクは置けないので、装飾せず文字のまま出す */}
-              <div className="body">{hit.body}</div>
+              {/* リンクの中にリンクは置けない */}
+              <MessageBody body={hit.body} mentions={[]} noLinks />
             </Link>
           </li>
         ))}

@@ -64,7 +64,7 @@ class MessageController {
 	@GetMapping("/messages/{messageId}/replies")
 	List<MessageView> replies(@PathVariable long messageId, Principal principal) {
 		long userId = Long.parseLong(principal.getName());
-		MessageRow parent = found(messageId);
+		MessageRow parent = visible(messageId, userId);
 		access.requireParticipant(access.visibleChannel(parent.channelId(), userId), userId);
 		return messages.findReplies(messageId).stream().map(MessageView::of).toList();
 	}
@@ -172,7 +172,7 @@ class MessageController {
 	}
 
 	private void requireReactable(long messageId, String emoji, long userId) {
-		access.requireWriter(found(messageId).channelId(), userId);
+		access.requireWriter(visible(messageId, userId).channelId(), userId);
 		if (!EMOJIS.contains(emoji)) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "この絵文字は使えません");
 		}
@@ -239,9 +239,19 @@ class MessageController {
 		return message;
 	}
 
+	/** 番号で指す操作は、見えない投稿を無い投稿と同じ答えにする（design.md §3.2 の 3） */
+	private MessageRow visible(long messageId, long userId) {
+		MessageRow message = found(messageId);
+		if (!access.canSee(message.channelId(), userId)) {
+			log.warn("見えないメッセージへの操作を止めた userId={} messageId={}", userId, messageId);
+			throw notFound();
+		}
+		return message;
+	}
+
 	/** 読める人で、かつ投稿者だけ（A-16。オーナーでも他人の物は変えられない） */
 	private MessageRow own(long messageId, long userId) {
-		MessageRow message = found(messageId);
+		MessageRow message = visible(messageId, userId);
 		access.requireWriter(message.channelId(), userId);
 		if (message.authorId() != userId) {
 			log.warn("他人の投稿への操作を止めた userId={} messageId={}", userId, messageId);
