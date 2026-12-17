@@ -67,7 +67,7 @@ jobs:
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           # 手元の Node の版に合わせる（手元と CI の結果が食い違わないように）
-          node-version: '22'
+          node-version: '24'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       # npm ci は package-lock.json のとおりに厳密に入れる
@@ -100,7 +100,7 @@ jobs:
         with:
           distribution: temurin
           # build.gradle の toolchain の版に合わせる
-          java-version: '21'
+          java-version: '25'
       # v6 の既定の Enhanced キャッシュは独自ライセンスの部品で、利用規約への同意が要る。
       # cache-provider: basic は MIT のみで、規約が関わる部品を読み込まない（これを消すと規約に同意したことになる）
       - if: steps.has.outputs.ok == 'true'
@@ -110,7 +110,7 @@ jobs:
       # cleanTest を先に実行する理由: 入力が変わらないとテストが UP-TO-DATE で飛ばされ、
       # 件数が出ないまま成功扱いになるのを防ぐ
       - if: steps.has.outputs.ok == 'true'
-        run: ./gradlew cleanTest build
+        run: sh ./gradlew cleanTest build
 
 # DB を使うテストがある場合は、backend job に services: postgres を足す
 # （コンテナもタグでなくダイジェスト @sha256:... で固定する）。E2E（Playwright）は別 job として足す。
