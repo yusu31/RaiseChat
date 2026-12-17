@@ -3,6 +3,7 @@ import { listReplies, type Message } from './api.ts'
 import Composer from './Composer.tsx'
 import MessageItem from './MessageItem.tsx'
 import { applyEvent, merge } from './messageList.ts'
+import { useMarkRead } from './read.ts'
 import type { Listen } from './Messages.tsx'
 
 type Props = {
@@ -47,6 +48,9 @@ function Thread({ parent, loginId, listen, readOnly, onParentChanged, onParentRe
       }),
     [parent.id, listen],
   )
+
+  // 返信のメンションは、スレッドを開くと読んだことになる
+  useMarkRead(parent.channelId, replies.at(-1)?.id)
 
   const put = (message: Message) => setReplies((list) => merge(list, [message]))
 

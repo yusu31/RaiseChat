@@ -7,6 +7,15 @@ export type RealtimeEvent =
   | { type: 'REPLY_COUNT_CHANGED'; channelId: number; messageId: number; replyCount: number }
   | { type: 'REACTIONS_CHANGED'; channelId: number; messageId: number; reactions: Reaction[] }
   | { type: 'MEMBERSHIP_CHANGED' }
+  | {
+      type: 'MENTIONED'
+      channelId: number
+      messageId: number
+      parentId: number | null
+      from: string
+      channelKind: 'PUBLIC' | 'PRIVATE' | 'DM'
+      channelName: string | null
+    }
   /** つながった（つなぎ直しを含む）。届かなかった分は一覧を取り直して埋める */
   | { type: 'CONNECTED' }
 

@@ -52,6 +52,8 @@ beforeEach(() => {
     const method = init.method ?? 'GET'
     const reply = (status: number, data?: unknown) =>
       Promise.resolve(new Response(data ? JSON.stringify(data) : null, { status }))
+    if (path.endsWith('/unread')) return Promise.resolve(new Response('[]'))
+    if (path.endsWith('/read')) return Promise.resolve(new Response(null, { status: 204 }))
     if (path === '/api/me') return reply(200, me)
     if (path === '/api/workspaces') return reply(200, [{ id: 1, name: '開発チーム', isOwner: false }])
     if (path === '/api/workspaces/1/channels') return reply(200, channels)

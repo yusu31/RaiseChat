@@ -4,6 +4,7 @@ import { listAround, listMessages, type Message } from './api.ts'
 import Composer from './Composer.tsx'
 import MessageItem from './MessageItem.tsx'
 import { applyEvent, merge } from './messageList.ts'
+import { useMarkRead } from './read.ts'
 import type { RealtimeEvent } from './realtime.ts'
 import Thread from './Thread.tsx'
 
@@ -62,6 +63,9 @@ function Messages({ channelId, loginId, listen, readOnly = false }: Props) {
       }),
     [channelId, listen, gap],
   )
+
+  // 後ろを読み切っていないときは、表示していない投稿を既読にしない
+  useMarkRead(channelId, gap ? undefined : lastId)
 
   // 新しい投稿が増えたら下まで送る（前の分を読み込んだときは動かさない）
   useEffect(() => {
