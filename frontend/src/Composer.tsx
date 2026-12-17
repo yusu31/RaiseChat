@@ -1,22 +1,53 @@
-import { useState, type FormEvent, type KeyboardEvent } from 'react'
-import { postMessage, type Message } from './api.ts'
+import { useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react'
+import { postFiles, postMessage, type Message } from './api.ts'
+import { stripMetadata } from './stripMetadata.ts'
 
-type Props = { channelId: number; parentId?: number; label: string; onSent: (message: Message) => void }
+const MAX_FILES = 5
+const MAX_BYTES = 10 * 1024 * 1024
 
-function Composer({ channelId, parentId, label, onSent }: Props) {
+type Props = {
+  channelId: number
+  parentId?: number
+  label: string
+  /** 添付は親のメッセージにだけ付く（design.md §4.1） */
+  attachable?: boolean
+  onSent: (message: Message) => void
+}
+
+function Composer({ channelId, parentId, label, attachable = false, onSent }: Props) {
   const [body, setBody] = useState('')
+  const [files, setFiles] = useState<File[]>([])
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
+
+  // サーバーも確かめる。ここでは送る前に理由を出す
+  function choose(event: ChangeEvent<HTMLInputElement>) {
+    const added = [...(event.target.files ?? [])]
+    // 同じファイルをもう一度選べるようにする
+    event.target.value = ''
+    if (files.length + added.length > MAX_FILES) return setError(`添付は ${MAX_FILES} つまでです`)
+    if (added.some((f) => f.size > MAX_BYTES)) return setError('ファイルは 10MB までです')
+    setError('')
+    setFiles([...files, ...added])
+  }
+
+  async function post() {
+    if (!files.length) return postMessage(channelId, body, parentId)
+    // 写真の撮影場所などの情報を落としてから送る
+    const clean = await Promise.all(files.map(async (f) => (f.type.startsWith('image/') ? await stripMetadata(f) : f)))
+    return postFiles(channelId, body, clean)
+  }
 
   async function send() {
     if (sending) return
     setSending(true)
     setError('')
     try {
-      onSent(await postMessage(channelId, body, parentId))
+      onSent(await post())
       setBody('')
+      setFiles([])
     } catch (e) {
-      // 失敗したら入力した文は消さない
+      // 失敗したら入力した文と選んだファイルは消さない
       setError(e instanceof Error ? e.message : String(e))
     }
     setSending(false)
@@ -40,6 +71,29 @@ function Composer({ channelId, parentId, label, onSent }: Props) {
         <p className="error" role="alert">
           {error}
         </p>
+      )}
+      {files.length > 0 && (
+        <ul className="chosen">
+          {files.map((file, index) => (
+            <li key={index}>
+              <span>{file.name}</span>
+              <button
+                type="button"
+                className="chip"
+                aria-label={`${file.name} を外す`}
+                onClick={() => setFiles(files.filter((_, i) => i !== index))}
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {attachable && (
+        <label className="attach" title="ファイルを添付">
+          📎
+          <input type="file" multiple aria-label="ファイルを添付" onChange={choose} />
+        </label>
       )}
       <textarea
         aria-label={label}

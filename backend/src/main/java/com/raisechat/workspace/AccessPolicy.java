@@ -93,6 +93,12 @@ public class AccessPolicy {
 		return workspaces.findDmRecipients(channelId);
 	}
 
+	/** 中身（添付）を読んでよいか。参加者だけ（公開チャンネルでも、DM でも同じ） */
+	public boolean canRead(long channelId, long userId) {
+		ChannelAccess channel = workspaces.findChannelAccess(channelId, userId);
+		return channel != null && channel.isParticipant();
+	}
+
 	/** リアルタイムの配信を受け取ってよいか。DM は /user の宛先で配るので、ここでは断る */
 	public boolean canSubscribe(long channelId, long userId) {
 		ChannelAccess channel = workspaces.findChannelAccess(channelId, userId);

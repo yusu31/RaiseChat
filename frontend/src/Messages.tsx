@@ -108,7 +108,7 @@ function Messages({ channelId, loginId, listen, readOnly = false }: Props) {
           </ul>
           <div ref={end} />
         </div>
-        {!readOnly && <Composer channelId={channelId} label="メッセージ" onSent={put} />}
+        {!readOnly && <Composer channelId={channelId} label="メッセージ" attachable onSent={put} />}
       </div>
       {parent && (
         <Thread

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import AttachmentList from './AttachmentList.tsx'
 import { deleteMessage, editMessage, setReaction, type Message } from './api.ts'
 import Dialog from './Dialog.tsx'
 import FormFoot from './FormFoot.tsx'
@@ -56,6 +57,7 @@ function MessageItem({ message, loginId, readOnly = false, onChanged, onRemoved,
             <FormFoot error={error} sending={sending} label="保存" onClose={() => setDraft(undefined)} />
           </form>
         )}
+        {message.attachments.length > 0 && <AttachmentList attachments={message.attachments} />}
         <div className="tools">
           {EMOJIS.map((emoji) => {
             const users = message.reactions.find((r) => r.emoji === emoji)?.users ?? []

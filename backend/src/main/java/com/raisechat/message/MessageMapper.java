@@ -20,7 +20,10 @@ interface MessageMapper {
 			       (SELECT string_agg(r.emoji || ':' || ru.login_id, ',' ORDER BY r.created_at, r.user_id)
 			        FROM reactions r JOIN users ru ON ru.id = r.user_id WHERE r.message_id = m.id) AS reaction_list,
 			       (SELECT string_agg(mu.login_id, ',' ORDER BY mu.login_id)
-			        FROM mentions x JOIN users mu ON mu.id = x.user_id WHERE x.message_id = m.id) AS mention_list
+			        FROM mentions x JOIN users mu ON mu.id = x.user_id WHERE x.message_id = m.id) AS mention_list,
+			       (SELECT json_agg(json_build_object('id', a.id, 'name', a.original_name,
+			               'contentType', a.content_type, 'size', a.size_bytes) ORDER BY a.id)::text
+			        FROM attachments a WHERE a.message_id = m.id) AS attachment_list
 			FROM messages m JOIN users u ON u.id = m.author_id
 			""";
 

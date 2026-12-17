@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 /** 送受信・編集・削除・スレッド・リアクション（F-10・F-11・F-14・F-15・F-17）。本文はログに出さない */
@@ -38,8 +40,11 @@ class MessageController {
 	private final MessageMapper messages;
 	private final AccessPolicy access;
 	private final ApplicationEventPublisher events;
+	private final Attachments attachments;
 
-	MessageController(MessageMapper messages, AccessPolicy access, ApplicationEventPublisher events) {
+	MessageController(MessageMapper messages, AccessPolicy access, ApplicationEventPublisher events,
+			Attachments attachments) {
+		this.attachments = attachments;
 		this.messages = messages;
 		this.access = access;
 		this.events = events;
@@ -61,19 +66,42 @@ class MessageController {
 		return messages.findReplies(messageId).stream().map(MessageView::of).toList();
 	}
 
-	@PostMapping("/channels/{channelId}/messages")
+	@PostMapping(path = "/channels/{channelId}/messages", consumes = MediaType.APPLICATION_JSON_VALUE)
 	@ResponseStatus(HttpStatus.CREATED)
 	@Transactional
 	MessageView create(@PathVariable long channelId, @Valid @RequestBody MessageRequest request,
 			Principal principal) {
 		long userId = Long.parseLong(principal.getName());
 		access.requireWriter(channelId, userId);
-		Long parentId = request.parentId();
+		return post(channelId, userId, request.parentId(), request.body(), List.of());
+	}
+
+	/** 添付つきの投稿。本文は空でもよい。添付は親のメッセージにだけ付く（design.md §4.1） */
+	@PostMapping(path = "/channels/{channelId}/messages", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	@ResponseStatus(HttpStatus.CREATED)
+	@Transactional
+	MessageView createWithFiles(@PathVariable long channelId,
+			@RequestParam(defaultValue = "") String body,
+			@RequestParam(name = "files", required = false) List<MultipartFile> files, Principal principal) {
+		long userId = Long.parseLong(principal.getName());
+		access.requireWriter(channelId, userId);
+		List<MultipartFile> attached = files == null ? List.of() : files;
+		boolean blank = body.isBlank();
+		if ((blank && attached.isEmpty()) || body.codePointCount(0, body.length()) > 4000 || body.indexOf(0) >= 0) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "本文は 1〜4,000 文字で入力してください");
+		}
+		return post(channelId, userId, null, blank ? "" : body, attached);
+	}
+
+	private MessageView post(long channelId, long userId, Long parentId, String body, List<MultipartFile> files) {
 		if (parentId != null) {
 			requireThreadParent(channelId, parentId);
 		}
-		long id = messages.insert(channelId, userId, parentId, request.body());
-		messages.addMentions(id, channelId, userId, Mentions.names(request.body()));
+		long id = messages.insert(channelId, userId, parentId, body);
+		messages.addMentions(id, channelId, userId, Mentions.names(body));
+		if (!files.isEmpty()) {
+			attachments.save(id, files);
+		}
 		MessageView created = view(id);
 		publish(channelId, MessageEvent.created(created));
 		if (parentId != null) {
