@@ -31,6 +31,9 @@ dependencies {
 	implementation 'org.springframework.security:spring-security-messaging'
 	// ログインの失敗回数をメモリで数える（ADR-0008）。版は Spring Boot が管理する
 	implementation 'com.github.ben-manes.caffeine:caffeine'
+	// 公開の置き場の S3（ADR-0005）。手元では使わない
+	implementation platform('software.amazon.awssdk:bom:2.61.2')
+	implementation 'software.amazon.awssdk:s3'
 	runtimeOnly 'org.postgresql:postgresql'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
