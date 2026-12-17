@@ -60,7 +60,7 @@ beforeEach(() => {
     if (url.pathname === '/api/workspaces/1/search') return reply(hits)
     if (path.endsWith('/replies')) return reply([message(201, '返信の本文', { parentId: 40 })])
     const around = Number(url.searchParams.get('around') ?? 0)
-    const page = around ? all.filter((m) => m.id > around - 25 && m.id <= around + 25) : all.slice(50)
+    const page = around ? all.filter((m) => m.id > around - 25 && m.id <= around + 26) : all.slice(50)
     return reply([...page].reverse())
   })
 })
@@ -106,6 +106,14 @@ test('返信の結果は、親の前後とスレッドを開く。閉じても�
   fireEvent.click(screen.getByRole('button', { name: '閉じる' }))
   expect(screen.getByText('投稿40')).toBeTruthy()
   expect(screen.queryByText('投稿100')).toBeNull()
+})
+
+test('後ろがちょうど25件なら最新まで読めているので、新着を足す', async () => {
+  open('/w/1/c/10?around=75')
+  await screen.findByText('投稿100')
+  expect(screen.queryByRole('button', { name: '最新のメッセージへ' })).toBeNull()
+  act(() => emit({ type: 'MESSAGE_CREATED', channelId: 10, messageId: 101, message: message(101, '新着') }))
+  expect(screen.getByText('新着')).toBeTruthy()
 })
 
 test('見つからないときは、探す範囲を伝える', async () => {

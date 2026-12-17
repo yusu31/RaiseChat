@@ -10,7 +10,7 @@ import Thread from './Thread.tsx'
 export type Listen = (listener: (event: RealtimeEvent) => void) => () => void
 
 const PAGE = 50
-// ?around= は、その投稿までと後ろを、それぞれこの数まで返す
+// ?around= は、その投稿までをこの数、後ろを 1 件多く返す（多い 1 件は、さらに後ろがあるかの目印）
 const HALF = PAGE / 2
 
 type Props = { channelId: number; loginId: string; listen: Listen; readOnly?: boolean }
@@ -38,7 +38,7 @@ function Messages({ channelId, loginId, listen, readOnly = false }: Props) {
         if (stale) return
         setMessages(merge([], page))
         setHasMore(around ? page.filter((m) => m.id <= around).length === HALF : page.length === PAGE)
-        setGap(around !== undefined && page.filter((m) => m.id > around).length === HALF)
+        setGap(around !== undefined && page.filter((m) => m.id > around).length > HALF)
       },
       (e: Error) => {
         if (!stale) setError(e.message)

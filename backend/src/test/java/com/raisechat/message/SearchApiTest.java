@@ -156,12 +156,12 @@ class SearchApiTest {
 	}
 
 	@Test
-	void aroundはその投稿と前の25件と後の25件を新しい順に返す() throws Exception {
+	void aroundはその投稿までの25件と後の26件までを新しい順に返す() throws Exception {
 		List<Long> ids = java.util.stream.IntStream.range(0, 60).mapToObj(i -> message(channel, null, "m")).toList();
 		mvc.perform(get("/api/channels/{id}/messages", channel).param("around", ids.get(29).toString())
 				.with(user(Long.toString(sato))))
-				.andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(50))
-				.andExpect(jsonPath("$[0].id").value(ids.get(54))).andExpect(jsonPath("$[49].id").value(ids.get(5)));
+				.andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(51))
+				.andExpect(jsonPath("$[0].id").value(ids.get(55))).andExpect(jsonPath("$[50].id").value(ids.get(5)));
 		mvc.perform(get("/api/channels/{id}/messages", channel).param("around", ids.get(29).toString())
 				.with(user(Long.toString(owner)))).andExpect(status().isForbidden());
 	}
