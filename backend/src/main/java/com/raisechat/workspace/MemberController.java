@@ -1,5 +1,6 @@
 package com.raisechat.workspace;
 
+import com.raisechat.realtime.DisconnectEvent;
 import com.raisechat.user.User;
 import com.raisechat.user.UserMapper;
 import jakarta.validation.Valid;
@@ -7,6 +8,7 @@ import java.security.Principal;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -30,7 +32,11 @@ class MemberController {
 	private final UserMapper users;
 	private final AccessPolicy access;
 
-	MemberController(WorkspaceMapper workspaces, UserMapper users, AccessPolicy access) {
+	private final ApplicationEventPublisher events;
+
+	MemberController(WorkspaceMapper workspaces, UserMapper users, AccessPolicy access,
+			ApplicationEventPublisher events) {
+		this.events = events;
 		this.workspaces = workspaces;
 		this.users = users;
 		this.access = access;
@@ -58,7 +64,6 @@ class MemberController {
 		log.info("招待した userId={} workspaceId={} targetId={}", ownerId, wsId, user.id());
 	}
 
-	// WebSocket を切るのは Phase 7-d で足す（ADR-0009）
 	@DeleteMapping("/{loginId}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	@Transactional
@@ -73,6 +78,7 @@ class MemberController {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "その人はメンバーではありません");
 		}
 		workspaces.removeChannelMemberships(wsId, user.id());
+		events.publishEvent(new DisconnectEvent(user.id()));
 		log.info("退出させた userId={} workspaceId={} targetId={}", ownerId, wsId, user.id());
 	}
 }

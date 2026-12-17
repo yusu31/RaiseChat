@@ -11,17 +11,25 @@ import {
 } from './api.ts'
 import Dialog from './Dialog.tsx'
 import FormFoot from './FormFoot.tsx'
+import Messages, { type Listen } from './Messages.tsx'
 import { useSubmit } from './useSubmit.ts'
 
-type Props = { workspaceId: number; isOwner: boolean; channel: Channel; onGone: () => void }
+type Props = {
+  workspaceId: number
+  isOwner: boolean
+  channel: Channel
+  loginId: string
+  listen: Listen
+  onGone: () => void
+}
 
-/** S-04 チャンネル（docs/screen-design.md）。メッセージの一覧と入力欄は W-12 で足す */
-function ChannelPage({ workspaceId, isOwner, channel, onGone }: Props) {
+/** S-04 チャンネル（docs/screen-design.md） */
+function ChannelPage({ workspaceId, isOwner, channel, loginId, listen, onGone }: Props) {
   const [dialog, setDialog] = useState<'delete' | 'invite' | 'leave'>()
   const close = () => setDialog(undefined)
 
   return (
-    <div className="content">
+    <div className="channel">
       <div className="actions">
         {isOwner && channel.kind === 'PRIVATE' && (
           <button type="button" className="btn" onClick={() => setDialog('invite')}>
@@ -35,9 +43,7 @@ function ChannelPage({ workspaceId, isOwner, channel, onGone }: Props) {
           </button>
         )}
       </div>
-      <div className="empty">
-        <p>まだメッセージがありません</p>
-      </div>
+      <Messages channelId={channel.id} loginId={loginId} listen={listen} />
       {dialog === 'delete' && <DeleteDialog channel={channel} onDone={onGone} onClose={close} />}
       {dialog === 'invite' && (
         <InviteDialog workspaceId={workspaceId} channelId={channel.id} onDone={close} onClose={close} />

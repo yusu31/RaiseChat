@@ -1,4 +1,4 @@
-package com.raisechat.spike;
+package com.raisechat.realtime;
 
 import java.io.IOException;
 import java.util.Map;
@@ -6,17 +6,20 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.WebSocketHandler;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.WebSocketHandlerDecorator;
 
-/** 「接続 → 利用者」の対応表（ADR-0009 の A） */
+/** 「接続 → 利用者」の対応表（ADR-0009 の A）。サーバーは 1 台の前提（ADR-0001） */
+@Component
 class ConnectionRegistry {
 
 	private static final Logger log = LoggerFactory.getLogger(ConnectionRegistry.class);
 
 	private final Map<String, WebSocketSession> connections = new ConcurrentHashMap<>();
+
 	WebSocketHandler decorate(WebSocketHandler handler) {
 		return new WebSocketHandlerDecorator(handler) {
 			@Override

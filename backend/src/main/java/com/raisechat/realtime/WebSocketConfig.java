@@ -1,8 +1,8 @@
-package com.raisechat.spike;
+package com.raisechat.realtime;
 
-import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.simp.config.ChannelRegistration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
@@ -18,39 +18,25 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 import org.springframework.web.socket.config.annotation.WebSocketTransportRegistration;
 
 /**
- * Phase 6 の技術スパイク: design.md §4.2 と ADR-0009 の接続の設定。
- * ログアウトと期限切れで接続を切る処理は書いていない（Tomcat が切る。StompSpikeTest で確かめる）
+ * design.md §4.2 と ADR-0009・ADR-0011 の接続の設定。
+ * ログアウトと期限切れで接続を切る処理は書いていない（Tomcat が切る。試験で確かめる）
  */
-@TestConfiguration(proxyBeanMethods = false)
+@Configuration
 @EnableWebSocketMessageBroker
 @EnableWebSocketSecurity
-class SpikeWebSocketConfig implements WebSocketMessageBrokerConfigurer {
+class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
-	static final String ORIGIN = "http://localhost:5173";
-	private final ConnectionRegistry registry = new ConnectionRegistry();
-	private final Membership membership;
+	private final ConnectionRegistry connections;
 	private final SubscriptionGuard subscriptionGuard;
 	private final DeliveryGuard deliveryGuard;
+	private final String allowedOrigin;
 
-	SpikeWebSocketConfig(JdbcTemplate jdbc) {
-		this.membership = new Membership(jdbc);
-		this.subscriptionGuard = new SubscriptionGuard(membership);
-		this.deliveryGuard = new DeliveryGuard(membership, registry);
-	}
-
-	@Bean
-	ConnectionRegistry connectionRegistry() {
-		return registry;
-	}
-
-	@Bean
-	Membership membership() {
-		return membership;
-	}
-
-	@Bean
-	DeliveryGuard deliveryGuard() {
-		return deliveryGuard;
+	WebSocketConfig(ConnectionRegistry connections, SubscriptionGuard subscriptionGuard, DeliveryGuard deliveryGuard,
+			@Value("${raisechat.websocket.allowed-origin:http://localhost:5173}") String allowedOrigin) {
+		this.connections = connections;
+		this.subscriptionGuard = subscriptionGuard;
+		this.deliveryGuard = deliveryGuard;
+		this.allowedOrigin = allowedOrigin;
 	}
 
 	@Bean
@@ -81,12 +67,12 @@ class SpikeWebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
 	@Override
 	public void registerStompEndpoints(StompEndpointRegistry endpoints) {
-		endpoints.addEndpoint("/ws").setAllowedOrigins(ORIGIN);
+		endpoints.addEndpoint("/ws").setAllowedOrigins(allowedOrigin);
 	}
 
 	@Override
 	public void configureWebSocketTransport(WebSocketTransportRegistration transport) {
-		transport.addDecoratorFactory(registry::decorate);
+		transport.addDecoratorFactory(connections::decorate);
 	}
 
 	@Override

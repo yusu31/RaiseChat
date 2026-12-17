@@ -70,6 +70,23 @@ public class AccessPolicy {
 		return workspaces.lockMember(workspaceId, userId) != null;
 	}
 
+	/**
+	 * 書き込む前の確認。参加と所属の行を押さえるので、同時のキックや退出は書き込みの後になる
+	 * （design.md §1）。トランザクションの中で呼ぶ
+	 */
+	public void requireWriter(long channelId, long userId) {
+		requireParticipant(visibleChannel(channelId, userId), userId);
+		if (workspaces.lockParticipant(channelId, userId) == null) {
+			throw channelNotFound();
+		}
+	}
+
+	/** リアルタイムの配信を受け取ってよいか。DM は /user の宛先で配るので、ここでは断る */
+	public boolean canSubscribe(long channelId, long userId) {
+		ChannelAccess channel = workspaces.findChannelAccess(channelId, userId);
+		return channel != null && channel.isParticipant() && !channel.kind().equals("DM");
+	}
+
 	private static ResponseStatusException channelNotFound() {
 		return new ResponseStatusException(HttpStatus.NOT_FOUND, "この場所は見られません");
 	}

@@ -78,6 +78,7 @@ class ChannelApiTest {
 
 	@AfterEach
 	void clean() {
+		jdbc.update("DELETE FROM messages");
 		jdbc.update("DELETE FROM channel_members");
 		jdbc.update("DELETE FROM channels");
 		jdbc.update("DELETE FROM workspace_members");

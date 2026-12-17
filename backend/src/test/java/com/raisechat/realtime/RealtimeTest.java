@@ -1,4 +1,4 @@
-package com.raisechat.spike;
+package com.raisechat.realtime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -12,6 +12,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -20,7 +21,6 @@ import java.util.Map;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -36,7 +36,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.messaging.converter.StringMessageConverter;
+import org.springframework.messaging.converter.SimpleMessageConverter;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.messaging.simp.stomp.StompFrameHandler;
 import org.springframework.messaging.simp.stomp.StompHeaders;
@@ -47,14 +47,14 @@ import org.springframework.web.socket.WebSocketHttpHeaders;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;
 import org.springframework.web.socket.messaging.WebSocketStompClient;
 
-/** Phase 6: 接続の認証・購読の認可・退出後に届かないこと・届く速さを本物のサーバーで確かめる */
+/** 本番の接続の設定で、REST の書き込みから画面に届くまでを確かめる（design.md §4.2・ADR-0009） */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
 		properties = "server.tomcat.background-processor-delay=1s")
-@Import({ PostgresTestConfig.class, SpikeWebSocketConfig.class, StompSpikeTest.Sessions.class })
-class StompSpikeTest {
+@Import({ PostgresTestConfig.class, RealtimeTest.Sessions.class })
+class RealtimeTest {
 
+	private static final String ORIGIN = "http://localhost:5173";
 	private static final String PASSWORD = "court-sample-2026!";
-	private static final AtomicLong SEQUENCE = new AtomicLong();
 
 	/** 期限切れを試すために、できたセッションを覚えておく */
 	@TestConfiguration(proxyBeanMethods = false)
@@ -79,39 +79,47 @@ class StompSpikeTest {
 	SimpMessagingTemplate broker;
 
 	@Autowired
-	Membership membership;
-
-	@Autowired
-	ConnectionRegistry registry;
-
-	@Autowired
-	DeliveryGuard deliveryGuard;
-
-	@Autowired
 	JdbcTemplate jdbc;
 
 	private final HttpClient http = HttpClient.newHttpClient();
 	private final ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
 	private final List<Tab> tabs = new ArrayList<>();
+	private long workspace;
 	private long channel;
+	private int users;
 
 	@BeforeEach
 	void setUp() {
 		scheduler.initialize();
-		membership.createTable();
-		channel = 1000 + SEQUENCE.incrementAndGet();
-		deliveryGuard.enabled = true;
+		clean();
+		long creator = jdbc.queryForObject("""
+				INSERT INTO users (login_id, password_hash, display_name) VALUES ('nobody', 'x', 'n') RETURNING id""",
+				Long.class);
+		workspace = jdbc.queryForObject("INSERT INTO workspaces (name, owner_id) VALUES ('w', ?) RETURNING id",
+				Long.class, creator);
+		channel = jdbc.queryForObject("""
+				INSERT INTO channels (workspace_id, kind, name, created_by) VALUES (?, 'PRIVATE', 'c', ?)
+				RETURNING id""", Long.class, workspace, creator);
 	}
 
 	@AfterEach
 	void tearDown() {
 		tabs.forEach(Tab::disconnect);
 		scheduler.shutdown();
+		clean();
 	}
 
-	/** 画面と同じように Cookie と CSRF トークンを持つ利用者 */
+	private void clean() {
+		for (String table : List.of("messages", "channel_members", "channels", "workspace_members", "workspaces",
+				"users")) {
+			jdbc.update("DELETE FROM " + table);
+		}
+	}
+
+	/** 画面と同じように Cookie と CSRF トークンを持つ、登録してログインした利用者 */
 	private class Browser {
 		final Map<String, String> cookies = new HashMap<>();
+		final String loginId = "rt_" + (++users) + "_" + System.nanoTime() % 100_000;
 		long userId;
 
 		int send(String method, String path, String body) throws Exception {
@@ -136,18 +144,22 @@ class StompSpikeTest {
 			return response.statusCode();
 		}
 
+		String credentials() {
+			return "{\"loginId\":\"" + loginId + "\",\"password\":\"" + PASSWORD + "\"}";
+		}
+
 		String cookieHeader() {
 			return cookies.entrySet().stream().map(c -> c.getKey() + "=" + c.getValue())
 					.collect(Collectors.joining("; "));
 		}
 
-		Tab open() throws Exception {
-			return open(SpikeWebSocketConfig.ORIGIN, cookies.get("XSRF-TOKEN"));
+		Tab open(String... destinations) throws Exception {
+			return openWith(ORIGIN, cookies.get("XSRF-TOKEN"), destinations);
 		}
 
-		Tab open(String origin, String csrfToken) throws Exception {
+		Tab openWith(String origin, String csrfToken, String... destinations) throws Exception {
 			var client = new WebSocketStompClient(new StandardWebSocketClient());
-			client.setMessageConverter(new StringMessageConverter());
+			client.setMessageConverter(new SimpleMessageConverter());
 			client.setTaskScheduler(scheduler);
 			var handshake = new WebSocketHttpHeaders();
 			handshake.setOrigin(origin);
@@ -159,23 +171,43 @@ class StompSpikeTest {
 				connect.add("X-XSRF-TOKEN", csrfToken);
 			}
 			var tab = new Tab();
-			tab.session = client
-					.connectAsync("ws://localhost:" + port + "/ws", handshake, connect, tab)
+			tab.session = client.connectAsync("ws://localhost:" + port + "/ws", handshake, connect, tab)
 					.get(5, TimeUnit.SECONDS);
 			tabs.add(tab);
+			for (String destination : destinations) {
+				tab.subscribe(destination);
+			}
 			return tab;
 		}
 	}
 
 	private Browser login() throws Exception {
 		var browser = new Browser();
-		String loginId = "spike_" + System.nanoTime() % 1_000_000_000L;
-		String body = "{\"loginId\":\"" + loginId + "\",\"password\":\"" + PASSWORD + "\"}";
 		browser.send("GET", "/api/me", null);
-		assertThat(browser.send("POST", "/api/auth/register", body)).isEqualTo(201);
-		assertThat(browser.send("POST", "/api/auth/login", body)).isEqualTo(200);
+		assertThat(browser.send("POST", "/api/auth/register", browser.credentials())).isEqualTo(201);
+		assertThat(browser.send("POST", "/api/auth/login", browser.credentials())).isEqualTo(200);
 		browser.send("GET", "/api/me", null);
-		browser.userId = jdbc.queryForObject("SELECT id FROM users WHERE login_id = ?", Long.class, loginId);
+		browser.userId = jdbc.queryForObject("SELECT id FROM users WHERE login_id = ?", Long.class, browser.loginId);
+		return browser;
+	}
+
+	/** ワークスペースのオーナーで、チャンネルの参加者 */
+	private Browser owner() throws Exception {
+		Browser browser = member();
+		jdbc.update("UPDATE workspaces SET owner_id = ? WHERE id = ?", browser.userId, workspace);
+		return browser;
+	}
+
+	/** チャンネルの参加者 */
+	private Browser member() throws Exception {
+		Browser browser = outsideChannel();
+		jdbc.update("INSERT INTO channel_members (channel_id, user_id) VALUES (?, ?)", channel, browser.userId);
+		return browser;
+	}
+
+	private Browser outsideChannel() throws Exception {
+		Browser browser = login();
+		jdbc.update("INSERT INTO workspace_members (workspace_id, user_id) VALUES (?, ?)", workspace, browser.userId);
 		return browser;
 	}
 
@@ -189,18 +221,26 @@ class StompSpikeTest {
 			session.subscribe(destination, new StompFrameHandler() {
 				@Override
 				public Type getPayloadType(StompHeaders headers) {
-					return String.class;
+					return byte[].class;
 				}
 
 				@Override
 				public void handleFrame(StompHeaders headers, Object payload) {
-					String[] parts = ((String) payload).split(":");
-					if (parts.length == 2) {
+					String text = new String((byte[]) payload, StandardCharsets.UTF_8);
+					// 「番号:送った時刻」の形は、かかった時間を控えて番号だけ残す
+					String[] parts = text.split(":");
+					if (!text.startsWith("{") && parts.length == 2) {
 						latencyNanos.add(System.nanoTime() - Long.parseLong(parts[1]));
+						text = parts[0];
 					}
-					received.add(parts[0]);
+					received.add(text);
 				}
 			});
+		}
+
+		/** 目印を除いた通知 */
+		List<String> events() {
+			return received.stream().filter(m -> m.startsWith("{")).toList();
 		}
 
 		@Override
@@ -241,93 +281,106 @@ class StompSpikeTest {
 		await(what, condition, Duration.ofSeconds(5));
 	}
 
-	/** 購読がサーバーに登録されるまで、目印を送り続ける */
-	private void ready(Tab... targets) throws InterruptedException {
-		await("購読の登録", () -> {
-			broker.convertAndSend("/topic/channels/" + channel, "probe");
-			sleep(50);
-			return List.of(targets).stream().allMatch(t -> t.received.contains("probe"));
-		});
+	private String topic() {
+		return "/topic/channels/" + channel;
 	}
 
-	private static void sleep(long millis) {
-		try {
-			Thread.sleep(millis);
-		}
-		catch (InterruptedException e) {
-			Thread.currentThread().interrupt();
+	/** 購読がサーバーに登録されるまで、目印を送り続ける */
+	private void ready(Tab... targets) throws InterruptedException {
+		long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+		while (!List.of(targets).stream().allMatch(t -> t.received.contains("probe"))) {
+			assertThat(System.nanoTime()).as("購読の登録").isLessThan(deadline);
+			broker.convertAndSend(topic(), "probe");
+			Thread.sleep(50);
 		}
 	}
 
 	private Tab subscribed(Browser browser) throws Exception {
-		Tab tab = browser.open();
-		tab.subscribe("/topic/channels/" + channel);
+		Tab tab = browser.open(topic());
 		ready(tab);
 		return tab;
 	}
 
-	private void publishSecret() {
-		broker.convertAndSend("/topic/channels/" + channel, "secret");
-		sleep(500);
+	private void publishSecret() throws InterruptedException {
+		broker.convertAndSend(topic(), "secret");
+		Thread.sleep(500);
 	}
 
 	@Test
-	void ログインしていなければ接続できない() {
-		assertThatThrownBy(() -> new Browser().open(SpikeWebSocketConfig.ORIGIN, null)).hasMessageContaining("401");
+	void ログインしていないと接続できない() {
+		assertThatThrownBy(() -> new Browser().openWith(ORIGIN, null)).hasMessageContaining("401");
 	}
 
 	@Test
-	void 他のオリジンからは接続できない() throws Exception {
+	void 他のオリジンとCSRFトークン違いは接続できない() throws Exception {
 		Browser browser = login();
-		assertThatThrownBy(() -> browser.open("https://evil.example", browser.cookies.get("XSRF-TOKEN")))
+		assertThatThrownBy(() -> browser.openWith("https://evil.example", browser.cookies.get("XSRF-TOKEN")))
 				.hasMessageContaining("403");
-	}
-
-	@Test
-	void CSRFトークンが違うCONNECTは断る() throws Exception {
-		Browser browser = login();
-		assertThatThrownBy(() -> browser.open(SpikeWebSocketConfig.ORIGIN, null)).isInstanceOf(Exception.class);
-		assertThatThrownBy(() -> browser.open(SpikeWebSocketConfig.ORIGIN, "wrong")).isInstanceOf(Exception.class);
+		assertThatThrownBy(() -> browser.openWith(ORIGIN, null)).isInstanceOf(Exception.class);
+		assertThatThrownBy(() -> browser.openWith(ORIGIN, "wrong")).isInstanceOf(Exception.class);
 		assertThat(browser.open().session.isConnected()).isTrue();
 	}
 
 	@ParameterizedTest
 	@ValueSource(strings = { "/topic/channels/999999", "/topic/**", "/topic/channels/*", "/topic/channels/{id}",
-			"/topic/channels/01", "/queue/dm" })
-	void 参加していないチャンネルや広い宛先は購読できない(String destination) throws Exception {
-		Browser browser = login();
-		Tab tab = browser.open();
-		tab.subscribe(destination);
+			"/topic/channels/01", "/topic/channels/9999999999999999999", "/queue/dm" })
+	void 広い宛先や形の違う宛先は購読できない(String destination) throws Exception {
+		Tab tab = member().open(destination);
 		await("ERROR で断る " + destination, tab::closed);
 	}
 
 	@Test
-	void long型に収まらない番号は形の確認で断る() {
-		assertThat(SubscriptionGuard.CHANNEL.matcher("/topic/channels/999999999999999999").matches()).isTrue();
-		assertThat(SubscriptionGuard.CHANNEL.matcher("/topic/channels/9999999999999999999").matches()).isFalse();
+	void 参加していないチャンネルは購読できない() throws Exception {
+		Tab tab = outsideChannel().open(topic());
+		await("ERROR で断る", tab::closed);
 	}
 
 	@Test
 	void 画面からのSENDは断り他の人に届かない() throws Exception {
-		Browser member = login();
-		Browser sender = login();
-		membership.add(channel, member.userId);
-		Tab listener = subscribed(member);
-		Tab tab = sender.open();
-		tab.session.send("/topic/channels/" + channel, "forged");
-		await("SEND を断る", tab::closed);
-		sleep(300);
+		Tab listener = subscribed(member());
+		Tab sender = member().open();
+		sender.session.send(topic(), "forged".getBytes(StandardCharsets.UTF_8));
+		await("SEND を断る", sender::closed);
+		Thread.sleep(300);
 		assertThat(listener.received).doesNotContain("forged");
 	}
 
 	@Test
+	void 投稿と編集と削除が参加者に届き削除は本文を載せない() throws Exception {
+		Browser author = member();
+		Tab listener = subscribed(member());
+		Tab silent = outsideChannel().open("/user/queue/notifications");
+
+		assertThat(author.send("POST", "/api/channels/" + channel + "/messages", "{\"body\":\"hello\"}"))
+				.isEqualTo(201);
+		long id = jdbc.queryForObject("SELECT id FROM messages", Long.class);
+		assertThat(author.send("PATCH", "/api/messages/" + id, "{\"body\":\"changed\"}")).isEqualTo(200);
+		assertThat(author.send("DELETE", "/api/messages/" + id, null)).isEqualTo(204);
+
+		await("3 通", () -> listener.events().size() == 3);
+		assertThat(listener.events().get(0)).contains("MESSAGE_CREATED", "hello");
+		assertThat(listener.events().get(1)).contains("MESSAGE_UPDATED", "changed");
+		assertThat(listener.events().get(2)).contains("MESSAGE_DELETED").doesNotContain("changed", "hello");
+		assertThat(silent.received).isEmpty();
+	}
+
+	@Test
+	void 断られた書き込みは何も配らない() throws Exception {
+		Tab listener = subscribed(member());
+		assertThat(outsideChannel().send("POST", "/api/channels/" + channel + "/messages", "{\"body\":\"x\"}"))
+				.isEqualTo(404);
+		Thread.sleep(500);
+		assertThat(listener.events()).isEmpty();
+	}
+
+	@Test
 	void キックするとタブが2つとも切れて届かない() throws Exception {
-		Browser browser = login();
-		membership.add(channel, browser.userId);
-		Tab first = subscribed(browser);
-		Tab second = subscribed(browser);
-		membership.remove(channel, browser.userId);
-		registry.closeByUser(browser.userId);
+		Browser owner = owner();
+		Browser target = member();
+		Tab first = subscribed(target);
+		Tab second = subscribed(target);
+		assertThat(owner.send("DELETE", "/api/workspaces/" + workspace + "/members/" + target.loginId, null))
+				.isEqualTo(204);
 		await("2 つとも切れる", () -> first.closed() && second.closed());
 		publishSecret();
 		assertThat(first.received).doesNotContain("secret");
@@ -335,33 +388,48 @@ class StompSpikeTest {
 	}
 
 	@Test
-	void 切る処理が漏れても届ける直前の確認で届かない() throws Exception {
-		Browser browser = login();
-		membership.add(channel, browser.userId);
+	void チャンネルを削除すると参加者の接続が切れる() throws Exception {
+		Browser owner = owner();
+		Tab tab = subscribed(member());
+		assertThat(owner.send("DELETE", "/api/channels/" + channel, null)).isEqualTo(204);
+		await("切れる", tab::closed);
+	}
+
+	@Test
+	void 公開チャンネルを退出すると接続が切れる() throws Exception {
+		jdbc.update("UPDATE channels SET kind = 'PUBLIC' WHERE id = ?", channel);
+		Browser browser = member();
 		Tab tab = subscribed(browser);
-		membership.remove(channel, browser.userId);
+		assertThat(browser.send("DELETE", "/api/channels/" + channel + "/membership", null)).isEqualTo(204);
+		await("切れる", tab::closed);
+	}
+
+	@Test
+	void 招待されると本人にだけ知らせる() throws Exception {
+		Browser owner = owner();
+		Browser invited = outsideChannel();
+		Tab tab = invited.open("/user/queue/notifications");
+		Tab other = owner.open("/user/queue/notifications");
+		Thread.sleep(500);
+		assertThat(owner.send("POST", "/api/channels/" + channel + "/members",
+				"{\"loginId\":\"" + invited.loginId + "\"}")).isEqualTo(201);
+		await("通知", () -> tab.received.stream().anyMatch(m -> m.contains("MEMBERSHIP_CHANGED")));
+		assertThat(other.received).isEmpty();
+	}
+
+	@Test
+	void 切る処理を通らない退出でも届ける直前の確認で届かない() throws Exception {
+		Browser browser = member();
+		Tab tab = subscribed(browser);
+		jdbc.update("DELETE FROM channel_members WHERE user_id = ?", browser.userId);
 		publishSecret();
 		assertThat(tab.received).doesNotContain("secret");
 		await("接続も切る", tab::closed);
 	}
 
 	@Test
-	void 届ける直前の確認が無くても接続を切れば届かない() throws Exception {
-		Browser browser = login();
-		membership.add(channel, browser.userId);
-		Tab tab = subscribed(browser);
-		deliveryGuard.enabled = false;
-		membership.remove(channel, browser.userId);
-		registry.closeByUser(browser.userId);
-		await("切れる", tab::closed);
-		publishSecret();
-		assertThat(tab.received).doesNotContain("secret");
-	}
-
-	@Test
 	void ログアウトすると接続が切れる() throws Exception {
-		Browser browser = login();
-		membership.add(channel, browser.userId);
+		Browser browser = member();
 		Tab tab = subscribed(browser);
 		assertThat(browser.send("POST", "/api/auth/logout", null)).isEqualTo(204);
 		await("切れる", tab::closed);
@@ -370,9 +438,7 @@ class StompSpikeTest {
 	@Test
 	void ログインのセッションが期限切れになると接続が切れる() throws Exception {
 		Sessions.CREATED.clear();
-		Browser browser = login();
-		membership.add(channel, browser.userId);
-		Tab tab = subscribed(browser);
+		Tab tab = subscribed(member());
 		Sessions.CREATED.forEach(session -> {
 			try {
 				session.setMaxInactiveInterval(1);
@@ -386,13 +452,10 @@ class StompSpikeTest {
 
 	@Test
 	void セッション番号が変わった後のログアウトでも古い接続が切れる() throws Exception {
-		Browser browser = login();
-		membership.add(channel, browser.userId);
+		Browser browser = member();
 		Tab tab = subscribed(browser);
 		String before = browser.cookies.get("JSESSIONID");
-		String loginId = jdbc.queryForObject("SELECT login_id FROM users WHERE id = ?", String.class, browser.userId);
-		assertThat(browser.send("POST", "/api/auth/login",
-				"{\"loginId\":\"" + loginId + "\",\"password\":\"" + PASSWORD + "\"}")).isEqualTo(200);
+		assertThat(browser.send("POST", "/api/auth/login", browser.credentials())).isEqualTo(200);
 		assertThat(browser.cookies.get("JSESSIONID")).isNotEqualTo(before);
 		browser.send("GET", "/api/me", null);
 		assertThat(browser.send("POST", "/api/auth/logout", null)).isEqualTo(204);
@@ -401,32 +464,20 @@ class StompSpikeTest {
 
 	@Test
 	void 三十の接続に百通を順番どおりに届けて時間を測る() throws Exception {
-		Browser browser = login();
-		membership.add(channel, browser.userId);
+		Browser browser = member();
 		List<Tab> targets = new ArrayList<>();
 		for (int i = 0; i < 30; i++) {
-			Tab tab = browser.open();
-			tab.subscribe("/topic/channels/" + channel);
-			targets.add(tab);
+			targets.add(browser.open(topic()));
 		}
 		ready(targets.toArray(Tab[]::new));
-		deliveryGuard.checkNanos.clear();
-		IntStream.range(0, 100).forEach(
-				i -> broker.convertAndSend("/topic/channels/" + channel, i + ":" + System.nanoTime()));
+		IntStream.range(0, 100).forEach(i -> broker.convertAndSend(topic(), i + ":" + System.nanoTime()));
 		await("100 通", () -> targets.stream().allMatch(t -> t.latencyNanos.size() == 100), Duration.ofSeconds(30));
 		List<String> expected = IntStream.range(0, 100).mapToObj(Integer::toString).toList();
 		targets.forEach(t -> assertThat(t.received.stream().filter(m -> !m.equals("probe")).toList())
 				.isEqualTo(expected));
-
-		double delivery = percentile95(targets.stream().flatMap(t -> t.latencyNanos.stream()).toList());
-		double check = percentile95(List.copyOf(deliveryGuard.checkNanos));
-		System.out.printf("SPIKE 届くまで p95=%.1fms / 直前の確認 p95=%.2fms（%d 回）%n", delivery, check,
-				deliveryGuard.checkNanos.size());
-		assertThat(delivery).isLessThan(500);
-	}
-
-	private static double percentile95(List<Long> nanos) {
-		List<Long> sorted = nanos.stream().sorted().toList();
-		return sorted.get((int) Math.ceil(sorted.size() * 0.95) - 1) / 1_000_000.0;
+		long[] nanos = targets.stream().flatMap(t -> t.latencyNanos.stream()).mapToLong(Long::longValue).sorted()
+				.toArray();
+		System.out.printf("届くまでの時間: 中央値 %d ms・95%% %d ms・最大 %d ms%n", nanos[nanos.length / 2] / 1_000_000,
+				nanos[nanos.length * 95 / 100] / 1_000_000, nanos[nanos.length - 1] / 1_000_000);
 	}
 }

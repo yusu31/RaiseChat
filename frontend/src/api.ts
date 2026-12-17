@@ -136,3 +136,28 @@ export const listParticipants = async (channelId: number): Promise<Participant[]
 export const inviteToChannel = async (channelId: number, loginId: string): Promise<void> => {
   await request('POST', `/api/channels/${channelId}/members`, { loginId })
 }
+
+export type Message = {
+  id: number
+  channelId: number
+  author: { loginId: string; displayName: string; hasAvatar: boolean }
+  body: string
+  createdAt: string
+  editedAt: string | null
+}
+
+/** 新しい順に 50 件。before を渡すとその前の 50 件 */
+export const listMessages = async (channelId: number, before?: number): Promise<Message[]> => {
+  const query = before === undefined ? '' : `?before=${before}`
+  return (await (await request('GET', `/api/channels/${channelId}/messages${query}`)).json()) as Message[]
+}
+
+export const postMessage = async (channelId: number, body: string): Promise<Message> =>
+  (await (await request('POST', `/api/channels/${channelId}/messages`, { body })).json()) as Message
+
+export const editMessage = async (messageId: number, body: string): Promise<Message> =>
+  (await (await request('PATCH', `/api/messages/${messageId}`, { body })).json()) as Message
+
+export const deleteMessage = async (messageId: number): Promise<void> => {
+  await request('DELETE', `/api/messages/${messageId}`)
+}
