@@ -99,9 +99,11 @@ erDiagram
 | channel_id | bigint | ✕ | PK の 1 つ目・FK → channels.id | |
 | user_id | bigint | ✕ | PK の 2 つ目・FK → users.id | 索引 `(user_id)`（参加している一覧・検索の絞り込み） |
 | joined_at | timestamptz | ✕ | 既定 `now()` | |
-| last_read_message_id | bigint | ○ | | 最後に読んだメッセージの番号（AC-51）。NULL は 1 通も読んでいない |
+| last_read_message_id | bigint | ✕ | 既定 0・`CHECK (last_read_message_id >= 0)` | 最後に読んだメッセージの番号（AC-51）。**参加した時点のそのチャンネルのいちばん新しい番号（無ければ 0）を入れる**（参加する前の過去ログを全部未読にしないため。design.md §4.1）。外部キーは付けない（0 を入れるため。番号の比べ合いにだけ使う） |
 
-この行があることが「参加者」（design.md §3.1）。どの読み書きの前にも、**この行と workspace_members の行の両方**があるかを確かめる。
+この行があることが「参加者」（design.md §3.1）。どの読み書きの前にも、**この行と workspace_members の行の両方**があるかを確かめる。書き込みのときは、この 2 つの行を `FOR SHARE` で読む（同時のキックと書き込みの順番を決めるため。design.md §1）。
+
+「最後に読んだ所」の更新（#33）は `last_read_message_id = GREATEST(last_read_message_id, LEAST(:sent, (そのチャンネルの最大の id)))`。前より小さくせず、まだ無い番号にもしない。
 
 ### messages
 | カラム | 型 | NULL | 制約 | 説明 |
@@ -118,6 +120,7 @@ erDiagram
 - 索引 `(channel_id, id DESC) WHERE parent_id IS NULL AND deleted_at IS NULL`: 親のメッセージの一覧（新しい順に 50 件）と未読の数
 - 索引 `(parent_id, id) WHERE parent_id IS NOT NULL`: スレッドの返信と返信の数（AC-45・AC-47）
 - 「返信への返信は作れない」（AC-46）と「親と同じチャンネル」は、DB の CHECK では書けない（他の行を見るため）。Service で確かめ、テストで守る
+- 親を削除しても返信の `deleted_at` は書き換えない。読むときに「親が削除されていない」ことを条件にする（design.md §3.2 の 6）。親を消した後に返信の行まで書き換えると、消した記録と返信の記録が混ざるため
 - 本文の検索は `body LIKE '%…%' ESCAPE '\'` で、索引は付けない（[ADR-0003](adr/0003-日本語の部分一致検索.md)）。遅ければ pg_bigm の索引を足す
 - 削除しても本文の列は消さない（P-03 の「データは残す」）。**運営者がこの列を読む画面・API は作らない**（design.md §3.2）。本当に消す運用（例: 公開の終わりに DB ごと消す）は [operations.md](operations.md)
 
@@ -158,8 +161,8 @@ erDiagram
 | チャンネルの中を読めるか | `channel_members` に (channel, me) があり、`workspace_members` に (channel.workspace, me) があり、`channels.deleted_at IS NULL` | design.md §3.3 A-14 |
 | DM に書けるか | 上に加えて、DM の 2 人とも `workspace_members` にいる | AC-55 |
 | 未読の数 | 親のメッセージ・自分以外・削除していない・`id > last_read_message_id` | AC-51 |
-| メンションの数 | `mentions.user_id = me`・`message_id > last_read_message_id`・削除していない | AC-54 |
-| 検索 | 自分の `channel_members` で絞り、そのワークスペース・削除していないチャンネルとメッセージの中で `body LIKE` | AC-43・AC-44 |
+| メンションの数 | `mentions.user_id = me`・`message_id > last_read_message_id`・削除していない・**返信なら親も削除していない**・自分の投稿ではない | AC-54 |
+| 検索 | 自分の `channel_members` で絞り、そのワークスペース・削除していないチャンネルとメッセージの中で `body ILIKE`。**返信なら親も削除していない** | AC-43・AC-44 |
 
 ## マイグレーション方針
 - 道具は **Flyway**（`spring-boot-starter-flyway`。比較と版は [tech-stack.md](tech-stack.md)）。ファイルは `backend/src/main/resources/db/migration/V{番号}__{説明}.sql`
