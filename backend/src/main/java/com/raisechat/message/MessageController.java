@@ -5,6 +5,7 @@ import com.raisechat.workspace.AccessPolicy;
 import jakarta.validation.Valid;
 import java.security.Principal;
 import java.util.List;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -22,12 +24,15 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-/** 送受信と編集・削除（F-10・F-11）。本文はログに出さない */
+/** 送受信・編集・削除・スレッド・リアクション（F-10・F-11・F-14・F-15・F-17）。本文はログに出さない */
 @RestController
 @RequestMapping("/api")
 class MessageController {
 
 	private static final Logger log = LoggerFactory.getLogger(MessageController.class);
+
+	/** 画面に出す絵文字だけを受け付ける（prototype/v3） */
+	private static final Set<String> EMOJIS = Set.of("👍", "🎉", "👀");
 
 	private final MessageMapper messages;
 	private final AccessPolicy access;
@@ -47,6 +52,14 @@ class MessageController {
 		return messages.findPage(channelId, before).stream().map(MessageView::of).toList();
 	}
 
+	@GetMapping("/messages/{messageId}/replies")
+	List<MessageView> replies(@PathVariable long messageId, Principal principal) {
+		long userId = Long.parseLong(principal.getName());
+		MessageRow parent = found(messageId);
+		access.requireParticipant(access.visibleChannel(parent.channelId(), userId), userId);
+		return messages.findReplies(messageId).stream().map(MessageView::of).toList();
+	}
+
 	@PostMapping("/channels/{channelId}/messages")
 	@ResponseStatus(HttpStatus.CREATED)
 	@Transactional
@@ -54,19 +67,31 @@ class MessageController {
 			Principal principal) {
 		long userId = Long.parseLong(principal.getName());
 		access.requireWriter(channelId, userId);
-		MessageView created = MessageView.of(messages.find(messages.insert(channelId, userId, request.body())));
+		Long parentId = request.parentId();
+		if (parentId != null) {
+			requireThreadParent(channelId, parentId);
+		}
+		long id = messages.insert(channelId, userId, parentId, request.body());
+		messages.addMentions(id, channelId, userId, Mentions.names(request.body()));
+		MessageView created = view(id);
 		events.publishEvent(new ChannelEvent(channelId, MessageEvent.created(created)));
+		if (parentId != null) {
+			publishReplyCount(channelId, parentId);
+		}
 		return created;
 	}
 
 	@PatchMapping("/messages/{messageId}")
 	@Transactional
 	MessageView edit(@PathVariable long messageId, @Valid @RequestBody MessageRequest request, Principal principal) {
-		MessageRow message = own(messageId, Long.parseLong(principal.getName()));
+		long userId = Long.parseLong(principal.getName());
+		MessageRow message = own(messageId, userId);
 		if (messages.updateBody(messageId, request.body()) == 0) {
 			throw notFound();
 		}
-		MessageView updated = MessageView.of(messages.find(messageId));
+		messages.removeMentions(messageId);
+		messages.addMentions(messageId, message.channelId(), userId, Mentions.names(request.body()));
+		MessageView updated = view(messageId);
 		events.publishEvent(new ChannelEvent(message.channelId(), MessageEvent.updated(updated)));
 		return updated;
 	}
@@ -77,18 +102,92 @@ class MessageController {
 	void delete(@PathVariable long messageId, Principal principal) {
 		long userId = Long.parseLong(principal.getName());
 		MessageRow message = own(messageId, userId);
+		if (message.parentId() != null) {
+			messages.lock(message.parentId());
+		}
 		if (messages.markDeleted(messageId) == 1) {
 			events.publishEvent(
 					new ChannelEvent(message.channelId(), MessageEvent.deleted(message.channelId(), messageId)));
+			if (message.parentId() != null) {
+				publishReplyCount(message.channelId(), message.parentId());
+			}
 		}
 	}
 
-	/** 読める人で、かつ投稿者だけ（A-16。オーナーでも他人の物は変えられない） */
-	private MessageRow own(long messageId, long userId) {
+	@PutMapping("/messages/{messageId}/reactions/{emoji}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@Transactional
+	void react(@PathVariable long messageId, @PathVariable String emoji, Principal principal) {
+		long userId = Long.parseLong(principal.getName());
+		requireReactable(messageId, emoji, userId);
+		if (messages.addReaction(messageId, userId, emoji) == 1) {
+			publishReactions(messageId);
+		}
+	}
+
+	@DeleteMapping("/messages/{messageId}/reactions/{emoji}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@Transactional
+	void unreact(@PathVariable long messageId, @PathVariable String emoji, Principal principal) {
+		long userId = Long.parseLong(principal.getName());
+		requireReactable(messageId, emoji, userId);
+		if (messages.removeReaction(messageId, userId, emoji) == 1) {
+			publishReactions(messageId);
+		}
+	}
+
+	private void requireReactable(long messageId, String emoji, long userId) {
+		access.requireWriter(found(messageId).channelId(), userId);
+		if (!EMOJIS.contains(emoji)) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "この絵文字は使えません");
+		}
+		if (messages.lock(messageId) == null) {
+			throw notFound();
+		}
+	}
+
+	/** 返信できるのは、同じチャンネルの、削除していない親のメッセージだけ（AC-46） */
+	private void requireThreadParent(long channelId, long parentId) {
+		if (messages.lock(parentId) == null) {
+			throw notFound();
+		}
+		MessageRow parent = found(parentId);
+		if (parent.channelId() != channelId) {
+			throw notFound();
+		}
+		if (parent.parentId() != null) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "返信には返信できません");
+		}
+	}
+
+	private void publishReplyCount(long channelId, long parentId) {
+		MessageRow parent = messages.find(parentId);
+		if (parent != null) {
+			events.publishEvent(
+					new ChannelEvent(channelId, MessageEvent.replyCount(channelId, parentId, parent.replyCount())));
+		}
+	}
+
+	private void publishReactions(long messageId) {
+		MessageView message = view(messageId);
+		events.publishEvent(new ChannelEvent(message.channelId(), MessageEvent.reactions(message)));
+	}
+
+	private MessageView view(long messageId) {
+		return MessageView.of(messages.find(messageId));
+	}
+
+	private MessageRow found(long messageId) {
 		MessageRow message = messages.find(messageId);
 		if (message == null) {
 			throw notFound();
 		}
+		return message;
+	}
+
+	/** 読める人で、かつ投稿者だけ（A-16。オーナーでも他人の物は変えられない） */
+	private MessageRow own(long messageId, long userId) {
+		MessageRow message = found(messageId);
 		access.requireWriter(message.channelId(), userId);
 		if (message.authorId() != userId) {
 			log.warn("他人の投稿への操作を止めた userId={} messageId={}", userId, messageId);

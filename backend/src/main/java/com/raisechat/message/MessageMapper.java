@@ -1,6 +1,8 @@
 package com.raisechat.message;
 
 import java.util.List;
+import org.apache.ibatis.annotations.Delete;
+import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Options;
 import org.apache.ibatis.annotations.Options.FlushCachePolicy;
@@ -12,18 +14,36 @@ interface MessageMapper {
 
 	String ROW = """
 			SELECT m.id, m.channel_id, m.parent_id, m.author_id, u.login_id, u.display_name,
-			       u.avatar_key IS NOT NULL AS has_avatar, m.body, m.created_at, m.edited_at
+			       u.avatar_key IS NOT NULL AS has_avatar, m.body, m.created_at, m.edited_at,
+			       (SELECT count(*)::int FROM messages c
+			        WHERE c.parent_id = m.id AND c.deleted_at IS NULL) AS reply_count,
+			       (SELECT string_agg(r.emoji || ':' || ru.login_id, ',' ORDER BY r.created_at, r.user_id)
+			        FROM reactions r JOIN users ru ON ru.id = r.user_id WHERE r.message_id = m.id) AS reaction_list,
+			       (SELECT string_agg(mu.login_id, ',' ORDER BY mu.login_id)
+			        FROM mentions x JOIN users mu ON mu.id = x.user_id WHERE x.message_id = m.id) AS mention_list
 			FROM messages m JOIN users u ON u.id = m.author_id
 			""";
 
-	@Select("INSERT INTO messages (channel_id, author_id, body) VALUES (#{channelId}, #{authorId}, #{body}) RETURNING id")
+	@Select("""
+			INSERT INTO messages (channel_id, author_id, parent_id, body)
+			VALUES (#{channelId}, #{authorId}, #{parentId}, #{body}) RETURNING id
+			""")
 	@Options(flushCache = FlushCachePolicy.TRUE)
-	long insert(long channelId, long authorId, String body);
+	long insert(long channelId, long authorId, Long parentId, String body);
 
-	/** 削除していない物だけ */
-	@Select(ROW + "WHERE m.id = #{id} AND m.deleted_at IS NULL")
+	/** 削除していない物だけ。返信は、親も削除していない物だけ（design.md §3.2 の 6） */
+	@Select(ROW + """
+			WHERE m.id = #{id} AND m.deleted_at IS NULL
+			  AND (m.parent_id IS NULL OR EXISTS (
+			       SELECT 1 FROM messages p WHERE p.id = m.parent_id AND p.deleted_at IS NULL))
+			""")
 	@Options(flushCache = FlushCachePolicy.TRUE, useCache = false)
 	MessageRow find(long id);
+
+	/** 同じメッセージへの返信やリアクションを順番にする（数と一覧の通知が食い違わないように） */
+	@Select("SELECT id FROM messages WHERE id = #{id} AND deleted_at IS NULL FOR NO KEY UPDATE")
+	@Options(flushCache = FlushCachePolicy.TRUE, useCache = false)
+	Long lock(long id);
 
 	/** 親のメッセージを新しい順に 50 件。before より前だけ（指定が無ければ最新から） */
 	@Select(ROW + """
@@ -34,9 +54,35 @@ interface MessageMapper {
 	@Options(flushCache = FlushCachePolicy.TRUE, useCache = false)
 	List<MessageRow> findPage(long channelId, Long before);
 
+	/** スレッドの返信（古い順） */
+	@Select(ROW + "WHERE m.parent_id = #{parentId} AND m.deleted_at IS NULL ORDER BY m.id")
+	@Options(flushCache = FlushCachePolicy.TRUE, useCache = false)
+	List<MessageRow> findReplies(long parentId);
+
 	@Update("UPDATE messages SET body = #{body}, edited_at = now() WHERE id = #{id} AND deleted_at IS NULL")
 	int updateBody(long id, String body);
 
 	@Update("UPDATE messages SET deleted_at = now() WHERE id = #{id} AND deleted_at IS NULL")
 	int markDeleted(long id);
+
+	@Delete("DELETE FROM mentions WHERE message_id = #{messageId}")
+	void removeMentions(long messageId);
+
+	/** 参加している他の人の ID と一致した分だけをメンションにする（AC-41） */
+	@Insert("""
+			INSERT INTO mentions (message_id, user_id)
+			SELECT #{messageId}, u.id FROM channel_members cm JOIN users u ON u.id = cm.user_id
+			WHERE cm.channel_id = #{channelId} AND u.id <> #{authorId}
+			  AND lower(u.login_id) = ANY (string_to_array(#{names}, ','))
+			""")
+	void addMentions(long messageId, long channelId, long authorId, String names);
+
+	@Insert("""
+			INSERT INTO reactions (message_id, user_id, emoji) VALUES (#{messageId}, #{userId}, #{emoji})
+			ON CONFLICT DO NOTHING
+			""")
+	int addReaction(long messageId, long userId, String emoji);
+
+	@Delete("DELETE FROM reactions WHERE message_id = #{messageId} AND user_id = #{userId} AND emoji = #{emoji}")
+	int removeReaction(long messageId, long userId, String emoji);
 }

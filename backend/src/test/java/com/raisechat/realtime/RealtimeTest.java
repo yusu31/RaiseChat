@@ -110,7 +110,7 @@ class RealtimeTest {
 	}
 
 	private void clean() {
-		for (String table : List.of("messages", "channel_members", "channels", "workspace_members", "workspaces",
+		for (String table : List.of("reactions", "mentions", "messages", "channel_members", "channels", "workspace_members", "workspaces",
 				"users")) {
 			jdbc.update("DELETE FROM " + table);
 		}
@@ -362,6 +362,23 @@ class RealtimeTest {
 		assertThat(listener.events().get(1)).contains("MESSAGE_UPDATED", "changed");
 		assertThat(listener.events().get(2)).contains("MESSAGE_DELETED").doesNotContain("changed", "hello");
 		assertThat(silent.received).isEmpty();
+	}
+
+	@Test
+	void 返信とリアクションの変化が参加者に届く() throws Exception {
+		Browser author = member();
+		Tab listener = subscribed(member());
+		assertThat(author.send("POST", "/api/channels/" + channel + "/messages", "{\"body\":\"親\"}"))
+				.isEqualTo(201);
+		long parent = jdbc.queryForObject("SELECT id FROM messages", Long.class);
+		assertThat(author.send("POST", "/api/channels/" + channel + "/messages",
+				"{\"body\":\"子\",\"parentId\":" + parent + "}")).isEqualTo(201);
+		assertThat(author.send("PUT", "/api/messages/" + parent + "/reactions/%F0%9F%91%8D", null)).isEqualTo(204);
+
+		await("4 通", () -> listener.events().size() == 4);
+		assertThat(listener.events().get(1)).contains("MESSAGE_CREATED", "\"parentId\":" + parent);
+		assertThat(listener.events().get(2)).contains("REPLY_COUNT_CHANGED", "\"replyCount\":1");
+		assertThat(listener.events().get(3)).contains("REACTIONS_CHANGED", "👍", author.loginId);
 	}
 
 	@Test

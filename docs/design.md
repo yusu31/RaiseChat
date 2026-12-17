@@ -108,7 +108,7 @@ flowchart LR
 - 番号: 利用者は登録時の「ユーザーID」（`login_id`。例: `yamada`）で指す。ユーザーID の照合（パス・招待・メンション・ログイン）は、どこでも**大文字と小文字を区別しない**（`lower()` で比べる。[database-design.md](database-design.md) の一意の索引と同じ規則）。ワークスペース・チャンネル・メッセージ・添付は DB の番号で指す（番号を推測されても、§3 の確認で読めない）
 - STOMP の利用者名（`Principal` の名前）は `login_id` ではなく **`users.id` の数字の文字列**にする（中8）。`/user/queue/...` へ送るときも同じ番号で送る。`login_id` で送ると、大文字と小文字の違い（`Yamada` と `yamada`）で本人に届かないことがあるため
 - 一覧の区切り: メッセージは新しい順に 50 件ずつ。`?before={messageId}` で前の 50 件。`?around={messageId}` はその前後 25 件ずつ（検索の結果から「その場所へ移る」ため。S-08）
-- メッセージの形（#23・#24・#25・#26 の答え・STOMP の `MESSAGE_CREATED` で共通）: `{id, channelId, parentId, author: {loginId, displayName, hasAvatar}, body, createdAt, editedAt, replyCount, reactions: [{emoji, count, mine}], attachments: [{id, name, contentType, sizeBytes}], mentions: [loginId]}`。`mentions` は画面が `@ID` を強調するのに使う（AC-41。画面が本文から勝手に探すと、参加者でない ID まで強調してしまうため）
+- メッセージの形（#23・#24・#25・#26 の答え・STOMP の `MESSAGE_CREATED` で共通）: `{id, channelId, parentId, author: {loginId, displayName, hasAvatar}, body, createdAt, editedAt, replyCount, reactions: [{emoji, users: [loginId]}], attachments: [{id, name, contentType, sizeBytes}], mentions: [loginId]}`。`reactions` は付けた人の ID の一覧で、数と自分が付けたかは画面が数える（全員に同じ通知を配るため。2026-12-17 の実装で変更）。`mentions` は画面が `@ID` を強調するのに使う（AC-41。画面が本文から勝手に探すと、参加者でない ID まで強調してしまうため）
 
 | # | メソッド | パス | 中身 | 成功 | 主な失敗 | AC・権限 |
 |---|---|---|---|---|---|---|
@@ -154,7 +154,7 @@ flowchart LR
 - **メンションの見つけ方**: 送るときにサーバーが本文の `@英数字_` を探し、そのチャンネル（DM）の参加者の ID と一致したものだけをメンションにする（AC-41）。参加者でない人の ID は、ただの文字として扱う
   - 形（低14）: `@` の直前が文の始め・空白・記号（英数字と `_` 以外）で、直後が `[A-Za-z0-9_]{3,20}` のとき。`foo@bar.com` のようなメールアドレスはメンションにしない。照合は大文字と小文字を区別しない（`@Yamada` も `yamada` あて）
   - 同じ人を 1 つの本文で何度書いても 1 回（mentions の行は 1 つ）。**自分自身へのメンションは数・通知に入れない**（自分の投稿を未読に数えないのと同じ扱い）
-- **リアクションの絵文字**: 画面に出す候補の絵文字だけを許可の一覧にする（prototype/v3 は 👍 🎉 👀）。一覧は Phase 7 で F-14 の詳細設計に書く
+- **リアクションの絵文字**: 画面に出す候補の絵文字だけを許可の一覧にする（prototype/v3 は 👍 🎉 👀）。一覧は [F-14 の詳細設計](features/スレッド・リアクション・メンション.md)
 - **DM は 1 つのワークスペースの中で 2 人に 1 つ**（P-11・AC-48）。DM の中身は、チャンネルと同じ API（#23〜#30）を使う（DB でもチャンネルの一種にする。[database-design.md](database-design.md)）
 - **アバター**: AC-09 の「画像の形式のみ」は JPEG・PNG・WebP・GIF。上限は F-13 と同じ 10MB
 - **ログインの順番**（中11）: ①止めている最中か（ADR-0008 の回数）を先に見る。止めていれば、パスワードのハッシュを計算せずに 429 を返す ②止めていなければ Argon2id で照合する。先にハッシュを計算すると、総当たりのたびに重い計算が走り、小さいサーバー（0.25vCPU）が詰まるため。1 回の照合にかかる時間は Phase 7-d の後（#42）に公開と同じ大きさのタスクで測る（目安 1 秒未満。超えたら 0.5vCPU・1GB へ。[infrastructure.md](infrastructure.md)）

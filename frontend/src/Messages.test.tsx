@@ -21,6 +21,7 @@ vi.mock('./realtime.ts', () => ({
 
 const me = { loginId: 'yamada', displayName: '山田', statusText: null, hasAvatar: false }
 let stored: Message[] = []
+let replies: Message[] = []
 let channels = [{ id: 10, name: '雑談', kind: 'PUBLIC' }]
 let sent: string[] = []
 let failWith: string | null = null
@@ -32,11 +33,16 @@ const message = (id: number, loginId: string, body: string, editedAt: string | n
   body,
   createdAt: '2026-12-17T03:00:00Z',
   editedAt,
+  parentId: null,
+  replyCount: 0,
+  reactions: [],
+  mentions: [],
 })
 
 beforeEach(() => {
   stored = [message(1, 'sato', '<b>こんにちは</b>'), message(2, 'yamada', '自分の投稿')]
   channels = [{ id: 10, name: '雑談', kind: 'PUBLIC' }]
+  replies = []
   sent = []
   failWith = null
   subscribed = []
@@ -48,11 +54,21 @@ beforeEach(() => {
     if (path === '/api/me') return reply(200, me)
     if (path === '/api/workspaces') return reply(200, [{ id: 1, name: '開発チーム', isOwner: false }])
     if (path === '/api/workspaces/1/channels') return reply(200, channels)
+    if (method === 'GET' && path.endsWith('/replies')) return reply(200, replies)
+    if (path.includes('/reactions/')) {
+      sent.push(`${method} ${decodeURIComponent(path)}`)
+      return reply(204)
+    }
     if (method === 'GET') {
       const before = Number(new URL(path, 'http://x').searchParams.get('before') ?? Infinity)
       return reply(200, stored.filter((m) => m.id < before).reverse().slice(0, 50))
     }
-    const body = typeof init.body === 'string' ? (JSON.parse(init.body) as { body: string }).body : ''
+    const request = typeof init.body === 'string' ? (JSON.parse(init.body) as { body: string; parentId?: number }) : null
+    const body = request?.body ?? ''
+    if (request?.parentId) {
+      sent.push(`${method} ${path} ${body} → ${request.parentId}`)
+      return reply(201, { ...message(101, 'yamada', body), parentId: request.parentId })
+    }
     sent.push(`${method} ${path} ${body}`.trim())
     if (failWith) return reply(400, { errors: [{ message: failWith }] })
     if (method === 'POST') return reply(201, message(100, 'yamada', body))
@@ -75,13 +91,16 @@ const open = () =>
 
 const item = async (text: string) => (await screen.findByText(text)).closest('li')!
 const input = () => screen.getByLabelText<HTMLTextAreaElement>('メッセージ')
-const texts = () => screen.queryAllByRole('listitem').map((li) => li.querySelector('.body')?.textContent)
+const texts = () =>
+  [...document.querySelectorAll('.chat .log li .body')].map((body) => body.textContent)
 
 test('古い順に出て、HTML は文字のまま。自分の投稿にだけ編集と削除', async () => {
   open()
   await item('自分の投稿')
   expect(texts()).toEqual(['<b>こんにちは</b>', '自分の投稿'])
-  expect(within(await item('<b>こんにちは</b>')).queryByRole('button')).toBeNull()
+  const others = within(await item('<b>こんにちは</b>'))
+  expect(others.queryByRole('button', { name: '編集' })).toBeNull()
+  expect(others.queryByRole('button', { name: '削除' })).toBeNull()
   expect(within(await item('自分の投稿')).getByRole('button', { name: '編集' })).toBeTruthy()
   expect(subscribed).toEqual([10])
 })
@@ -202,4 +221,68 @@ test('Enter で送り、日本語の変換中の Enter と Shift+Enter では送
   fireEvent.keyDown(input(), { key: 'Enter' })
   await item('へんかん')
   expect(sent).toEqual(['POST /api/channels/10/messages へんかん'])
+})
+
+const thread = () => within(screen.getByRole('region', { name: 'スレッド' }))
+
+test('返信を開くと親と返信が出て、スレッドへ送れる。返信には返信ボタンが無い', async () => {
+  stored = [{ ...message(1, 'sato', '親の投稿'), replyCount: 1 }]
+  replies = [{ ...message(3, 'sato', '最初の返信'), parentId: 1 }]
+  open()
+  fireEvent.click(within(await item('親の投稿')).getByRole('button', { name: '返信 1 件' }))
+  await screen.findByText('最初の返信')
+  expect(thread().getByText('親の投稿')).toBeTruthy()
+  expect(within(await item('最初の返信')).queryByRole('button', { name: /返信/ })).toBeNull()
+  fireEvent.change(thread().getByLabelText('返信'), { target: { value: '二つ目' } })
+  fireEvent.click(thread().getByRole('button', { name: '送信' }))
+  await screen.findByText('二つ目')
+  expect(sent).toEqual(['POST /api/channels/10/messages 二つ目 → 1'])
+  expect(texts()).toEqual(['親の投稿'])
+  fireEvent.click(thread().getByRole('button', { name: '閉じる' }))
+  expect(screen.queryByRole('region', { name: 'スレッド' })).toBeNull()
+})
+
+test('届いた返信はスレッドに出て一覧には出ず、返信の数が変わる。親が消えたら閉じる', async () => {
+  stored = [message(1, 'sato', '親の投稿')]
+  open()
+  fireEvent.click(within(await item('親の投稿')).getByRole('button', { name: '返信' }))
+  await screen.findByRole('region', { name: 'スレッド' })
+  const child = { ...message(3, 'sato', '届いた返信'), parentId: 1 }
+  act(() => emit({ type: 'MESSAGE_CREATED', channelId: 10, messageId: 3, message: child }))
+  act(() => emit({ type: 'REPLY_COUNT_CHANGED', channelId: 10, messageId: 1, replyCount: 1 }))
+  expect(thread().getByText('届いた返信')).toBeTruthy()
+  expect(texts()).toEqual(['親の投稿'])
+  expect(screen.getByRole('button', { name: '返信 1 件' })).toBeTruthy()
+  act(() => emit({ type: 'MESSAGE_DELETED', channelId: 10, messageId: 1 }))
+  expect(screen.queryByRole('region', { name: 'スレッド' })).toBeNull()
+})
+
+test('リアクションは付け外しでき、届いた変化で数が出る', async () => {
+  stored = [{ ...message(1, 'sato', '投稿'), reactions: [{ emoji: '👍', users: ['yamada'] }] }]
+  open()
+  const mine = within(await item('投稿')).getByRole('button', { name: '👍 1' })
+  expect(mine.getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(mine)
+  fireEvent.click(within(await item('投稿')).getByRole('button', { name: '🎉' }))
+  await vi.waitFor(() =>
+    expect(sent).toEqual(['DELETE /api/messages/1/reactions/👍', 'PUT /api/messages/1/reactions/🎉']),
+  )
+  act(() =>
+    emit({
+      type: 'REACTIONS_CHANGED',
+      channelId: 10,
+      messageId: 1,
+      reactions: [{ emoji: '🎉', users: ['sato', 'yamada'] }],
+    }),
+  )
+  expect(screen.getByRole('button', { name: '🎉 2' }).getAttribute('aria-pressed')).toBe('true')
+  expect(screen.getByRole('button', { name: '👍' }).getAttribute('aria-pressed')).toBe('false')
+})
+
+test('メンションになった ID だけを強調する', async () => {
+  stored = [{ ...message(1, 'sato', '@Yamada と @dare と a@yamada'), mentions: ['yamada'] }]
+  open()
+  const body = (await item('sato')).querySelector('.body')!
+  expect([...body.querySelectorAll('.at')].map((e) => e.textContent)).toEqual(['@Yamada'])
+  expect(body.textContent).toBe('@Yamada と @dare と a@yamada')
 })

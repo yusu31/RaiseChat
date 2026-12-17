@@ -87,6 +87,8 @@ class MessageApiTest {
 
 	@AfterEach
 	void clean() {
+		jdbc.update("DELETE FROM reactions");
+		jdbc.update("DELETE FROM mentions");
 		jdbc.update("DELETE FROM messages");
 		jdbc.update("DELETE FROM channel_members");
 		jdbc.update("DELETE FROM channels");
