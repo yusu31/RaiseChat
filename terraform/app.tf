@@ -57,6 +57,11 @@ resource "aws_iam_role_policy" "task_files" {
       Effect   = "Allow"
       Action   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
       Resource = "${aws_s3_bucket.this["files"].arn}/*"
+      }, {
+      # これが無いと、無いファイルの読み出しが 404 ではなく 403 になる
+      Effect   = "Allow"
+      Action   = ["s3:ListBucket"]
+      Resource = aws_s3_bucket.this["files"].arn
     }]
   })
 }

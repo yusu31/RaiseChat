@@ -11,5 +11,7 @@
 4. `terraform apply`（確認用の利用者を作る間だけ `-var registration_enabled=true`）
 5. `frontend/` で `npm run build` して、`dist/` を `web_bucket` へ `aws s3 sync` する
 
+イメージを入れ直したときは、タグが同じなので `aws ecs update-service --cluster raisechat --service raisechat --force-new-deployment` で入れ替える。
+
 ## 消す
 `terraform destroy` の後、`terraform.tfstate*` を消す（秘密のヘッダーの値が平文で入っているため）。
