@@ -179,6 +179,15 @@ export const postFiles = async (channelId: number, body: string, files: File[]):
   return (await (await request('POST', `/api/channels/${channelId}/messages`, form)).json()) as Message
 }
 
+export type Unread = { channelId: number; unread: number; mentions: number }
+
+export const listUnread = async (workspaceId: number): Promise<Unread[]> =>
+  (await (await request('GET', `/api/workspaces/${workspaceId}/unread`)).json()) as Unread[]
+
+export const markRead = async (channelId: number, lastMessageId: number): Promise<void> => {
+  await request('PUT', `/api/channels/${channelId}/read`, { lastMessageId })
+}
+
 export type Hit = {
   messageId: number
   channelId: number

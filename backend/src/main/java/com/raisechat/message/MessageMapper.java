@@ -78,6 +78,16 @@ interface MessageMapper {
 	@Update("UPDATE messages SET deleted_at = now() WHERE id = #{id} AND deleted_at IS NULL")
 	int markDeleted(long id);
 
+	@Select("SELECT user_id FROM mentions WHERE message_id = #{messageId}")
+	@Options(flushCache = FlushCachePolicy.TRUE, useCache = false)
+	List<Long> findMentioned(long messageId);
+
+	record Place(String kind, String name) {
+	}
+
+	@Select("SELECT kind, name FROM channels WHERE id = #{channelId}")
+	Place findPlace(long channelId);
+
 	@Delete("DELETE FROM mentions WHERE message_id = #{messageId}")
 	void removeMentions(long messageId);
 

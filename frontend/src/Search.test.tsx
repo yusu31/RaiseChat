@@ -52,6 +52,8 @@ beforeEach(() => {
   vi.stubGlobal('fetch', (path: string) => {
     const reply = (data: unknown) => Promise.resolve(new Response(JSON.stringify(data), { status: 200 }))
     const url = new URL(path, 'http://x')
+    if (path.endsWith('/unread')) return Promise.resolve(new Response('[]'))
+    if (path.endsWith('/read')) return Promise.resolve(new Response(null, { status: 204 }))
     if (path === '/api/me') return reply({ loginId: 'yamada', displayName: '山田', statusText: null, hasAvatar: false })
     if (path === '/api/workspaces') return reply([{ id: 1, name: '開発チーム', isOwner: false }])
     if (path === '/api/workspaces/1/channels') return reply([{ id: 10, name: '雑談', kind: 'PUBLIC' }])

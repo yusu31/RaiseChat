@@ -2,6 +2,7 @@ package com.raisechat.message;
 
 import com.raisechat.realtime.ChannelEvent;
 import com.raisechat.realtime.DmEvent;
+import com.raisechat.realtime.UserEvent;
 import com.raisechat.workspace.AccessPolicy;
 import jakarta.validation.Valid;
 import java.security.Principal;
@@ -106,6 +107,7 @@ class MessageController {
 		}
 		MessageView created = view(id);
 		publish(channelId, MessageEvent.created(created));
+		notifyMentioned(created, messages.findMentioned(id));
 		if (parentId != null) {
 			publishReplyCount(channelId, parentId);
 		}
@@ -120,10 +122,13 @@ class MessageController {
 		if (messages.updateBody(messageId, request.body()) == 0) {
 			throw notFound();
 		}
+		List<Long> already = messages.findMentioned(messageId);
 		messages.removeMentions(messageId);
 		messages.addMentions(messageId, message.channelId(), userId, Mentions.names(request.body()));
 		MessageView updated = view(messageId);
 		publish(message.channelId(), MessageEvent.updated(updated));
+		// 直して増えた相手にだけ知らせる
+		notifyMentioned(updated, messages.findMentioned(messageId).stream().filter(id -> !already.contains(id)).toList());
 		return updated;
 	}
 
@@ -210,6 +215,16 @@ class MessageController {
 		else {
 			dm.forEach(id -> events.publishEvent(new DmEvent(id, event)));
 		}
+	}
+
+	private void notifyMentioned(MessageView message, List<Long> userIds) {
+		if (userIds.isEmpty()) {
+			return;
+		}
+		MessageMapper.Place place = messages.findPlace(message.channelId());
+		MentionNotice notice = new MentionNotice("MENTIONED", message.channelId(), message.id(), message.parentId(),
+				message.author().displayName(), place.kind(), place.name());
+		userIds.forEach(id -> events.publishEvent(new UserEvent(id, notice)));
 	}
 
 	private MessageView view(long messageId) {

@@ -6,13 +6,17 @@ import {
   listChannels,
   listDms,
   listMembers,
+  listUnread,
+  markRead,
   listWorkspaces,
   type Channel,
   type Dm,
   type Me,
   type Member,
+  type Unread,
   type Workspace,
 } from './api.ts'
+import Badge from './Badge.tsx'
 import Browse from './Browse.tsx'
 import ChannelPage from './ChannelPage.tsx'
 import CreateChannelDialog from './CreateChannelDialog.tsx'
@@ -21,6 +25,7 @@ import DmList from './DmList.tsx'
 import Members from './Members.tsx'
 import Messages, { type Listen } from './Messages.tsx'
 import Profile from './Profile.tsx'
+import { ReadContext } from './read.ts'
 import SearchBox from './SearchBox.tsx'
 import SearchPage from './SearchPage.tsx'
 import { connectRealtime, type Realtime, type RealtimeEvent } from './realtime.ts'
@@ -28,6 +33,21 @@ import { connectRealtime, type Realtime, type RealtimeEvent } from './realtime.t
 type Props = { me: Me; onChange: (me: Me) => void; onLogout: () => void }
 
 const LOST = 'この場所は見られなくなりました'
+
+const permissionNow = () => ('Notification' in window ? Notification.permission : undefined)
+
+/** 本文は載せない（OS の通知欄やロック画面に出さないため） */
+function notify(event: Extract<RealtimeEvent, { type: 'MENTIONED' }>, open: (path: string) => void, wsId?: string) {
+  if (permissionNow() !== 'granted') return
+  const place = event.channelKind === 'DM' ? 'DM' : `#${event.channelName}`
+  const notification = new Notification(`${event.from}さんがあなたをメンションしました ${place}`)
+  const thread = event.parentId ? `&thread=${event.parentId}` : ''
+  notification.onclick = () => {
+    window.focus()
+    if (wsId) open(`/w/${wsId}/c/${event.channelId}?around=${event.parentId ?? event.messageId}${thread}`)
+    notification.close?.()
+  }
+}
 
 /** 共通の枠（左の一覧＋上の帯）。S-03 以降の画面はこの中に出す（docs/screen-design.md） */
 function Frame({ me, onChange, onLogout }: Props) {
@@ -44,6 +64,9 @@ function Frame({ me, onChange, onLogout }: Props) {
     members: Member[]
   }>()
   const [channelVersion, setChannelVersion] = useState(0)
+  const [unread, setUnread] = useState<{ workspaceId: string; list: Unread[] }>()
+  const [unreadVersion, setUnreadVersion] = useState(0)
+  const [permission, setPermission] = useState(permissionNow)
   const realtime = useRef<Realtime>(undefined)
   const listeners = useRef(new Set<(event: RealtimeEvent) => void>())
   // つながった直後は、一覧を取り直して購読してから、開いている画面に知らせる
@@ -60,13 +83,31 @@ function Frame({ me, onChange, onLogout }: Props) {
   }, [])
   const tell = useCallback((event: RealtimeEvent) => listeners.current.forEach((listener) => listener(event)), [])
 
+  // 接続は 1 本を保ったまま、今の画面の行き先を使う
+  const onMention = useRef<(event: Extract<RealtimeEvent, { type: 'MENTIONED' }>) => void>(() => {})
+  useEffect(() => {
+    onMention.current = (event) => notify(event, (path) => void navigate(path), current)
+  }, [navigate, current])
+
+  const read = useCallback((channelId: number, lastMessageId: number) => {
+    // 失敗しても画面は使える。数は次に開いたときに直る
+    markRead(channelId, lastMessageId).then(
+      () => setUnreadVersion((v) => v + 1),
+      () => {},
+    )
+  }, [])
+
   useEffect(() => {
     const connection = connectRealtime((event) => {
       if (event.type === 'CONNECTED') {
         connected.current = true
         setChannelVersion((v) => v + 1)
       } else if (event.type === 'MEMBERSHIP_CHANGED') setChannelVersion((v) => v + 1)
-      else tell(event)
+      else {
+        if (['MESSAGE_CREATED', 'MESSAGE_DELETED', 'MENTIONED'].includes(event.type)) setUnreadVersion((v) => v + 1)
+        if (event.type === 'MENTIONED') onMention.current(event)
+        tell(event)
+      }
     })
     realtime.current = connection
     return () => connection.close()
@@ -117,6 +158,20 @@ function Frame({ me, onChange, onLogout }: Props) {
     }
   }, [current, isMember, location.key, channelVersion, handleLost])
 
+  useEffect(() => {
+    if (!current || !isMember) return
+    let stale = false
+    listUnread(Number(current)).then(
+      (list) => {
+        if (!stale) setUnread({ workspaceId: current, list })
+      },
+      () => {},
+    )
+    return () => {
+      stale = true
+    }
+  }, [current, isMember, location.key, channelVersion, unreadVersion])
+
   if (error) {
     return (
       <p className="error" role="alert">
@@ -131,6 +186,8 @@ function Frame({ me, onChange, onLogout }: Props) {
   const currentWorkspace = workspaces.find((w) => String(w.id) === current)
   const loaded = channels && channels.workspaceId === current ? channels : undefined
   const list = loaded?.list
+  const counts = unread && unread.workspaceId === current ? unread.list : []
+  const showMentions = permission !== 'granted'
   const fresh = list !== undefined && channels?.key === location.key
 
   function handleSwitch(value: string) {
@@ -158,6 +215,18 @@ function Frame({ me, onChange, onLogout }: Props) {
         <h1>{title}</h1>
         {currentWorkspace && <SearchBox key={currentWorkspace.id} workspaceId={currentWorkspace.id} />}
       </header>
+      {permission === 'default' && (
+        <p className="banner">
+          メンションをブラウザの通知で受け取れます{' '}
+          <button
+            type="button"
+            className="btn"
+            onClick={() => void Notification.requestPermission().then(setPermission)}
+          >
+            通知を許可
+          </button>
+        </p>
+      )}
       {notice && (
         <p className="banner" role="status">
           {notice}
@@ -191,6 +260,7 @@ function Frame({ me, onChange, onLogout }: Props) {
             {list?.map((c) => (
               <NavLink key={c.id} className="item" to={`/w/${current}/c/${c.id}`}>
                 {channelLabel(c)}
+                <Badge count={counts.find((u) => u.channelId === c.id)} mentions={showMentions} />
               </NavLink>
             ))}
             <NavLink className="item" to={`/w/${current}/browse`}>
@@ -208,6 +278,8 @@ function Frame({ me, onChange, onLogout }: Props) {
                 loginId={me.loginId}
                 members={loaded.members}
                 dms={loaded.dms}
+                unread={counts}
+                mentions={showMentions}
               />
             )}
             <h2>ワークスペース</h2>
@@ -229,6 +301,7 @@ function Frame({ me, onChange, onLogout }: Props) {
         <button type="button" className="veil" aria-label="メニューを閉じる" onClick={() => setMenuAt(undefined)} />
       )}
       <div className="main">
+        <ReadContext.Provider value={read}>
         <Routes>
           <Route path="/profile" element={page('プロフィール', <Profile me={me} onChange={onChange} />)} />
           <Route
@@ -329,6 +402,7 @@ function Frame({ me, onChange, onLogout }: Props) {
           />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </ReadContext.Provider>
       </div>
       {addingChannel && currentWorkspace && (
         <CreateChannelDialog

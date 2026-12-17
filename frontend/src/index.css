@@ -503,3 +503,19 @@ textarea {
 .row.hit {
   outline: 3px solid var(--lime);
 }
+
+/* 未読の数 */
+.badge {
+  float: right;
+  margin-left: 6px;
+  background: var(--lime);
+  color: #0f3a40;
+  border-radius: 20px;
+  padding: 0 7px;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+.badge.mention {
+  background: #b3261e;
+  color: #fff;
+}

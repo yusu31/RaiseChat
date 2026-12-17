@@ -409,6 +409,31 @@ class RealtimeTest {
 	}
 
 	@Test
+	void メンションは本人にだけ知らせて本文は載せず直して増えた分も知らせる() throws Exception {
+		Browser author = member();
+		Browser target = member();
+		Tab mine = target.open("/user/queue/notifications");
+		Tab other = member().open("/user/queue/notifications");
+		Thread.sleep(500);
+		assertThat(author.send("POST", "/api/channels/" + channel + "/messages",
+				"{\"body\":\"@" + target.loginId + " 内緒の話\"}")).isEqualTo(201);
+		await("通知", () -> mine.events().size() == 1);
+		assertThat(mine.events().get(0)).contains("MENTIONED", "\"from\":", "\"channelName\":\"c\"")
+				.doesNotContain("内緒の話");
+		long id = jdbc.queryForObject("SELECT id FROM messages", Long.class);
+		// 同じ相手のままの直しは、もう一度知らせない
+		assertThat(author.send("PATCH", "/api/messages/" + id, "{\"body\":\"@" + target.loginId + " 直した\"}"))
+				.isEqualTo(200);
+		assertThat(author.send("PATCH", "/api/messages/" + id, "{\"body\":\"消した\"}")).isEqualTo(200);
+		assertThat(author.send("PATCH", "/api/messages/" + id, "{\"body\":\"@" + target.loginId + "\"}"))
+				.isEqualTo(200);
+		await("増えた分", () -> mine.events().size() == 2);
+		Thread.sleep(300);
+		assertThat(mine.events()).hasSize(2);
+		assertThat(other.received).isEmpty();
+	}
+
+	@Test
 	void 断られた書き込みは何も配らない() throws Exception {
 		Tab listener = subscribed(member());
 		assertThat(outsideChannel().send("POST", "/api/channels/" + channel + "/messages", "{\"body\":\"x\"}"))
