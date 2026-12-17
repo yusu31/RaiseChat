@@ -11,3 +11,11 @@ class RaisechatApplicationTests {
 	}
 
 }
+
+// CI が落ちることの確認用
+class BrokenOnPurposeTest {
+	@org.junit.jupiter.api.Test
+	void fails() {
+		org.junit.jupiter.api.Assertions.fail("CI check");
+	}
+}
