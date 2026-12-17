@@ -10,10 +10,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.raisechat.PostgresTestConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -25,6 +28,7 @@ import org.springframework.test.web.servlet.ResultActions;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(PostgresTestConfig.class)
+@ExtendWith(OutputCaptureExtension.class)
 class AuthApiTest {
 
 	private static final String PASSWORD = "court-sample-2026!";
@@ -56,6 +60,17 @@ class AuthApiTest {
 
 	private int userCount() {
 		return jdbc.queryForObject("SELECT count(*) FROM users", Integer.class);
+	}
+
+	// AC-04 の「ログにも残らない」
+	@Test
+	void 登録とログインと失敗のどのログにもパスワードが出ない(CapturedOutput output) throws Exception {
+		register("yamada", PASSWORD).andExpect(status().isCreated());
+		login("yamada", PASSWORD, new MockHttpSession()).andExpect(status().isOk());
+		login("yamada", "wrong-password-2026!", new MockHttpSession()).andExpect(status().isUnauthorized());
+		// ログを取れていることを確かめてから、出ないことを見る
+		assertThat(output).contains("利用者を登録した", "ログインした", "ログインに失敗した")
+				.doesNotContain(PASSWORD, "wrong-password-2026!");
 	}
 
 	// AC-03 の境界値: ユーザーID は 3〜20 文字、パスワードは 15〜64 文字

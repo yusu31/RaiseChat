@@ -17,3 +17,9 @@ npm test
 ```
 バックエンド（8080）は専用の DB につないで自動で起動する。**8080 で開発用のサーバーを動かしているときは止めてから**実行する。
 画面の録画とレポートは `results/`（git に入れない）。レポートは `npx playwright show-report results/report`。
+
+## デモ動画の撮影
+```
+npx playwright test -c playwright.demo.config.ts
+```
+台本は `demo/demo.spec.ts`。出力は `docs/demo/demo.webm`（[納品書](../docs/delivery.md) §3）。

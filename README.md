@@ -20,7 +20,7 @@
 
 ## デモ
 
-本物のアプリを動かした録画を置く（例: `docs/demo/demo.gif`）。撮り方は [納品書](docs/delivery.md) §3 と同じ台本 `scripts/demo/capture.mjs`（Playwright。試す用のデータは API で作ってから撮る）で、何度でも撮り直せる。
+本物のアプリを動かした録画を置く（例: `docs/demo/demo.gif`）。撮り方は [納品書](docs/delivery.md) §3 の台本 `e2e/demo/demo.spec.ts`（Playwright）で、何度でも撮り直せる。
 
 <!-- ![デモ](docs/demo/demo.gif) -->
 
@@ -69,7 +69,7 @@ docker compose up -d              # DB
 
 ブラウザで http://localhost:5173 を開く（動作確認は Chromium 系。Safari は http の手元では Cookie が付かない可能性があり、未確認）。
 
-今はログインの回数制限が無いので、このまま外部に公開しない（制限は Phase 7 で入れる。ADR-0008）。
+外部への公開の手順と注意は Phase 10 でまとめる。
 
 ### 環境変数
 | 名前 | 意味 |
