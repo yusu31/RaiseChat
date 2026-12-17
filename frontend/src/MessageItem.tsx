@@ -2,25 +2,12 @@ import { useState } from 'react'
 import { deleteMessage, editMessage, setReaction, type Message } from './api.ts'
 import Dialog from './Dialog.tsx'
 import FormFoot from './FormFoot.tsx'
+import MessageBody from './MessageBody.tsx'
 import { formatTime } from './time.ts'
 import { useSubmit } from './useSubmit.ts'
 
 // サーバーが受け付ける絵文字と同じ（MessageController.EMOJIS）
 const EMOJIS = ['👍', '🎉', '👀']
-
-/** メンションになった @ID だけを囲む。ほかは文字のまま（HTML は解釈しない） */
-function highlight(body: string, mentions: string[]) {
-  const mentioned = new Set(mentions.map((id) => id.toLowerCase()))
-  return body.split(/((?<![A-Za-z0-9_])@[A-Za-z0-9_]{3,20}(?![A-Za-z0-9_]))/).map((part, index) =>
-    index % 2 === 1 && mentioned.has(part.slice(1).toLowerCase()) ? (
-      <span key={index} className="at">
-        {part}
-      </span>
-    ) : (
-      part
-    ),
-  )
-}
 
 type Props = {
   message: Message
@@ -62,7 +49,7 @@ function MessageItem({ message, loginId, readOnly = false, onChanged, onRemoved,
         <b>{message.author.displayName}</b> <span>{formatTime(message.createdAt)}</span>
         {message.editedAt && <small>（編集済み）</small>}
         {draft === undefined ? (
-          <div className="body">{highlight(message.body, message.mentions)}</div>
+          <MessageBody body={message.body} mentions={message.mentions} />
         ) : (
           <form onSubmit={submit}>
             <textarea aria-label="本文を編集" value={draft} onChange={(e) => setDraft(e.target.value)} />

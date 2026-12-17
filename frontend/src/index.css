@@ -297,7 +297,6 @@ fieldset {
   overflow: auto;
 }
 .body {
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .composer {
@@ -380,4 +379,62 @@ textarea {
     border-left: 0;
     padding-left: 0;
   }
+}
+
+/* マークダウン。見出しは本文より大きくしすぎない */
+.body p,
+.body ul,
+.body ol,
+.body pre,
+.body blockquote {
+  margin: 2px 0;
+}
+.body h1,
+.body h2,
+.body h3,
+.body h4,
+.body h5,
+.body h6 {
+  font-size: 1em;
+  margin: 4px 0;
+}
+.body ul,
+.body ol {
+  padding-left: 22px;
+}
+.body code {
+  background: var(--bg);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+.body pre {
+  background: var(--bg);
+  border-radius: 8px;
+  padding: 8px;
+  overflow-x: auto;
+}
+.body pre code {
+  padding: 0;
+}
+.body blockquote {
+  border-left: 3px solid var(--lime);
+  padding-left: 8px;
+}
+.body table {
+  border-collapse: collapse;
+}
+.body th,
+.body td {
+  border: 1px solid var(--bg);
+  padding: 2px 8px;
+}
+.body a {
+  color: inherit;
+  text-decoration: underline;
+}
+.body ul {
+  list-style: disc;
+}
+.body ol {
+  list-style: decimal;
 }
