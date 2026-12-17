@@ -333,7 +333,8 @@ class MessageApiTest {
 		for (long id : List.of(hidden, hidden + 999)) {
 			for (ResultActions result : List.of(edit(other, id, "x"), remove(other, id),
 					send(get("/api/messages/{id}/replies", id), other),
-					send(put("/api/messages/{id}/reactions/{emoji}", id, "👍"), other))) {
+					send(put("/api/messages/{id}/reactions/{emoji}", id, "👍"), other),
+					send(delete("/api/messages/{id}/reactions/{emoji}", id, "👍"), other))) {
 				result.andExpect(status().isNotFound())
 						.andExpect(jsonPath("$.detail").value("このメッセージは見られません"));
 			}
