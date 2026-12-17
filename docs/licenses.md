@@ -23,6 +23,7 @@
 | PostgreSQL（Docker イメージ） | 18 | PostgreSQL License | 可 | https://www.postgresql.org/about/licence/ | 2026-12-17 |
 | Testcontainers | Spring Boot が版を決める | MIT | 可 | https://github.com/testcontainers/testcontainers-java/blob/main/LICENSE | 2026-12-17 |
 | Spring Boot | 4.2.0 | Apache-2.0 | 可 | https://github.com/spring-projects/spring-boot/blob/main/LICENSE.txt | 2026-12-17 |
+| Spring Security（spring-security-messaging を含む） | 7.2.0 | Apache-2.0 | 可 | https://github.com/spring-projects/spring-security/blob/main/LICENSE.txt | 2026-12-17 |
 | Gradle（Wrapper） | 9.9.4 | Apache-2.0 | 可 | https://github.com/gradle/gradle/blob/master/LICENSE | 2026-12-17 |
 | Eclipse Temurin JDK | 25.0.4.1 | GPL-2.0 with Classpath Exception | 可 | https://adoptium.net/about/ | 2026-12-17 |
 
