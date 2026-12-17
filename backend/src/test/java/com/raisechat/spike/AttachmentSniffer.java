@@ -13,7 +13,11 @@ import java.util.zip.ZipInputStream;
 class AttachmentSniffer {
 
 	static Optional<String> detect(String fileName, byte[] content) {
-		String extension = fileName.substring(fileName.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+		int dot = fileName.lastIndexOf('.');
+		if (dot < 0) {
+			return Optional.empty();
+		}
+		String extension = fileName.substring(dot + 1).toLowerCase(Locale.ROOT);
 		return Optional.ofNullable(switch (extension) {
 			case "jpg", "jpeg" -> at(content, 0, 0xFF, 0xD8, 0xFF) ? "image/jpeg" : null;
 			case "png" -> at(content, 0, 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A) ? "image/png" : null;

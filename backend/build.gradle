@@ -29,10 +29,10 @@ dependencies {
 	runtimeOnly 'org.postgresql:postgresql'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
-	// テストのたびに使い捨ての PostgreSQL を Docker で立てる
 	// Phase 6 の技術スパイク（test の中だけ）。Phase 7 で本番に移すとき implementation にする
 	testImplementation 'org.springframework.boot:spring-boot-starter-websocket'
 	testImplementation 'org.springframework.security:spring-security-messaging'
+	// テストのたびに使い捨ての PostgreSQL を Docker で立てる
 	testImplementation 'org.springframework.boot:spring-boot-testcontainers'
 	testImplementation 'org.testcontainers:testcontainers-postgresql'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
