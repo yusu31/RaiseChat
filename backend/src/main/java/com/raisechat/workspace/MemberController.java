@@ -8,6 +8,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -57,9 +58,10 @@ class MemberController {
 		log.info("招待した userId={} workspaceId={} targetId={}", ownerId, wsId, user.id());
 	}
 
-	// チャンネルの参加の記録も消すのは F-07 で、WebSocket を切るのは Phase 7-d で足す（ADR-0009）
+	// WebSocket を切るのは Phase 7-d で足す（ADR-0009）
 	@DeleteMapping("/{loginId}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@Transactional
 	void kick(@PathVariable long wsId, @PathVariable String loginId, Principal principal) {
 		long ownerId = Long.parseLong(principal.getName());
 		access.requireOwner(wsId, ownerId);
@@ -70,6 +72,7 @@ class MemberController {
 		if (user == null || workspaces.removeMember(wsId, user.id()) == 0) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "その人はメンバーではありません");
 		}
+		workspaces.removeChannelMemberships(wsId, user.id());
 		log.info("退出させた userId={} workspaceId={} targetId={}", ownerId, wsId, user.id());
 	}
 }

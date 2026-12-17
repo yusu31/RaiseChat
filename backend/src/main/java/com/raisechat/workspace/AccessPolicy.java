@@ -33,6 +33,47 @@ public class AccessPolicy {
 		}
 	}
 
+	/**
+	 * 参加していない非公開チャンネルと他人の DM は、無いのと同じ答えを返す。公開チャンネルは
+	 * 一覧で存在が見えるので、参加していなくても返す（読み書きの可否は呼ぶ側が確かめる）
+	 */
+	public ChannelAccess visibleChannel(long channelId, long userId) {
+		ChannelAccess channel = workspaces.findChannelAccess(channelId, userId);
+		if (channel == null || (!channel.kind().equals("PUBLIC") && !channel.isParticipant())) {
+			log.warn("見えないチャンネルへの操作を止めた userId={} channelId={}", userId, channelId);
+			throw channelNotFound();
+		}
+		return channel;
+	}
+
+	/** チャンネルの操作（削除・参加・退出・招待）。DM は当事者でも無いものとして扱う（design.md §3.2 の 5） */
+	public ChannelAccess operableChannel(long channelId, long userId) {
+		ChannelAccess channel = visibleChannel(channelId, userId);
+		if (channel.kind().equals("DM")) {
+			throw channelNotFound();
+		}
+		return channel;
+	}
+
+	public void requireParticipant(ChannelAccess channel, long userId) {
+		if (!channel.isParticipant()) {
+			log.warn("参加していない人の操作を止めた userId={} workspaceId={}", userId, channel.workspaceId());
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "このチャンネルに参加していません");
+		}
+	}
+
+	/**
+	 * 参加の記録を足す前に、相手のメンバーの行を押さえる（同時のキックの後に記録が残らないように）。
+	 * トランザクションの中で呼ぶ
+	 */
+	public boolean lockMember(long workspaceId, long userId) {
+		return workspaces.lockMember(workspaceId, userId) != null;
+	}
+
+	private static ResponseStatusException channelNotFound() {
+		return new ResponseStatusException(HttpStatus.NOT_FOUND, "この場所は見られません");
+	}
+
 	private boolean ownerOrNot(long workspaceId, long userId) {
 		Boolean owner = workspaces.findOwnership(workspaceId, userId);
 		if (owner == null) {

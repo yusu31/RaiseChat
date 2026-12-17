@@ -99,3 +99,40 @@ export const inviteMember = async (workspaceId: number, loginId: string): Promis
 export const kickMember = async (workspaceId: number, loginId: string): Promise<void> => {
   await request('DELETE', `/api/workspaces/${workspaceId}/members/${loginId}`)
 }
+
+export type Channel = { id: number; name: string; kind: 'PUBLIC' | 'PRIVATE' }
+
+/** 画面に出すチャンネル名（🔒 は非公開） */
+export const channelLabel = (channel: Channel) => `${channel.kind === 'PRIVATE' ? '🔒' : '#'} ${channel.name}`
+
+export type PublicChannel = { id: number; name: string; memberCount: number; joined: boolean }
+
+export type Participant = { loginId: string; displayName: string; hasAvatar: boolean }
+
+export const listChannels = async (workspaceId: number): Promise<Channel[]> =>
+  (await (await request('GET', `/api/workspaces/${workspaceId}/channels`)).json()) as Channel[]
+
+export const listPublicChannels = async (workspaceId: number): Promise<PublicChannel[]> =>
+  (await (await request('GET', `/api/workspaces/${workspaceId}/public-channels`)).json()) as PublicChannel[]
+
+export const createChannel = async (workspaceId: number, name: string, visibility: Channel['kind']): Promise<Channel> =>
+  (await (await request('POST', `/api/workspaces/${workspaceId}/channels`, { name, visibility })).json()) as Channel
+
+export const deleteChannel = async (channelId: number): Promise<void> => {
+  await request('DELETE', `/api/channels/${channelId}`)
+}
+
+export const joinChannel = async (channelId: number): Promise<void> => {
+  await request('PUT', `/api/channels/${channelId}/membership`)
+}
+
+export const leaveChannel = async (channelId: number): Promise<void> => {
+  await request('DELETE', `/api/channels/${channelId}/membership`)
+}
+
+export const listParticipants = async (channelId: number): Promise<Participant[]> =>
+  (await (await request('GET', `/api/channels/${channelId}/members`)).json()) as Participant[]
+
+export const inviteToChannel = async (channelId: number, loginId: string): Promise<void> => {
+  await request('POST', `/api/channels/${channelId}/members`, { loginId })
+}
