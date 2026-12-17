@@ -25,6 +25,7 @@
 | 入れ物（手元の DB・CI・公開のアプリ） | Docker／Docker Compose（`postgres:18`） | イメージは `postgres:18`（18.7） | 手元・CI・RDS の DB の版をそろえる。公開の ECS Fargate は入れ物の形が前提（ADR-0006） | 比較済み（下の却下案） |
 | ブラウザ通知 | Notification API（Service Worker の `showNotification()`） | ブラウザの標準 | 開いている間だけ通知。サーバーの部品が要らない | 比較済み（[ADR-0004](adr/0004-ブラウザ通知の送り方.md)） |
 | 添付の置き場 | Amazon S3（公開）／ディスク（手元） | — | API で検査して保存。取得は参加者だけ | 比較済み（[ADR-0005](adr/0005-添付ファイルの置き場.md)） |
+| 本文の装飾 | react-markdown・remark-gfm・remark-breaks | 10.1・4.0・4.0 | 生の HTML を文字のまま出せる | 比較済み（[F-12 の詳細設計](features/マークダウン.md)） |
 | CI・自動レビュー | GitHub Actions・claude-code-action・gitleaks | ワークフローで SHA 固定 | 講師の指定（自動コードレビュー） | 導入済み |
 | 公開 | AWS（CloudFront・ALB・ECS Fargate・RDS・S3）・Terraform | Terraform は Phase 10 で確かめる | 前作で作成・削除を実機で通した形。確認期間だけ動かす（2 週間で約 $27） | 比較済み（[ADR-0006](adr/0006-公開の構成と費用.md)） |
 | テスト（バックエンド） | JUnit（`spring-boot-starter-webmvc-test`） | Spring Boot が版を決める | Spring Boot の公式の雛形に含まれる | 比較なし（雛形の標準。困ったら比べる） |
