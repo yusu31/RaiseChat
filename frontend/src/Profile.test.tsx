@@ -5,6 +5,11 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { Me } from './api.ts'
 import Profile from './Profile.tsx'
 
+// 描き直しそのものは stripMetadata.test.ts で確かめる。ここは、描き直した物を送ることだけを見る
+vi.mock('./stripMetadata.ts', () => ({
+  stripMetadata: (file: File) => Promise.resolve(new File(['clean'], file.name, { type: file.type })),
+}))
+
 type Call = { method: string; path: string; body: unknown; type: string | null }
 let calls: Call[] = []
 let failWith: { status: number; detail: string } | null = null
@@ -81,6 +86,7 @@ test('画像を選ぶと multipart で送り、画像が表示される', async 
   expect(image.getAttribute('src')).toMatch(/^\/api\/users\/yamada\/avatar\?v=/)
   expect(calls[0].method).toBe('PUT')
   expect(calls[0].body).toBeInstanceOf(FormData)
+  expect(await ((calls[0].body as FormData).get('file') as File).text()).toBe('clean')
   // 区切りの文字列はブラウザが付けるので、こちらでは指定しない
   expect(calls[0].type).toBeNull()
 })

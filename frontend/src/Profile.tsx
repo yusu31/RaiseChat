@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { updateProfile, uploadAvatar, type Me } from './api.ts'
 import Avatar from './Avatar.tsx'
+import { stripMetadata } from './stripMetadata.ts'
 
 const MAX_AVATAR_BYTES = 10 * 1024 * 1024
 
@@ -41,12 +42,17 @@ function Profile({ me, onChange }: Props) {
     const input = event.target
     const file = input.files?.[0]
     if (!file) return
-    if (file.size > MAX_AVATAR_BYTES) {
-      setSaved(false)
-      setError('ファイルは 10MB までです')
-    } else if (await send(() => uploadAvatar(file))) {
-      setVersion((v) => v + 1)
+    const checkSize = (target: File) => {
+      if (target.size > MAX_AVATAR_BYTES) throw new Error('ファイルは 10MB までです')
     }
+    const upload = async () => {
+      checkSize(file)
+      const clean = await stripMetadata(file)
+      // 描き直すと大きくなることがある
+      checkSize(clean)
+      return uploadAvatar(clean)
+    }
+    if (await send(upload)) setVersion((v) => v + 1)
     // 同じファイルをもう一度選べるようにする
     input.value = ''
   }
