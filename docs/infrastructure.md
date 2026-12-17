@@ -65,6 +65,7 @@ flowchart LR
 - S3 の署名つき URL で返したときの `Content-Type`・`Content-Disposition`・`nosniff` の有無（design.md §4.1）
 
 ### 確かめること（Phase 10 の確認の表に入れる）
+- 添付の置き場（S3）に実物が無いアバターを読むと、500 ではなく 404 になる（`s3:ListBucket` が効いている。#42 では確かめていない）
 - ALB へ直接送ったとき・秘密のヘッダー無しで送ったときに、どちらも届かない（403）
 - 利用者が `CloudFront-Viewer-Address` を付けて送っても、CloudFront の値で上書きされる（ADR-0008 の推論）
 - WebSocket が CloudFront と ALB を通ってつながり、5 分以上何も送らなくても切れない（切れても画面がつなぎ直す）
