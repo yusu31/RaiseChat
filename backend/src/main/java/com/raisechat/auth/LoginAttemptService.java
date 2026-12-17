@@ -75,14 +75,22 @@ class LoginAttemptService {
 			}
 			return new Pair(pair.count() + 1, now);
 		});
+		if (!allowed[0] && ip != null) {
+			// パスワードを照合していないので、IP の失敗には数えない（同じ IP の人を巻き込まないため）
+			releaseIp(ip);
+		}
 		return allowed[0];
 	}
 
 	void succeeded(String loginId, String ip) {
 		pairs.invalidate(key(loginId, ip));
-		if (ip == null) {
-			return;
+		if (ip != null) {
+			releaseIp(ip);
 		}
+	}
+
+	/** 先に数えた 1 件を取り消す */
+	private void releaseIp(String ip) {
 		ips.asMap().computeIfPresent(ip, (k, failures) -> {
 			failures.times.pollLast();
 			if (failures.times.size() < IP_LIMIT) {

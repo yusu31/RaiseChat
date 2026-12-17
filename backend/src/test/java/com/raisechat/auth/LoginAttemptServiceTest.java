@@ -82,6 +82,15 @@ class LoginAttemptServiceTest {
 	}
 
 	@Test
+	void 止まっているIDへの試行はIPの数に入れない() {
+		fail(10, "yamada", "192.0.2.1");
+		for (int i = 0; i < 100; i++) {
+			assertThat(attempts.tryAcquire("yamada", "192.0.2.1")).isFalse();
+		}
+		assertThat(attempts.tryAcquire("suzuki", "192.0.2.1")).isTrue();
+	}
+
+	@Test
 	void IPが分からないときはIDだけで数えIPの規則は使わない() {
 		for (int i = 0; i < 60; i++) {
 			assertThat(attempts.tryAcquire("user" + i, null)).isTrue();
