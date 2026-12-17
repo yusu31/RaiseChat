@@ -13,7 +13,7 @@ import org.springframework.messaging.support.ChannelInterceptor;
 /** 入口の確認: 決まった 3 つの形の購読だけを通し、画面からの SEND はすべて断る（design.md §4.2） */
 class SubscriptionGuard implements ChannelInterceptor {
 
-	static final Pattern CHANNEL = Pattern.compile("^/topic/channels/([1-9][0-9]{0,18})$");
+	static final Pattern CHANNEL = Pattern.compile("^/topic/channels/([1-9][0-9]{0,17})$");
 	private static final Set<String> USER_QUEUES = Set.of("/user/queue/dm", "/user/queue/notifications");
 
 	private final Membership membership;

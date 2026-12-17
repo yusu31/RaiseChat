@@ -184,7 +184,7 @@ flowchart LR
 - **プロキシの後ろ**（公開）: 送り元の IP は `X-Forwarded-For` を使わず `CloudFront-Viewer-Address`（ADR-0008）。`https` で来たことは `X-Forwarded-Proto` で判定する（Cookie の `Secure` のため）。設定の細部は Phase 6 で決める
 
 購読の決まり（高3）: SUBSCRIBE の宛先は、次の 3 つの形に**完全に一致するものだけ**受け付け、ほかは断る（ERROR のフレーム）。内蔵ブローカーは購読の宛先を `AntPathMatcher` で照合する（既定。2026-12-17 公式文書で確認）ので、`/topic/**` や `/topic/channels/*` の購読を通すと、全部のチャンネルが届いてしまうため。`*`・`{`・`?` を含む宛先は、形を見る前に断る。
-- `/topic/channels/{channelId}`（`{channelId}` は 1 以上の数字だけ。正規表現 `^/topic/channels/[1-9][0-9]{0,18}$`）
+- `/topic/channels/{channelId}`（`{channelId}` は 1 以上の数字だけ。正規表現 `^/topic/channels/[1-9][0-9]{0,17}$`。19 桁は数値の型に収まらないことがある）
 - `/user/queue/dm`・`/user/queue/notifications`（文字が完全に同じもの）
 
 | 宛先 | 誰が購読できるか | 届くもの（`type`） | AC |

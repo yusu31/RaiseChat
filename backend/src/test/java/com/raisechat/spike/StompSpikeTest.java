@@ -302,6 +302,12 @@ class StompSpikeTest {
 	}
 
 	@Test
+	void long型に収まらない番号は形の確認で断る() {
+		assertThat(SubscriptionGuard.CHANNEL.matcher("/topic/channels/999999999999999999").matches()).isTrue();
+		assertThat(SubscriptionGuard.CHANNEL.matcher("/topic/channels/9999999999999999999").matches()).isFalse();
+	}
+
+	@Test
 	void 画面からのSENDは断り他の人に届かない() throws Exception {
 		Browser member = login();
 		Browser sender = login();
