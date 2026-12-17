@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Navigate, Route, Routes, useLocation } from 'react-router'
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
 import AuthForm from './AuthForm.tsx'
+import Profile from './Profile.tsx'
 import { fetchMe, logout, type Me } from './api.ts'
 
 function App() {
@@ -41,6 +42,16 @@ function App() {
       <Route path="/login" element={guest('login')} />
       <Route path="/register" element={guest('register')} />
       <Route
+        path="/profile"
+        element={
+          me ? (
+            <Profile me={me} onChange={setMe} />
+          ) : (
+            <Navigate to="/login" replace state={{ from: location.pathname }} />
+          )
+        }
+      />
+      <Route
         path="*"
         element={
           me ? (
@@ -48,6 +59,11 @@ function App() {
             <main className="empty">
               <h1>まだワークスペースがありません</h1>
               <p>{me.displayName} さんでログインしています</p>
+              <p>
+                <Link className="link" to="/profile">
+                  プロフィールを編集
+                </Link>
+              </p>
               <button className="btn" onClick={() => void handleLogout()}>
                 ログアウト
               </button>
