@@ -52,10 +52,12 @@ class MessageController {
 
 	@GetMapping("/channels/{channelId}/messages")
 	List<MessageView> list(@PathVariable long channelId, @RequestParam(required = false) Long before,
-			Principal principal) {
+			@RequestParam(required = false) Long around, Principal principal) {
 		long userId = Long.parseLong(principal.getName());
 		access.requireParticipant(access.visibleChannel(channelId, userId), userId);
-		return messages.findPage(channelId, before).stream().map(MessageView::of).toList();
+		List<MessageRow> page = around == null ? messages.findPage(channelId, before)
+				: messages.findAround(channelId, around);
+		return page.stream().map(MessageView::of).toList();
 	}
 
 	@GetMapping("/messages/{messageId}/replies")

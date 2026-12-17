@@ -15,13 +15,15 @@ type Props = {
   loginId: string
   /** 相手が退出した DM。反応も編集も出さない（AC-55） */
   readOnly?: boolean
+  /** 検索の結果から移ってきた投稿 */
+  hit?: boolean
   onChanged: (message: Message) => void
   onRemoved: (id: number) => void
   /** スレッドの中では渡さない（返信への返信は作れない） */
   onReply?: () => void
 }
 
-function MessageItem({ message, loginId, readOnly = false, onChanged, onRemoved, onReply }: Props) {
+function MessageItem({ message, loginId, readOnly = false, hit = false, onChanged, onRemoved, onReply }: Props) {
   const [draft, setDraft] = useState<string>()
   const [removing, setRemoving] = useState(false)
   const [failed, setFailed] = useState('')
@@ -45,7 +47,7 @@ function MessageItem({ message, loginId, readOnly = false, onChanged, onRemoved,
   }
 
   return (
-    <li className="row">
+    <li className={hit ? 'row hit' : 'row'}>
       <div className="who">
         <b>{message.author.displayName}</b> <span>{formatTime(message.createdAt)}</span>
         {message.editedAt && <small>（編集済み）</small>}
