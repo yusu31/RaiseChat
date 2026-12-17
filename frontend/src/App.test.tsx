@@ -26,6 +26,7 @@ beforeEach(() => {
     if (failWith) return Promise.resolve(json(failWith.status, { detail: failWith.detail }))
     if (path === '/api/auth/login') loggedIn = true
     if (path === '/api/auth/logout') loggedIn = false
+    if (path === '/api/workspaces') return Promise.resolve(json(200, []))
     return Promise.resolve(path === '/api/auth/register' ? json(201) : json(200, me))
   })
 })

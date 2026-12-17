@@ -1,5 +1,4 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
-import { Link } from 'react-router'
 import { updateProfile, uploadAvatar, type Me } from './api.ts'
 
 const MAX_AVATAR_BYTES = 10 * 1024 * 1024
@@ -52,9 +51,8 @@ function Profile({ me, onChange }: Props) {
   }
 
   return (
-    <main className="auth">
+    <main className="page">
       <form className="card" onSubmit={handleSubmit}>
-        <h1>プロフィール</h1>
         <p>@{me.loginId}</p>
         {me.hasAvatar ? (
           <img
@@ -93,9 +91,6 @@ function Profile({ me, onChange }: Props) {
         <button className="btn" disabled={sending}>
           保存する
         </button>
-        <Link className="link" to="/">
-          戻る
-        </Link>
       </form>
     </main>
   )

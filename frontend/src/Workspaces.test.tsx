@@ -1,0 +1,102 @@
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import App from './App.tsx'
+
+const me = { loginId: 'yamada', displayName: '山田', statusText: '会議中', hasAvatar: false }
+let workspaces: { id: number; name: string; isOwner: boolean }[] = []
+let posted: unknown[] = []
+let failWith: string | null = null
+
+beforeEach(() => {
+  workspaces = []
+  posted = []
+  failWith = null
+  document.cookie = 'XSRF-TOKEN=token-1'
+  vi.stubGlobal('fetch', (path: string, init: RequestInit = {}) => {
+    const reply = (status: number, data: unknown) => Promise.resolve(new Response(JSON.stringify(data), { status }))
+    if (path === '/api/me') return reply(200, me)
+    if (path === '/api/workspaces' && init.method === 'POST') {
+      const body = JSON.parse(init.body as string) as { name: string }
+      posted.push(body)
+      if (failWith) return reply(400, { errors: [{ message: failWith }] })
+      const created = { id: 9, name: body.name, isOwner: true }
+      workspaces = [...workspaces, created]
+      return reply(201, created)
+    }
+    return reply(200, workspaces)
+  })
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+const open = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>,
+  )
+
+const select = () => screen.findByLabelText<HTMLSelectElement>('ワークスペース')
+
+function createFromDialog(name: string) {
+  const dialog = screen.getByRole('dialog')
+  fireEvent.change(within(dialog).getByLabelText(/名前/), { target: { value: name } })
+  fireEvent.click(within(dialog).getByRole('button', { name: '作る' }))
+}
+
+test('1 つも無ければ案内を出し、作るとそのワークスペースに移る', async () => {
+  open('/')
+  fireEvent.click(await screen.findByRole('button', { name: 'ワークスペースを作る' }))
+  createFromDialog('開発チーム')
+  expect(await screen.findByRole('heading', { name: '開発チーム' })).toBeTruthy()
+  expect(posted).toEqual([{ name: '開発チーム' }])
+  expect((await select()).value).toBe('9')
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+test('作れなかったら窓の中に理由を出し、窓は閉じない', async () => {
+  failWith = '名前は 1〜30 文字で入力してください'
+  open('/')
+  fireEvent.click(await screen.findByRole('button', { name: 'ワークスペースを作る' }))
+  createFromDialog(' ')
+  expect((await within(screen.getByRole('dialog')).findByRole('alert')).textContent).toBe(failWith)
+})
+
+test('左の一覧で切り替えられる', async () => {
+  workspaces = [
+    { id: 1, name: '開発チーム', isOwner: true },
+    { id: 2, name: '勉強会', isOwner: false },
+  ]
+  open('/')
+  expect(await screen.findByRole('heading', { name: '開発チーム' })).toBeTruthy()
+  fireEvent.change(await select(), { target: { value: '2' } })
+  expect(await screen.findByRole('heading', { name: '勉強会' })).toBeTruthy()
+})
+
+test('切り替えの欄から作る窓を開ける。取りやめると何も送らない', async () => {
+  workspaces = [{ id: 1, name: '開発チーム', isOwner: true }]
+  open('/')
+  fireEvent.change(await select(), { target: { value: 'new' } })
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'やめる' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(posted).toEqual([])
+})
+
+test('入っていない番号を開くと、理由を出して最初の場所に移る', async () => {
+  workspaces = [{ id: 1, name: '開発チーム', isOwner: true }]
+  open('/w/999')
+  expect((await screen.findByRole('status')).textContent).toBe('この場所は見られなくなりました')
+  expect(screen.getByRole('heading', { name: '開発チーム' })).toBeTruthy()
+})
+
+test('狭い幅で開いたメニューは、外側を押すと閉じる', async () => {
+  workspaces = [{ id: 1, name: '開発チーム', isOwner: true }]
+  open('/')
+  fireEvent.click(await screen.findByRole('button', { name: 'メニュー' }))
+  fireEvent.click(screen.getByRole('button', { name: 'メニューを閉じる' }))
+  expect(screen.queryByRole('button', { name: 'メニューを閉じる' })).toBeNull()
+})
