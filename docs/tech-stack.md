@@ -18,6 +18,7 @@
 | データベース | PostgreSQL | 18（手元・CI・RDS で同じ版） | 前の制作物で使っている。RDS が 18.7 に対応（19 は RDS ではまだ試用版） | 比較済み（検索の方式は [ADR-0003](adr/0003-日本語の部分一致検索.md)） |
 | DB のマイグレーション | Flyway（`spring-boot-starter-flyway`） | Spring Boot が版を決める（Flyway の最新は 13.15.0・2026-12-17 確認） | SQL のファイルをそのまま書けて、適用済みの書き換えを検出して止まる（[database-design.md](database-design.md)）。RaiseTimeLine で使い、Spring Boot 4 では専用の starter が要ることも分かっている | 比較済み（下の却下案） |
 | DB の読み書き | MyBatis（`mybatis-spring-boot-starter`） | 4.1.0 | 設計の SQL（行のロックなど）をそのまま書ける | 比較済み（[ADR-0010](adr/0010-DBの読み書きはMyBatis.md)） |
+| ログインの失敗回数の記録 | Caffeine（メモリのキャッシュ） | Spring Boot が版を決める（3.3.1） | 期限と件数の上限を持て、時計を差し替えてテストできる（[ADR-0008](adr/0008-総当たり対策と上限の数値.md)） | 比較なし（ADR-0008 で例に挙げた部品。自作の Map だと期限切れの掃除と件数の上限を自分で作ることになる） |
 | 画面の切り替え | React Router（`react-router`） | 8.5.5 | React で広く使われ、URL ごとの画面とログインの移動を書ける | 比較済み（下の却下案） |
 | テスト用の DB | Testcontainers（`testcontainers-postgresql`） | Spring Boot が版を決める | テストのたびに空の PostgreSQL 18 を立て、手元と CI で同じになる | 比較済み（下の却下案） |
 | ビルド（バックエンド） | Gradle（Wrapper） | 9.9.4（2026-12-10。Spring Boot 4.2 と組めるかは Phase 5 で確かめる） | RaiseTimeLine・TaskManagement で使った。Wrapper で版をリポジトリに固定できる | 比較済み（下の却下案） |

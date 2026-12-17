@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -37,16 +38,21 @@ class AuthController {
 	private final SessionAuthenticationStrategy sessionStrategy;
 	private final SecurityContextRepository contextRepository;
 	private final boolean registrationEnabled;
+	private final LoginAttemptService attempts;
+	private final ClientIp clientIp;
 
 	AuthController(UserMapper users, PasswordEncoder passwordEncoder, AuthenticationManager authenticationManager,
 			SessionAuthenticationStrategy sessionStrategy, SecurityContextRepository contextRepository,
-			@Value("${raisechat.registration.enabled}") boolean registrationEnabled) {
+			@Value("${raisechat.registration.enabled}") boolean registrationEnabled, LoginAttemptService attempts,
+			ClientIp clientIp) {
 		this.users = users;
 		this.passwordEncoder = passwordEncoder;
 		this.authenticationManager = authenticationManager;
 		this.sessionStrategy = sessionStrategy;
 		this.contextRepository = contextRepository;
 		this.registrationEnabled = registrationEnabled;
+		this.attempts = attempts;
+		this.clientIp = clientIp;
 	}
 
 	@PostMapping("/register")
@@ -69,8 +75,22 @@ class AuthController {
 	@PostMapping("/login")
 	MeResponse login(@Valid @RequestBody LoginRequest body, HttpServletRequest request,
 			HttpServletResponse response) {
-		Authentication authentication = authenticationManager.authenticate(
-				UsernamePasswordAuthenticationToken.unauthenticated(body.loginId(), body.password()));
+		String ip = clientIp.resolve(request);
+		// 止めている間は、重いハッシュの計算をする前に断る（design.md §4.1）
+		if (!attempts.tryAcquire(body.loginId(), ip)) {
+			throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "しばらくしてから試してください");
+		}
+		Authentication authentication;
+		try {
+			authentication = authenticationManager.authenticate(
+					UsernamePasswordAuthenticationToken.unauthenticated(body.loginId(), body.password()));
+		}
+		catch (AuthenticationException e) {
+			// 入力した値と IP は出さない
+			log.warn("ログインに失敗した");
+			throw e;
+		}
+		attempts.succeeded(body.loginId(), ip);
 		// セッション番号と CSRF トークンを入れ替える（ログイン前の番号を知る人に乗っ取らせないため）
 		sessionStrategy.onAuthentication(authentication, request, response);
 		SecurityContext context = SecurityContextHolder.createEmptyContext();
