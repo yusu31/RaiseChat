@@ -33,8 +33,12 @@ test('HTML は実行されず文字のまま出る', () => {
 
 test('危ないリンク先は消し、画像は読み込まずにリンクにする。リンクは別のタブで開く', () => {
   const container = show('[押す](javascript:alert(1)) ![絵](https://example.com/x.png)')
-  const [danger, image] = [...container.querySelectorAll('a')]
-  expect(danger.getAttribute('href')).toBe('')
+  // 危ないリンク先の方は、リンクにせず文字だけ
+  const [danger] = [...container.querySelectorAll('a')]
+  expect(container.querySelectorAll('a')).toHaveLength(1)
+  const image = danger
+  expect(danger.textContent).toBe('絵')
+  expect(container.textContent).toContain('押す')
   expect(container.querySelector('img')).toBeNull()
   expect(image.textContent).toBe('絵')
   expect(image.getAttribute('target')).toBe('_blank')

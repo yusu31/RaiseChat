@@ -26,11 +26,15 @@ function highlight(mentioned: Set<string>) {
   return () => walk
 }
 
-const link = (href: string | undefined, text: React.ReactNode) => (
-  <a href={href} target="_blank" rel="noopener noreferrer">
-    {text}
-  </a>
-)
+// 危ないリンク先は react-markdown が空にする。空のままだと今の画面が別タブで開くので、文字だけにする
+const link = (href: string | undefined, text: React.ReactNode) =>
+  href ? (
+    <a href={href} target="_blank" rel="noopener noreferrer">
+      {text}
+    </a>
+  ) : (
+    text
+  )
 
 // 本文の画像は外のサーバーへ読みに行くので、表示せずリンクにする（画像は添付で送る）
 const components: Components = {

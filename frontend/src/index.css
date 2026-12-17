@@ -382,9 +382,6 @@ textarea {
 }
 
 /* マークダウン。見出しは本文より大きくしすぎない */
-.body {
-  overflow-wrap: anywhere;
-}
 .body p,
 .body ul,
 .body ol,
