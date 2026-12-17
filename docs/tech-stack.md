@@ -10,6 +10,7 @@
 | 言語（バックエンド） | Java（Eclipse Temurin） | 25（LTS） | 新しい LTS。Spring Boot 4.2 が対応（17〜27）。サポートは 2030-09 まで | 比較済み（21 は 2028-09 まで。新規なら長い方） |
 | バックエンド | Spring Boot | 4.2.0 | 主軸の技術を深め、課題の本題（リアルタイム・権限・レビュー）に集中する。4.2 の無償サポートは 2027-12 まで（4.0 は 2026-12 で終わる） | 比較済み |
 | 認証・認可 | Spring Security（Spring Boot が版を決める） | 7.2 | 標準のセッション＋CSRF（`csrf.spa()`）。パスワードは Argon2id | 比較済み（[ADR-0002](adr/0002-ログインの方式.md)） |
+| WebSocket の認可 | `spring-security-messaging` | Spring Boot が版を決める | Spring Security の WebSocket 用の部品（CONNECT の CSRF・利用者の確認） | 比較なし（Spring Security の標準の部品） |
 | リアルタイム通信 | Spring WebSocket＋STOMP（`spring-boot-starter-websocket`）／画面は `@stomp/stompjs` | 4.2.0／7.5.0 | Spring の標準。宛先ごとの配信と購読の認可 | 比較済み（[ADR-0001](adr/0001-リアルタイム通信の方式.md)） |
 | フロントエンド | React | 19.3.1 | 型（web-react-spring）の選択に含まれる | 比較済み |
 | 型 | TypeScript | 6.0.3 | 型つきの lint（typescript-eslint 8.76.0）が対応するのは 6.1 未満のため。最新の 7.0.2 は lint が未対応 | 比較済み |
