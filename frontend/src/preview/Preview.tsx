@@ -4,9 +4,11 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 
-// 案 A・B を同じ画面・同じデータで比べる。?accent=a|b で切り替え、?hover=1 で 2 件目の操作の箱を出したままにする
+// 色の案を同じ画面・同じデータで比べる。?accent=a〜f で切り替え（それ以外は a）、?hover=1 で 2 件目の操作の箱を出したままにする
 const params = new URLSearchParams(location.search)
-const accent = params.get('accent') === 'b' ? 'b' : 'a'
+const accents = ['a', 'b', 'c', 'd', 'e', 'f']
+const requested = params.get('accent') ?? ''
+const accent = accents.includes(requested) ? requested : 'a'
 const pinHover = params.get('hover') === '1'
 
 const channels = [

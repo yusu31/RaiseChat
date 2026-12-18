@@ -46,6 +46,21 @@
 |---|---|
 | ![案 A](design-preview/accent-a.png) | ![案 B](design-preview/accent-b.png) |
 
+**候補を 6 本に増やした（2026-12-19・Issue #96）**: 2 案では選びにくいので、計測表（design-benchmark.md）のアクセントから C〜F を足した。値の正本は `frontend/src/styles/theme.css` の `[data-accent='c'〜'f']`。開発サーバーで `/design-compare.html` を開くと 6 案が縮小されて並ぶ（押すと原寸）。全体の写真: [compare.png](design-preview/compare.png)
+
+| 案 | `--color-accent` | `--color-sidebar` | 根拠 | 確かめた比（2026-12-19 に計算） |
+|---|---|---|---|---|
+| C 青・暗いサイドバー | #1C58D9 | #1E325C、文字 #FFFFFF・補助 #C4CDE0・hover #28427B・選択中 #2E4A85・バッジ 白地に #1E325C・focus #5D89EA | Mattermost の既定テーマ（Denim） | 白の文字／地 12.6・選択中 8.6、補助／地 7.9、focus／地 3.7 |
+| D 緑・明るいサイドバー | #007A61 | 案 A と同じ（#F7F8FA） | Element の text-action-accent | アクセント／白 5.3、バッジ／地 5.0 |
+| E 紫・明るいサイドバー | #5B5FC7 | #FAFAFA | Teams の brandTeams 80（ライブラリの既定値で、アプリの実測ではない） | アクセント／白 5.4、バッジ／地 5.2 |
+| F 明るい青・灰色のサイドバー | #156FF5 | #E4E7EA、文字 #1F2329・補助 #4F5660・hover #F2F3F5・選択中 #D7DBE0 | Rocket.Chat の b500 と n400。補助は RC の #6C737A だと地の上で 3.9 と足りないので #4F5660 に調整 | アクセント／白 4.5（ぎりぎり）、補助／地 6.0、バッジ／地 3.7 |
+
+| 案 C | 案 D | 案 E | 案 F |
+|---|---|---|---|
+| ![案 C](design-preview/accent-c.png) | ![案 D](design-preview/accent-d.png) | ![案 E](design-preview/accent-e.png) | ![案 F](design-preview/accent-f.png) |
+
+選ばれなかった案は、作り直しの Issue で theme.css から消し、この表には「却下」と理由を足す。
+
 今からの変更: 意味の無い色の帯（ログイン画面の下の太いライムの線・同心円の背景）はやめる。
 
 ## 2. 文字
