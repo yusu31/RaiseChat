@@ -41,6 +41,48 @@
   --rc-sidebar-focus: #c6f432;
 }
 
+/* 案 C〜F は比較のための候補（design-compare.html・Issue #96）。選ばれなかった案は作り直しの Issue で消す */
+
+/* C 青・暗いサイドバー（Mattermost の Denim） */
+[data-accent='c'] {
+  --rc-accent: #1c58d9;
+  --rc-sidebar: #1e325c;
+  --rc-sidebar-text: #ffffff;
+  --rc-sidebar-text-muted: #c4cde0;
+  --rc-sidebar-hover: #28427b;
+  --rc-sidebar-selected: #2e4a85;
+  --rc-sidebar-badge: #ffffff;
+  --rc-sidebar-badge-text: #1e325c;
+  --rc-sidebar-focus: #5d89ea;
+}
+
+/* D 緑・明るいサイドバー（Element） */
+[data-accent='d'] {
+  --rc-accent: #007a61;
+  --rc-sidebar-badge: #007a61;
+  --rc-sidebar-focus: #007a61;
+}
+
+/* E 紫・明るいサイドバー（Teams） */
+[data-accent='e'] {
+  --rc-accent: #5b5fc7;
+  --rc-sidebar: #fafafa;
+  --rc-sidebar-badge: #5b5fc7;
+  --rc-sidebar-focus: #5b5fc7;
+}
+
+/* F 明るい青・灰色のサイドバー（Rocket.Chat） */
+[data-accent='f'] {
+  --rc-accent: #156ff5;
+  --rc-sidebar: #e4e7ea;
+  --rc-sidebar-text: #1f2329;
+  --rc-sidebar-text-muted: #4f5660;
+  --rc-sidebar-hover: #f2f3f5;
+  --rc-sidebar-selected: #d7dbe0;
+  --rc-sidebar-badge: #156ff5;
+  --rc-sidebar-focus: #156ff5;
+}
+
 @theme inline {
   /* 色（§1）: bg-bg・text-text-muted・bg-sidebar-hover などで使う */
   --color-bg: var(--rc-bg);

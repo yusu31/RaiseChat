@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RaiseChat 色の案の比較（開発サーバーだけ）</title>
+    <link rel="icon" href="data:," />
+    <!-- 見本（design-preview.html）を iframe で縮小して並べる。Issue #96。本番のビルドには入らない（CI で検査） -->
+    <style>
+      body { margin: 0; font-family: system-ui, sans-serif; background: #e9ebee; color: #242424; }
+      header { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 20px; background: #e9ebeeee; border-bottom: 1px solid #d5d8dd; }
+      h1 { font-size: 16px; margin: 0 12px 0 0; }
+      header button { font: inherit; font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 6px; border: 1px solid #c5c9cf; background: #fff; cursor: pointer; }
+      header button[aria-pressed='true'] { background: #242424; color: #fff; border-color: #242424; }
+      .note { font-size: 12px; color: #616161; }
+      table { border-collapse: separate; border-spacing: 16px 14px; margin: 0 4px; }
+      th { font-size: 14px; text-align: left; vertical-align: top; }
+      th dl { margin: 6px 0 0; width: 210px; font-size: 12px; font-weight: 400; line-height: 1.5; }
+      th dt { color: #616161; margin-top: 4px; }
+      th dd { margin: 0; }
+      .chips { display: flex; gap: 4px; margin-top: 6px; }
+      .chips span { width: 22px; height: 22px; border-radius: 4px; border: 1px solid #0002; }
+      .cell { width: calc(1280px * var(--s)); height: calc(800px * var(--s)); overflow: hidden; border-radius: 8px; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.15); position: relative; }
+      .cell iframe { width: 1280px; height: 800px; border: 0; transform: scale(var(--s)); transform-origin: 0 0; }
+      .cell a { position: absolute; inset: 0; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>色の案 6 本（同じ画面・同じデータ）</h1>
+      <span>縮小:</span>
+      <button type="button" data-s="0.35" aria-pressed="true">小</button>
+      <button type="button" data-s="0.5" aria-pressed="false">中</button>
+      <button type="button" data-s="1" aria-pressed="false">原寸</button>
+      <span class="note">画面を押すと、その案を別タブで触れます。比は WCAG の計算（本文は 4.5 以上、focus の輪とバッジの地は 3 以上が基準）</span>
+    </header>
+    <table id="grid"></table>
+    <script>
+      // 行＝案、列＝通常／2 件目に操作の箱を出した状態。値の正本は src/styles/theme.css と docs/design-system.md §1
+      const plans = [
+        ['a', 'A 青・明るいサイドバー', ['#1C58D9', '#F7F8FA'], 'Mattermost の青 #1C58D9 を明るい地に。計測 5 本のうち 2 本が青', 'アクセント／白 6.1・バッジ／地 5.7', '落ち着いた業務用。目立つのは未読と送信だけ'],
+        ['b', 'B 深緑・暗いサイドバー（今の色）', ['#0E3B43', '#C6F432'], '今のプロダクトの色を引き継ぐ。暗いサイドバーは MM と同じ形', 'アクセント／白 12.2・ライムのバッジ 9.5', 'ブランドの印象が強い。ライムは暗い地の上だけ'],
+        ['c', 'C 青・暗いサイドバー（Mattermost）', ['#1E325C', '#1C58D9'], 'Mattermost の既定テーマ（Denim）。地 #1E325C・hover #28427B', '白の文字／地 12.6・選択中 8.6・focus 3.7', 'Slack に近い「左が濃い」形。青で統一'],
+        ['d', 'D 緑・明るいサイドバー（Element）', ['#007A61', '#F7F8FA'], 'Element の text-action-accent #007A61', 'アクセント／白 5.3・バッジ／地 5.0', 'やわらかい。緑は「成功」の色と重なりやすい'],
+        ['e', 'E 紫・明るいサイドバー（Teams）', ['#5B5FC7', '#FAFAFA'], 'Teams の brandTeams 80（ライブラリの既定値。アプリの実測ではない）', 'アクセント／白 5.4・バッジ／地 5.2', 'Teams に似る。業務アプリの印象'],
+        ['f', 'F 明るい青・灰色のサイドバー（Rocket.Chat）', ['#156FF5', '#E4E7EA'], 'Rocket.Chat の b500 #156FF5・サイドバー n400。補助文字は #6C737A だと 3.9 で足りないので #4F5660 に調整', 'アクセント／白 4.54（ぎりぎり）・バッジ／地 3.7', '明るく軽い。地が灰色で区切りがはっきり'],
+      ]
+      const states = [['', '通常'], ['&hover=1', '2 件目に操作の箱']]
+      const grid = document.getElementById('grid')
+      grid.innerHTML =
+        `<tr><th></th>${states.map(([, l]) => `<th>${l}</th>`).join('')}</tr>` +
+        plans
+          .map(([key, name, chips, basis, ratio, mood]) => {
+            const head = `<th>${name}<div class="chips">${chips.map((c) => `<span style="background:${c}" title="${c}"></span>`).join('')}</div><dl><dt>根拠</dt><dd>${basis}</dd><dt>コントラスト比</dt><dd>${ratio}</dd><dt>雰囲気</dt><dd>${mood}</dd></dl></th>`
+            const cells = states
+              .map(([q, label]) => {
+                const src = `design-preview.html?accent=${key}${q}`
+                return `<td><div class="cell"><iframe loading="lazy" src="${src}" title="${name} ${label}" tabindex="-1"></iframe><a href="${src}" target="_blank" rel="noopener" aria-label="${name}（${label}）を開く"></a></div></td>`
+              })
+              .join('')
+            return `<tr>${head}${cells}</tr>`
+          })
+          .join('')
+      const setScale = (s) => document.documentElement.style.setProperty('--s', s)
+      setScale(0.35)
+      document.querySelector('header').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-s]')
+        if (!b) return
+        document.querySelectorAll('[data-s]').forEach((x) => x.setAttribute('aria-pressed', x === b))
+        setScale(b.dataset.s)
+      })
+    </script>
+  </body>
+</html>
