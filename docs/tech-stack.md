@@ -35,6 +35,16 @@
 | E2E テスト | Playwright（`@playwright/test`）・`@axe-core/playwright` | 1.66.0・4.14.1 | 2人分の画面を同時に動かせて、リアルタイムの確認ができる。axe でアクセシビリティも同じ道具で見る | 比較済み（下の却下案） |
 | JDK の取得 | foojay-resolver-convention（Gradle の部品） | 1.0.0 | JDK 25 が無い PC でも Gradle が取得する。`JAVA_HOME` を変えない | 比較済み（下の却下案） |
 
+### 画面の部品・アイコン・書体（2026-12-18 追記。Issue #92）
+Phase 2・3 で選んでいなかったため、見た目の作り直しの前に決める。根拠の計測は [design-benchmark.md](design-benchmark.md)、値の決まりは [design-system.md](design-system.md)。版は 2026-12-18 に npm で確かめた。**導入は本人の確認の後**（Phase 9 はあらかじめ承認された範囲の外）。
+
+| 役割 | 技術 | 版 | 選んだ理由 | 比較した状況 |
+|---|---|---|---|---|
+| UI 部品 | shadcn/ui（CLI `shadcn`）＋ Base UI（`@base-ui/react`） | 4.24.1・1.10.0 | 部品のソースが手元にコピーされ、見た目をトークンで変えられる。ダイアログ・メニュー・ツールチップのキーボード操作と focus の扱いが入っている（今は自作）。FitLog で同じ組み合わせ（style `base-nova`）を使った | 比較済み（下の却下案） |
+| スタイル | Tailwind CSS（`tailwindcss`・`@tailwindcss/vite`） | 4.3.5 | shadcn/ui の前提。トークン（`@theme`）の外の値を使うと目立つので、CI で直書きを見つけやすい | 比較済み（下の却下案） |
+| アイコン | lucide-react | 1.94.0 | shadcn/ui の既定。線の太さがそろった 1 つの部品で、今の絵文字（📎 など）を置き換える。FitLog で使った | 比較済み（下の却下案） |
+| 書体 | Noto Sans JP（`@fontsource-variable/noto-sans-jp`。OFL-1.1） | 5.3.2 | 日本語と英数字が 1 つの書体でそろう。自分の配信で読み込み、文字の範囲ごとに分けて配られる。今は `M PLUS Rounded 1c` を指定しているが読み込んでいない | 比較済み（[design-system.md](design-system.md) §2 の却下案） |
+
 ライブラリの細かい部品（ルーター・データ取得・マークダウンの表示・ファイルの種類の判定など）は、使う機能を作る Phase で比較して足す。
 
 > 「比較なし」「仮置き」は前提にしない。使う前に比較する。
@@ -58,6 +68,11 @@
 | 画面の切り替えを自分で書く | 戻る操作や URL の値の扱いを作ることになる |
 | テストで共用の DB を使う（CI の services） | データが残って結果が変わりうる。手元と CI で準備の書き方が 2 つになる |
 | H2（メモリの DB） | PostgreSQL と SQL が違う（`ILIKE`・`FOR SHARE`・部分索引） |
+| 手書きの CSS のまま続ける（UI 部品） | ダイアログ・メニューのキーボード操作と focus を自分で作り続けることになる。hover・動きの決まりが無いまま 521 行になった（2026-12-18 の調査） |
+| shadcn/ui ＋ Radix（`radix-ui` 1.9.1） | 部品の作りは同等。前作 FitLog で Base UI 版を使っており、覚える物を増やさない |
+| Mantine 9.9.1 | 部品はそろうが、見た目が Mantine の既定に寄り、トークンを Tailwind と 2 重に持つことになる。土台を shadcn/ui・Tailwind にする方針（作者の開発の型）と違う |
+| Phosphor Icons（`@phosphor-icons/react` 2.1.10） | 線の太さを 6 段から選べるが、shadcn/ui の既定ではなく、部品ごとに差し替えが要る |
+| 絵文字のアイコン（今） | OS ごとに絵が変わり、色と太さが周りの文字とそろわない |
 | Maven | 前作の 2 つが Gradle。同じ道具にして、ビルドの設定で迷う時間を減らす |
 | PostgreSQL を手元に直接入れる | CI・RDS と版をそろえにくい。消して作り直すのも面倒 |
 
