@@ -20,6 +20,13 @@
 | react-router | 8.5.5 | MIT | 可 | 導入したパッケージの package.json の license | 2026-12-17 |
 | @stomp/stompjs | 7.5.0 | Apache-2.0 | 可 | 導入したパッケージの package.json の license | 2026-12-17 |
 | react-markdown | 10.1.0 | MIT | 可 | 導入したパッケージの package.json の license | 2026-12-17 |
+| tailwindcss / @tailwindcss/vite | 4.3.5 | MIT | 可 | 導入したパッケージの package.json の license | 2026-12-18 |
+| @base-ui/react | 1.10.0 | MIT | 可 | 導入したパッケージの package.json の license | 2026-12-18 |
+| shadcn/ui の部品（components/ui に写したソース。CLI `shadcn`） | 4.24.1 | MIT | 可 | 導入したパッケージの package.json の license | 2026-12-18 |
+| cn（shadcn/ui の公式。クラス名の結合） | 0.5.2 | MIT | 可 | 導入したパッケージの package.json の license | 2026-12-18 |
+| class-variance-authority | 0.7.1 | Apache-2.0 | 可 | 導入したパッケージの package.json の license | 2026-12-18 |
+| lucide-react | 1.94.0 | ISC | 可 | 導入したパッケージの package.json の license | 2026-12-18 |
+| @fontsource-variable/noto-sans-jp（書体 Noto Sans JP） | 5.3.2 | OFL-1.1（書体の再配布・埋め込み可。書体だけを売るのは不可） | 可 | 導入したパッケージの package.json の license | 2026-12-18 |
 | remark-gfm | 4.0.1 | MIT | 可 | 導入したパッケージの package.json の license | 2026-12-17 |
 | remark-breaks | 4.0.0 | MIT | 可 | 導入したパッケージの package.json の license | 2026-12-17 |
 | MyBatis / mybatis-spring-boot-starter | 3.5.19 / 4.1.0 | Apache-2.0 | 可 | https://github.com/mybatis/spring-boot-starter/blob/master/LICENSE | 2026-12-17 |

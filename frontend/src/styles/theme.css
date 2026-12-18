@@ -1,0 +1,125 @@
+/*
+ * デザインの決まり（docs/design-system.md）をそのまま置いたもの。
+ * ここに無い色・大きさ・時間をコードに直書きしない。
+ * 作り直しが終わるまでは、見本（design-preview.html）だけがこのファイルを読み込む。
+ */
+@import 'tailwindcss';
+@import '@fontsource-variable/noto-sans-jp';
+
+/* 案 A（青・明るいサイドバー）を既定にする。案 B は [data-accent='b'] で上書き（§1） */
+:root,
+[data-accent='a'] {
+  --rc-bg: #ffffff;
+  --rc-surface: #f5f5f5;
+  --rc-text: #242424;
+  --rc-text-muted: #616161;
+  --rc-border: #e0e0e0;
+  --rc-hover: #f2f3f5;
+  --rc-selected: #ebebeb;
+  --rc-danger: #b3261e;
+  --rc-accent: #1c58d9;
+  --rc-on-accent: #ffffff;
+  --rc-sidebar: #f7f8fa;
+  --rc-sidebar-text: #242424;
+  --rc-sidebar-text-muted: #616161;
+  --rc-sidebar-hover: #f2f3f5;
+  --rc-sidebar-selected: #ebebeb;
+  --rc-sidebar-badge: #1c58d9;
+  --rc-sidebar-badge-text: #ffffff;
+  --rc-sidebar-focus: #1c58d9;
+}
+
+[data-accent='b'] {
+  --rc-accent: #0e3b43;
+  --rc-sidebar: #0e3b43;
+  --rc-sidebar-text: #ffffff;
+  --rc-sidebar-text-muted: #c9d6d8;
+  --rc-sidebar-hover: #1a4a53;
+  --rc-sidebar-selected: #2a5a62;
+  --rc-sidebar-badge: #c6f432;
+  --rc-sidebar-badge-text: #0e3b43;
+  --rc-sidebar-focus: #c6f432;
+}
+
+@theme inline {
+  /* 色（§1）: bg-bg・text-text-muted・bg-sidebar-hover などで使う */
+  --color-bg: var(--rc-bg);
+  --color-surface: var(--rc-surface);
+  --color-text: var(--rc-text);
+  --color-text-muted: var(--rc-text-muted);
+  --color-border: var(--rc-border);
+  --color-hover: var(--rc-hover);
+  --color-selected: var(--rc-selected);
+  --color-danger: var(--rc-danger);
+  --color-accent: var(--rc-accent);
+  --color-on-accent: var(--rc-on-accent);
+  --color-sidebar: var(--rc-sidebar);
+  --color-sidebar-text: var(--rc-sidebar-text);
+  --color-sidebar-text-muted: var(--rc-sidebar-text-muted);
+  --color-sidebar-hover: var(--rc-sidebar-hover);
+  --color-sidebar-selected: var(--rc-sidebar-selected);
+  --color-sidebar-badge: var(--rc-sidebar-badge);
+  --color-sidebar-badge-text: var(--rc-sidebar-badge-text);
+  --color-sidebar-focus: var(--rc-sidebar-focus);
+
+  /* shadcn/ui の部品が読む名前へのつなぎ */
+  --color-background: var(--rc-bg);
+  --color-foreground: var(--rc-text);
+  --color-primary: var(--rc-accent);
+  --color-primary-foreground: var(--rc-on-accent);
+  --color-muted: var(--rc-surface);
+  --color-muted-foreground: var(--rc-text-muted);
+  --color-destructive: var(--rc-danger);
+  --color-input: var(--rc-border);
+  --color-ring: var(--rc-accent);
+
+  /* 書体（§2） */
+  --font-sans: 'Noto Sans JP Variable', system-ui, sans-serif;
+}
+
+@theme {
+  /* 文字（§2）: text-body・text-name・text-meta・text-sidebar・text-title */
+  --text-body: 15px;
+  --text-body--line-height: 22px;
+  --text-name: 15px;
+  --text-name--line-height: 22px;
+  --text-name--font-weight: 700;
+  --text-meta: 12px;
+  --text-meta--line-height: 16px;
+  --text-sidebar: 14px;
+  --text-sidebar--line-height: 20px;
+  --text-title: 18px;
+  --text-title--line-height: 24px;
+  --text-title--font-weight: 700;
+
+  /* 角丸と影（§4） */
+  --radius-sm: 4px;
+  /* shadcn/ui の部品が読む名前。design-system の段階に無いので radius-sm と同じにする */
+  --radius-md: 4px;
+  --radius-lg: 8px;
+  --shadow-menu: 0 2px 8px rgba(0, 0, 0, 0.12), 0 0 2px rgba(0, 0, 0, 0.14);
+  --shadow-dialog: 0 8px 32px rgba(0, 0, 0, 0.16);
+
+  /* 動き（§5） */
+  --duration-fast: 100ms;
+  --duration-normal: 200ms;
+  --ease-standard: cubic-bezier(0.33, 0, 0.67, 1);
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    color: var(--rc-text);
+    background: var(--rc-bg);
+  }
+}
+
+/* 動きを減らす設定のときは時間を 0 にする（§5） */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}

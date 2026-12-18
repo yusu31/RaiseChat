@@ -79,6 +79,13 @@ jobs:
         run: npm run test:run
       - if: steps.has.outputs.ok == 'true'
         run: npm run build
+      # 見た目の見本（design-preview.html）は開発サーバーだけの物。本番の出力に入っていたら落とす
+      - if: steps.has.outputs.ok == 'true'
+        name: 見本が本番の出力に入っていないこと
+        run: |
+          if [ -e dist/design-preview.html ] || find dist -iname "*preview*" | grep -q .; then
+            echo "design-preview が dist に入っています"; exit 1
+          fi
 
   backend:
     name: バックエンド（ビルド・テスト）
