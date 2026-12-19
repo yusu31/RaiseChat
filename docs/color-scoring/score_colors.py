@@ -1,5 +1,8 @@
-"""色の案を 48 本つくり、5 つの軸で採点する（RaiseChat Issue 予定・2026-12-19）。
+"""色の案を 48 本つくり、今の A・B と合わせた 50 本を 5 つの軸で採点する（RaiseChat Issue #98・2026-12-19）。
 重み: ①未読30 ②読みやすさ25 ③差別化20 ④慣れ15 ⑤意味の色10（本人が承認）。
+
+使い方: python score_colors.py scores.json（numpy が要る。文書の試験の CI には入れない）
+計算式の検証: python verify_formulas.py
 """
 import json
 import math
@@ -58,7 +61,7 @@ def in_gamut_lch(L, C, H):
 
 # ---------- 指標 ----------
 def wcag(a, b):
-    la = 0.2126729 * to_lin(hex2rgb(a)) @ [1, 0, 0] if False else float(np.dot([0.2126, 0.7152, 0.0722], to_lin(hex2rgb(a))))
+    la = float(np.dot([0.2126, 0.7152, 0.0722], to_lin(hex2rgb(a))))
     lb = float(np.dot([0.2126, 0.7152, 0.0722], to_lin(hex2rgb(b))))
     return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
 
@@ -192,11 +195,22 @@ def current():
     B = dict(hue=None, mode='dark', accent='#0e3b43', sidebar='#0e3b43', sidebar_text='#ffffff', sidebar_muted='#c9d6d8', badge='#c6f432', badge_text='#0e3b43')
     return [('今の A', A), ('今の B', B)]
 
+def final():
+    # design-review の後に theme.css に入れた値（C のサイドバー・D のバッジを手で直した）。同じ物差しで測り直す
+    C = dict(make(90, 'dark'), sidebar='#3a3112', badge_text='#3a3112')
+    D = dict(make(75, 'light'), badge='#8a5a00')
+    return [('C 直した後', C), ('D 直した後', D)]
+
 if __name__ == '__main__':
     rows = [score(make(h, m)) for h in range(0, 360, 15) for m in ('light', 'dark')]
     for name, c in current():
         rows.append(dict(score(c), name=name))
-    json.dump(rows, open(sys.argv[1], 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    for name, c in final():
+        rows.append(dict(score(c), name=name))
+    if len(sys.argv) < 2:
+        sys.exit('使い方: python score_colors.py <出力する JSON のパス>')
+    with open(sys.argv[1], 'w', encoding='utf-8') as fp:
+        json.dump(rows, fp, ensure_ascii=False, indent=1)
     ok = sorted([r for r in rows if r['gate']], key=lambda r: -r['total'])
     print('門（WCAG 4.5）を通った数:', len(ok), '/', len(rows))
     print('順位 名前/色相 明暗 アクセント 地 バッジ | ①未読 ②読み ③差別 ④慣れ ⑤意味 | 合計')
