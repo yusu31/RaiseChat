@@ -150,6 +150,8 @@ def make(h, mode):
         if wcag(hx, '#ffffff') >= 4.5:
             best = hx
             break
+    if best is None:
+        raise ValueError(f'色相 {h}° では白の上で 4.5 を満たす色が見つからない')
     acc = best
     if mode == 'light':
         side, _ = in_gamut_lch(97, 3, h)

@@ -127,7 +127,7 @@ function Message(props: {
     <li
       tabIndex={0}
       className={cn(
-        'group relative flex gap-3 px-4 transition-colors duration-normal ease-standard hover:bg-hover hover:shadow-[inset_2px_0_0_var(--rc-accent)] focus-within:bg-hover',
+        'group relative flex gap-3 px-4 transition-colors duration-normal ease-standard hover:bg-hover hover:shadow-[inset_2px_0_0_var(--rc-accent)] focus-within:bg-hover focus-within:shadow-[inset_2px_0_0_var(--rc-accent)]',
         props.continued ? 'py-1' : 'pt-2 pb-1',
         props.hovered && 'bg-hover shadow-[inset_2px_0_0_var(--rc-accent)]',
       )}
