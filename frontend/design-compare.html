@@ -27,7 +27,7 @@
   </head>
   <body>
     <header>
-      <h1>色の案 6 本（同じ画面・同じデータ）</h1>
+      <h1>色の案（48 案を採点した上位 4 本＋比較用 2 本）</h1>
       <span>縮小:</span>
       <button type="button" data-s="0.35" aria-pressed="true">小</button>
       <button type="button" data-s="0.5" aria-pressed="false">中</button>
@@ -37,21 +37,23 @@
     <table id="grid"></table>
     <script>
       // 行＝案、列＝通常／2 件目に操作の箱を出した状態。値の正本は src/styles/theme.css と docs/design-system.md §1
+      // 点数は docs/color-scoring/（重み: ①未読30 ②読みやすさ25 ③差別化20 ④慣れ15 ⑤意味の色10。本人が承認）
+      // 並びは [キー, 名前, 色見本, 点数, 根拠, 気をつけること]
       const plans = [
-        ['a', 'A 青・明るいサイドバー', ['#1C58D9', '#F7F8FA'], 'Mattermost の青 #1C58D9 を明るい地に。計測 5 本のうち 2 本が青', 'アクセント／白 6.1・バッジ／地 5.7', '落ち着いた業務用。目立つのは未読と送信だけ'],
-        ['b', 'B 深緑・暗いサイドバー（今の色）', ['#0E3B43', '#C6F432'], '今のプロダクトの色を引き継ぐ。暗いサイドバーは MM と同じ形', 'アクセント／白 12.2・ライムのバッジ 9.5', 'ブランドの印象が強い。ライムは暗い地の上だけ'],
-        ['c', 'C 青・暗いサイドバー（Mattermost）', ['#1E325C', '#1C58D9'], 'Mattermost の既定テーマ（Denim）。地 #1E325C・hover #28427B', '白の文字／地 12.6・選択中 8.6・focus 3.7', 'Slack に近い「左が濃い」形。青で統一'],
-        ['d', 'D 緑・明るいサイドバー（Element）', ['#007A61', '#F7F8FA'], 'Element の text-action-accent #007A61', 'アクセント／白 5.3・バッジ／地 5.0', 'やわらかい。緑は「成功」の色と重なりやすい'],
-        ['e', 'E 紫・明るいサイドバー（Teams）', ['#5B5FC7', '#FAFAFA'], 'Teams の brandTeams 80（ライブラリの既定値。アプリの実測ではない）', 'アクセント／白 5.4・バッジ／地 5.2', 'Teams に似る。業務アプリの印象'],
-        ['f', 'F 明るい青・灰色のサイドバー（Rocket.Chat）', ['#156FF5', '#E4E7EA'], 'Rocket.Chat の b500 #156FF5・サイドバー n400。補助文字は #6C737A だと 3.9 で足りないので #4F5660 に調整', 'アクセント／白 4.54（ぎりぎり）・バッジ／地 3.7', '明るく軽い。地が灰色で区切りがはっきり'],
+        ['c', 'C 芥子色・暗いサイドバー', ['#3A3112', '#8D7300', '#FFDA67'], '1 位 86.2（①100 ②95 ③96 ④21 ⑤100）', '比べた 7 サービスは青・紫・緑に集まり、黄〜橙が空いている。赤（危険）・緑（成功）とも遠い', '慣れは低い（暗い黄土色のサイドバーは他に無い）。注意の黄色と見分けがつくか'],
+        ['d', 'D 琥珀・明るいサイドバー', ['#FAF6F1', '#A36B01'], '4 位 80.1（①100 ②97 ③65 ④29 ⑤86）', 'C と同じ空き地を、明るいサイドバーで取る。地をわずかに暖色に', 'アクセント／白 4.51 でぎりぎり（ボタンの hover は暗くする方向だけ）。バッジはレビューで #8A5A00 に下げた（白の文字 5.9）'],
+        ['e', 'E 青緑・暗いサイドバー', ['#003B41', '#07828D', '#6AEFFF'], '8 位 77.2（①100 ②98 ③48 ④21 ⑤100）', '青と緑の間。今の B（14 位）と同じ系統で、差別化を少し上げたもの', 'Element の緑に近い（③が 48）'],
+        ['f', 'F 紅紫・暗いサイドバー', ['#4F283E', '#CF3496', '#FFD0E8'], '9 位 77.2（①100 ②94 ③47 ④29 ⑤100）', '紫と赤の間。Slack の茄子紺に近い方向で、色相は離れている', '赤（危険）との色相の距離は 45° 以上あるが、近い系統に見えないか'],
+        ['b', 'B 深緑・暗い（今の色・比較用）', ['#0E3B43', '#C6F432'], '14 位 76.8（①100 ②100 ③43 ④21 ⑤100）', '今のプロダクトの色', '差別化は中くらい'],
+        ['a', 'A 青・明るい（比較用）', ['#F7F8FA', '#1C58D9'], '21 位 74.6（①100 ②100 ③0 ④64 ⑤100）', 'Mattermost の色そのもの', '差別化 0 点'],
       ]
       const states = [['', '通常'], ['&hover=1', '2 件目に操作の箱']]
       const grid = document.getElementById('grid')
       grid.innerHTML =
         `<tr><th></th>${states.map(([, l]) => `<th>${l}</th>`).join('')}</tr>` +
         plans
-          .map(([key, name, chips, basis, ratio, mood]) => {
-            const head = `<th>${name}<div class="chips">${chips.map((c) => `<span style="background:${c}" title="${c}"></span>`).join('')}</div><dl><dt>根拠</dt><dd>${basis}</dd><dt>コントラスト比</dt><dd>${ratio}</dd><dt>雰囲気</dt><dd>${mood}</dd></dl></th>`
+          .map(([key, name, chips, points, basis, caution]) => {
+            const head = `<th>${name}<div class="chips">${chips.map((c) => `<span style="background:${c}" title="${c}"></span>`).join('')}</div><dl><dt>点数</dt><dd>${points}</dd><dt>根拠</dt><dd>${basis}</dd><dt>気をつけること</dt><dd>${caution}</dd></dl></th>`
             const cells = states
               .map(([q, label]) => {
                 const src = `design-preview.html?accent=${key}${q}`

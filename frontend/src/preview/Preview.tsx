@@ -59,7 +59,7 @@ export function Preview() {
 
 function Sidebar() {
   return (
-    <nav className="flex w-64 shrink-0 flex-col gap-4 bg-sidebar py-3 text-sidebar text-sidebar-text">
+    <nav className="flex w-64 shrink-0 flex-col gap-4 border-r border-border bg-sidebar py-3 text-sidebar text-sidebar-text">
       <div className="px-4 text-title">RaiseTech 特級</div>
       <Section title="チャンネル">
         {channels.map((c) => (
@@ -98,7 +98,8 @@ function SidebarItem(props: { name: string; unread: number; selected: boolean; i
         className={cn(
           'flex h-8 items-center gap-2 rounded-sm px-3 transition-colors duration-normal ease-standard',
           'hover:bg-sidebar-hover focus-visible:outline-2 focus-visible:outline-sidebar-focus',
-          props.selected && 'bg-sidebar-selected',
+          // 選択中は左に 3px の目印（暗い地ではバッジの色、明るい地ではアクセント）。--color-* は :root で解決済みなので案の切り替えが効かない。--rc-* を直接読む
+          props.selected && 'bg-sidebar-selected shadow-[inset_3px_0_0_var(--rc-sidebar-focus)]',
           props.unread > 0 && 'font-bold',
         )}
       >
@@ -126,9 +127,9 @@ function Message(props: {
     <li
       tabIndex={0}
       className={cn(
-        'group relative flex gap-3 px-4 transition-colors duration-normal ease-standard hover:bg-hover focus-within:bg-hover',
+        'group relative flex gap-3 px-4 transition-colors duration-normal ease-standard hover:bg-hover hover:shadow-[inset_2px_0_0_var(--rc-accent)] focus-within:bg-hover',
         props.continued ? 'py-1' : 'pt-2 pb-1',
-        props.hovered && 'bg-hover',
+        props.hovered && 'bg-hover shadow-[inset_2px_0_0_var(--rc-accent)]',
       )}
     >
       {props.continued ? (

@@ -41,46 +41,79 @@
   --rc-sidebar-focus: #c6f432;
 }
 
-/* 案 C〜F は比較のための候補（design-compare.html・Issue #96）。選ばれなかった案は作り直しの Issue で消す */
+/*
+ * 案 C〜F は数字で採点した上位の候補（Issue #98・docs/color-scoring/）。#96 の C〜F（他社の色）は却下。
+ * 値は docs/color-scoring/score_colors.py が出した色。選ばれなかった案は作り直しの Issue で消す
+ */
 
-/* C 青・暗いサイドバー（Mattermost の Denim） */
+/* C 芥子色・暗いサイドバー（48 案中 1 位 86.2 点） */
 [data-accent='c'] {
-  --rc-accent: #1c58d9;
-  --rc-sidebar: #1e325c;
+  /* 中立色を案の色相に寄せる（Lab の彩度 3・明度は元のまま。design-review の指摘） */
+  --rc-hover: #f6f3ed;
+  --rc-surface: #f8f5ef;
+  --rc-border: #e3e0da;
+  --rc-selected: #eeebe5;
+  --rc-accent: #8d7300;
+  --rc-sidebar: #3a3112;
   --rc-sidebar-text: #ffffff;
-  --rc-sidebar-text-muted: #c4cde0;
-  --rc-sidebar-hover: #28427b;
-  --rc-sidebar-selected: #2e4a85;
-  --rc-sidebar-badge: #ffffff;
-  --rc-sidebar-badge-text: #1e325c;
-  --rc-sidebar-focus: #5d89ea;
+  --rc-sidebar-text-muted: #d8d1c3;
+  --rc-sidebar-hover: #4c4120;
+  --rc-sidebar-selected: #594d2b;
+  --rc-sidebar-badge: #ffda67;
+  --rc-sidebar-badge-text: #3e3413;
+  --rc-sidebar-focus: #ffda67;
 }
 
-/* D 緑・明るいサイドバー（Element） */
+/* D 琥珀・明るいサイドバー（4 位 80.1 点） */
 [data-accent='d'] {
-  --rc-accent: #007a61;
-  --rc-sidebar-badge: #007a61;
-  --rc-sidebar-focus: #007a61;
+  /* 中立色を案の色相に寄せる（Lab の彩度 3・明度は元のまま。design-review の指摘） */
+  --rc-hover: #f7f2ed;
+  --rc-surface: #f9f4ef;
+  --rc-border: #e4dfdb;
+  --rc-selected: #efeae6;
+  --rc-accent: #a36b01;
+  --rc-sidebar: #faf6f1;
+  --rc-sidebar-text-muted: #5c5c5c;
+  --rc-sidebar-hover: #f2ede6;
+  --rc-sidebar-selected: #e9e1d7;
+  --rc-sidebar-badge: #8a5a00;
+  --rc-sidebar-focus: #a36b01;
 }
 
-/* E 紫・明るいサイドバー（Teams） */
+/* E 青緑・暗いサイドバー（8 位 77.2 点。今の B に近い系統） */
 [data-accent='e'] {
-  --rc-accent: #5b5fc7;
-  --rc-sidebar: #fafafa;
-  --rc-sidebar-badge: #5b5fc7;
-  --rc-sidebar-focus: #5b5fc7;
+  /* 中立色を案の色相に寄せる（Lab の彩度 3・明度は元のまま。design-review の指摘） */
+  --rc-hover: #ecf5f6;
+  --rc-surface: #eef7f8;
+  --rc-border: #d9e2e3;
+  --rc-selected: #e4edee;
+  --rc-accent: #07828d;
+  --rc-sidebar: #003b41;
+  --rc-sidebar-text: #ffffff;
+  --rc-sidebar-text-muted: #bfd6d9;
+  --rc-sidebar-hover: #14494f;
+  --rc-sidebar-selected: #22555b;
+  --rc-sidebar-badge: #6aefff;
+  --rc-sidebar-badge-text: #003b41;
+  --rc-sidebar-focus: #6aefff;
 }
 
-/* F 明るい青・灰色のサイドバー（Rocket.Chat） */
+/* F 紅紫・暗いサイドバー（9 位 77.2 点） */
 [data-accent='f'] {
-  --rc-accent: #156ff5;
-  --rc-sidebar: #e4e7ea;
-  --rc-sidebar-text: #1f2329;
-  --rc-sidebar-text-muted: #4f5660;
-  --rc-sidebar-hover: #f2f3f5;
-  --rc-sidebar-selected: #d7dbe0;
-  --rc-sidebar-badge: #156ff5;
-  --rc-sidebar-focus: #156ff5;
+  /* 中立色を案の色相に寄せる（Lab の彩度 3・明度は元のまま。design-review の指摘） */
+  --rc-hover: #f8f1f5;
+  --rc-surface: #faf3f7;
+  --rc-border: #e5dee2;
+  --rc-selected: #f0e9ed;
+  --rc-accent: #cf3496;
+  --rc-sidebar: #4f283e;
+  --rc-sidebar-text: #ffffff;
+  --rc-sidebar-text-muted: #dfcdd6;
+  --rc-sidebar-hover: #5e354c;
+  --rc-sidebar-selected: #6a4158;
+  --rc-sidebar-badge: #ffd0e8;
+  --rc-sidebar-badge-text: #4f283e;
+  --rc-sidebar-focus: #ffd0e8;
 }
 
 @theme inline {
