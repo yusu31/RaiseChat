@@ -79,13 +79,13 @@ jobs:
         run: npm run test:run
       - if: steps.has.outputs.ok == 'true'
         run: npm run build
-      # 見た目の見本（design-preview.html）と比較ページ（design-compare.html）は開発サーバーだけの物。本番の出力に入っていたら落とす
+      # 見た目の見本（design-preview.html）・比較ページ（design-compare.html）・見本帳（design-looks.html）は開発サーバーだけの物。本番の出力に入っていたら落とす
       - if: steps.has.outputs.ok == 'true'
         name: 見本が本番の出力に入っていないこと
         # find の -o は括弧なしでよい（-print が式全体に付く）。2026-12-19 に偽の dist 3 通りで赤を確認
         run: |
-          if find dist -iname "*preview*" -o -iname "*compare*" | grep -q .; then
-            echo "見本（preview・compare）が dist に入っています"; exit 1
+          if find dist -iname "*preview*" -o -iname "*compare*" -o -iname "*looks*" -o -iname "*gallery*" | grep -q .; then
+            echo "見本（preview・compare・looks・gallery）が dist に入っています"; exit 1
           fi
 
   backend:
