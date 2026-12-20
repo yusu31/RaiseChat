@@ -1,100 +1,139 @@
-/* 色と形は prototype/v3（コート）から */
+/*
+ * 本番の画面の形（Issue #108）。色・書体・角丸・影・時間は theme.css のトークン（--rc-*・--radius-*・--duration-*）だけを使い、ここに直書きしない。
+ * 作風 12h「端末の燐光・空色」: 暗い地・細い枠線・小さい角丸・見出しと時刻は等幅（docs/design-system.md）。
+ * theme.css が Tailwind の preflight（ブラウザの既定の余白・見出しの大きさ・箇条書きを消す）を入れるので、要る物はここで書く。
+ */
 :root {
-  --ink: #10292e;
-  --deep: #0e3b43;
-  --line: #2a5a62;
-  --lime: #c6f432;
-  --bg: #eef3ef;
-  --err: #b3261e;
-  font-family: 'M PLUS Rounded 1c', system-ui, sans-serif;
-  font-size: 14px;
-  color: var(--ink);
-}
-* {
-  box-sizing: border-box;
+  font-size: 15px;
+  line-height: 1.5;
 }
 body {
   margin: 0;
-  background: var(--bg);
+  background: var(--rc-bg);
+  color: var(--rc-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
+:focus-visible {
+  outline: 2px solid var(--rc-sidebar-focus);
+  outline-offset: 2px;
+}
+p {
+  margin: 8px 0;
+}
+
+/* ログイン・登録（S-01・S-02） */
 .auth {
   min-height: 100dvh;
   display: grid;
   place-items: center;
   padding: 20px;
-  background: var(--deep)
-    radial-gradient(circle at 50% 50%, transparent 180px, var(--line) 181px 184px, transparent 185px);
+  background:
+    radial-gradient(120% 60% at 50% -10%, var(--rc-mention-bg), transparent 70%),
+    var(--rc-sidebar);
 }
 .card {
-  background: #fff;
-  border-radius: 24px;
-  padding: 26px;
+  background: var(--rc-bg);
+  border: 1px solid var(--rc-border);
+  border-top: 2px solid var(--rc-brand);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-dialog);
+  padding: 28px;
   width: min(380px, 100%);
-  border-bottom: 8px solid var(--lime);
+}
+.card h1 {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0 0 8px;
 }
 .field {
   display: block;
-  margin: 12px 0;
+  margin: 14px 0;
 }
 .field small {
-  opacity: 0.7;
+  color: var(--rc-text-muted);
 }
-.field input {
+.field input,
+.field select {
   display: block;
   width: 100%;
   margin-top: 4px;
-  padding: 9px 14px;
-  border: 2px solid var(--line);
-  border-radius: 14px;
-  background: #fff;
+  padding: 8px 12px;
+  border: 1px solid var(--rc-input-border);
+  border-radius: var(--radius-sm);
+  background: var(--rc-surface);
 }
+
+/* ボタン: 塗りは面用の色（brand）。危険な操作は danger */
 .btn {
-  background: var(--lime);
+  background: var(--rc-brand);
+  color: var(--rc-on-brand);
   border: 0;
-  border-radius: 24px;
-  padding: 8px 18px;
-  font-weight: 800;
+  border-radius: var(--radius-sm);
+  padding: 7px 16px;
+  font-weight: 700;
   cursor: pointer;
+  transition: filter var(--duration-fast) var(--ease-standard);
+}
+.btn:hover:not(:disabled) {
+  filter: brightness(1.12);
 }
 .card .btn {
   width: 100%;
   margin: 8px 0;
 }
 .btn:disabled {
-  opacity: 0.6;
+  opacity: 0.5;
+  cursor: default;
+}
+.btn.danger {
+  background: var(--rc-danger);
+  color: var(--rc-on-danger);
 }
 .link {
-  color: var(--deep);
+  color: var(--rc-accent);
 }
 .avatar {
   display: grid;
   place-items: center;
   width: 72px;
   height: 72px;
-  border-radius: 50%;
+  border-radius: var(--radius-sm);
   object-fit: cover;
-  background: var(--deep);
-  color: var(--lime);
+  background: var(--rc-avatar-1);
+  color: var(--rc-avatar-text);
   font-size: 28px;
-  font-weight: 800;
+  font-weight: 700;
 }
 .error {
-  color: var(--err);
-  font-weight: 800;
+  color: var(--rc-danger);
+  font-weight: 700;
 }
 .empty {
   text-align: center;
   padding: 60px 16px;
+  color: var(--rc-text-muted);
 }
-/* 共通の枠 */
+.empty h2 {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--rc-text);
+}
+
+/* 共通の枠: サイドバーは最も暗い地、本文は一段明るい面（細い枠で区切る） */
 .app {
   display: flex;
   height: 100dvh;
+  background: var(--rc-sidebar);
 }
 .side {
   width: 240px;
@@ -103,34 +142,50 @@ input {
   flex-direction: column;
   gap: 2px;
   padding: 10px 8px;
-  color: #eef7f2;
-  background: var(--deep);
+  overflow: auto;
+  color: var(--rc-sidebar-text);
+  background: var(--rc-sidebar);
 }
 .side select {
-  background: #0a2d33;
-  border: 2px solid var(--line);
-  border-radius: 20px;
-  padding: 6px;
-  color: #eef7f2;
-  font: inherit;
+  background: var(--rc-sidebar-hover);
+  border: 1px solid var(--rc-input-border);
+  border-radius: var(--radius-sm);
+  padding: 6px 8px;
+  color: var(--rc-sidebar-text);
+}
+.side select option {
+  background: var(--rc-bg);
+  color: var(--rc-text);
 }
 .side h2 {
+  font-family: var(--font-mono);
   font-size: 12px;
-  opacity: 0.7;
-  padding: 0 8px;
-  margin: 12px 0 4px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--rc-sidebar-text-muted);
+  padding: 0 10px;
+  margin: 14px 0 4px;
 }
 .item {
+  display: block;
   width: 100%;
   text-align: left;
   text-decoration: none;
   background: none;
   border: 0;
-  border-radius: 20px;
-  padding: 6px 12px;
+  border-radius: 2px;
+  padding: 5px 10px;
   color: inherit;
   cursor: pointer;
   overflow-wrap: anywhere;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+.item:hover {
+  background: var(--rc-sidebar-hover);
+}
+.item[aria-current='page'] {
+  background: var(--rc-sidebar-selected);
+  box-shadow: inset 2px 0 0 var(--rc-sidebar-focus);
 }
 .main {
   flex: 1;
@@ -138,17 +193,23 @@ input {
   display: flex;
   flex-direction: column;
   overflow: auto;
+  margin: 6px 6px 6px 0;
+  background: var(--rc-bg);
+  border: 1px solid var(--rc-border);
+  border-radius: var(--radius-sm);
 }
 .main header {
   display: flex;
   gap: 8px;
   align-items: center;
-  padding: 9px 14px;
-  background: #fff;
-  border-bottom: 3px solid var(--lime);
+  min-height: 48px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--rc-border);
 }
 .main header h1 {
-  font-size: 14px;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 600;
   margin: 0;
   overflow-wrap: anywhere;
 }
@@ -157,9 +218,10 @@ input {
   background: none;
   border: 0;
   font-size: 20px;
+  cursor: pointer;
 }
 .content {
-  padding: 14px;
+  padding: 16px;
 }
 .rows {
   list-style: none;
@@ -170,8 +232,9 @@ input {
   flex-wrap: wrap;
   gap: 10px;
   align-items: center;
-  background: #fff;
-  border-radius: 16px;
+  background: var(--rc-surface);
+  border: 1px solid var(--rc-border);
+  border-radius: var(--radius-sm);
   padding: 10px 12px;
   margin: 6px 0;
 }
@@ -185,36 +248,41 @@ input {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.btn.danger {
-  background: var(--err);
-  color: #fff;
-}
 .veil {
   display: none;
 }
 .banner {
   margin: 0;
-  padding: 6px 14px;
-  background: #f4fdd6;
+  padding: 6px 16px;
+  background: var(--rc-surface);
+  border-bottom: 1px solid var(--rc-border);
+  box-shadow: inset 2px 0 0 var(--rc-brand);
 }
 .page {
   display: grid;
   justify-items: center;
   padding: 20px;
 }
+
+/* ダイアログ */
 dialog {
-  border: 0;
-  border-radius: 24px;
+  margin: auto;
+  border: 1px solid var(--rc-border);
+  border-top: 2px solid var(--rc-brand);
+  border-radius: var(--radius-sm);
   padding: 22px;
   width: min(380px, 92vw);
-  color: var(--ink);
-  border-bottom: 8px solid var(--lime);
+  background: var(--rc-bg);
+  color: var(--rc-text);
+  box-shadow: var(--shadow-dialog);
 }
 dialog::backdrop {
-  background: #0e3b4388;
+  background: var(--rc-backdrop);
 }
 dialog h2 {
+  font-family: var(--font-mono);
   font-size: 18px;
+  font-weight: 600;
   margin: 0;
 }
 .foot {
@@ -236,12 +304,17 @@ dialog .link {
   .side {
     display: none;
   }
+  .main {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
   .nav .side {
     display: flex;
     position: fixed;
     inset: 0 auto 0 0;
     z-index: 2;
-    overflow: auto;
+    border-right: 1px solid var(--rc-border);
   }
   .nav .veil {
     display: block;
@@ -249,11 +322,8 @@ dialog .link {
     inset: 0;
     z-index: 1;
     border: 0;
-    background: #0e3b4355;
+    background: var(--rc-backdrop);
   }
-}
-.item[aria-current='page'] {
-  background: var(--line);
 }
 .actions {
   display: flex;
@@ -268,22 +338,14 @@ fieldset {
   padding: 0;
   margin: 12px 0;
 }
-.field select {
-  display: block;
-  width: 100%;
-  margin-top: 4px;
-  padding: 9px 14px;
-  border: 2px solid var(--line);
-  border-radius: 14px;
-  background: #fff;
-  font: inherit;
-}
+
+/* チャンネル・メッセージ */
 .channel {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 10px 14px;
+  padding: 10px 16px;
 }
 .chat {
   flex: 1;
@@ -314,11 +376,10 @@ textarea {
   width: 100%;
   min-height: 44px;
   resize: vertical;
-  font: inherit;
-  color: inherit;
-  padding: 9px 14px;
-  border: 2px solid var(--line);
-  border-radius: 14px;
+  padding: 9px 12px;
+  background: var(--rc-surface);
+  border: 1px solid var(--rc-input-border);
+  border-radius: var(--radius-sm);
 }
 .composer textarea {
   width: auto;
@@ -343,7 +404,7 @@ textarea {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  border-left: 3px solid var(--lime);
+  border-left: 1px solid var(--rc-border);
   padding-left: 12px;
 }
 .tools {
@@ -354,21 +415,22 @@ textarea {
   margin-top: 4px;
 }
 .chip {
-  border: 2px solid var(--bg);
-  background: none;
-  border-radius: 20px;
+  border: 1px solid var(--rc-border);
+  background: var(--rc-surface);
+  border-radius: var(--radius-sm);
   padding: 0 8px;
   cursor: pointer;
-  font: inherit;
 }
 .chip[aria-pressed='true'] {
-  border-color: var(--line);
-  background: #f4fdd6;
+  border-color: var(--rc-brand);
+  background: var(--rc-mention-bg);
 }
 .at {
-  background: #f4fdd6;
-  border-radius: 6px;
-  font-weight: 800;
+  background: var(--rc-mention-bg);
+  color: var(--rc-accent);
+  border-radius: 2px;
+  padding: 0 2px;
+  font-weight: 700;
 }
 @media (max-width: 900px) {
   .panes.open .chat {
@@ -397,6 +459,7 @@ textarea {
 .body h5,
 .body h6 {
   font-size: 1em;
+  font-weight: 700;
   margin: 4px 0;
 }
 .body ul,
@@ -404,33 +467,39 @@ textarea {
   padding-left: 22px;
 }
 .body code {
-  background: var(--bg);
-  border-radius: 4px;
+  font-family: var(--font-mono);
+  background: var(--rc-surface);
+  border: 1px solid var(--rc-border);
+  border-radius: 2px;
   padding: 0 4px;
 }
 .body pre {
-  background: var(--bg);
-  border-radius: 8px;
+  background: var(--rc-sidebar);
+  border: 1px solid var(--rc-border);
+  border-radius: var(--radius-sm);
   padding: 8px;
   overflow-x: auto;
 }
 .body pre code {
   padding: 0;
+  border: 0;
+  background: none;
 }
 .body blockquote {
-  border-left: 3px solid var(--lime);
+  border-left: 2px solid var(--rc-input-border);
   padding-left: 8px;
+  color: var(--rc-text-muted);
 }
 .body table {
   border-collapse: collapse;
 }
 .body th,
 .body td {
-  border: 1px solid var(--bg);
+  border: 1px solid var(--rc-border);
   padding: 2px 8px;
 }
 .body a {
-  color: inherit;
+  color: var(--rc-accent);
   text-decoration: underline;
 }
 .body ul {
@@ -445,7 +514,7 @@ textarea {
   cursor: pointer;
   font-size: 1.5rem;
   padding: 6px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   position: relative;
   align-self: center;
 }
@@ -457,7 +526,7 @@ textarea {
   cursor: pointer;
 }
 .attach:focus-within {
-  outline: 2px solid var(--line);
+  outline: 2px solid var(--rc-sidebar-focus);
 }
 .chosen {
   width: 100%;
@@ -479,7 +548,8 @@ textarea {
 .files video {
   max-width: min(320px, 100%);
   max-height: 240px;
-  border-radius: 8px;
+  border: 1px solid var(--rc-border);
+  border-radius: var(--radius-sm);
 }
 
 /* 検索 */
@@ -489,10 +559,10 @@ textarea {
 .search input {
   width: min(220px, 36vw);
   min-width: 0;
-  font: inherit;
-  padding: 4px 12px;
-  border: 2px solid var(--line);
-  border-radius: 20px;
+  padding: 4px 10px;
+  background: var(--rc-surface);
+  border: 1px solid var(--rc-input-border);
+  border-radius: var(--radius-sm);
 }
 .hit-link {
   color: inherit;
@@ -501,21 +571,22 @@ textarea {
   width: 100%;
 }
 .row.hit {
-  outline: 3px solid var(--lime);
+  outline: 2px solid var(--rc-brand);
 }
 
-/* 未読の数 */
+/* 未読の数（数字は等幅） */
 .badge {
   float: right;
   margin-left: 6px;
-  background: var(--lime);
-  color: #0f3a40;
-  border-radius: 20px;
-  padding: 0 7px;
+  background: var(--rc-sidebar-badge);
+  color: var(--rc-sidebar-badge-text);
+  border-radius: 2px;
+  padding: 0 6px;
+  font-family: var(--font-mono);
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 600;
 }
 .badge.mention {
-  background: #b3261e;
-  color: #fff;
+  background: var(--rc-danger);
+  color: var(--rc-on-danger);
 }

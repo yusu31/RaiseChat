@@ -1,14 +1,64 @@
 /*
  * デザインの決まり（docs/design-system.md）をそのまま置いたもの。
  * ここに無い色・大きさ・時間をコードに直書きしない。
- * 作り直しが終わるまでは、見本（design-preview.html）だけがこのファイルを読み込む。
+ * 本番の画面（main.tsx）と見本（design-preview.html）の両方が読み込む（Issue #108）。
  */
 @import 'tailwindcss';
 @import '@fontsource-variable/noto-sans-jp';
+@import '@fontsource/zen-kaku-gothic-new/400.css';
+@import '@fontsource/zen-kaku-gothic-new/700.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/600.css';
 
-/* 案 A（青・明るいサイドバー）を既定にする。案 B は [data-accent='b'] で上書き（§1） */
-:root,
-[data-accent='a'] {
+/*
+ * 本番の配色: 作風 12h「端末の燐光・空色」（本人の決定 2026-12-20）。全画面ダーク。
+ * 値は src/preview/looks.ts の terminalVariants の 12h（OKLCH で明るさの段をそろえた色。色相 235°）と同じ。
+ * 一致と WCAG（文字 4.5・部品 3）は src/styles/theme.test.ts が検査する。
+ * 12h に無い色（危険・入力欄の枠・メンションの地・幕）は同じ色相の考え方で足した（§1）
+ */
+:root {
+  color-scheme: dark;
+  --rc-bg: #050f15;
+  --rc-surface: #0a1820;
+  --rc-text: #d9effd;
+  --rc-text-muted: #96b6ca;
+  --rc-border: #192e3a;
+  --rc-hover: #09141b;
+  --rc-selected: #0a1c25;
+  /* 危険（削除・エラー）: oklch(0.72 0.16 25)。地に 7.3:1。上の文字は --rc-on-danger */
+  --rc-danger: #f97770;
+  --rc-on-danger: #160605;
+  --rc-brand: #69caff;
+  --rc-on-brand: #010d16;
+  --rc-accent: #8ed5fe;
+  --rc-on-accent: #010d16;
+  /* 入力欄の枠: oklch(0.52 0.06 235)。部品の境目なので地と面に 3:1 以上 */
+  --rc-input-border: #456f87;
+  /* メンションの地: brand を地に 16% 重ねた色（文字は --rc-accent で 8.9:1） */
+  --rc-mention-bg: #152d3a;
+  /* ダイアログの後ろの幕 */
+  --rc-backdrop: rgba(0, 0, 0, 0.6);
+  --rc-avatar-1: #0f3a50;
+  --rc-avatar-2: #2c3254;
+  --rc-avatar-3: #003e3e;
+  --rc-avatar-4: #412b4a;
+  --rc-avatar-5: #183e27;
+  --rc-avatar-6: #4d2837;
+  --rc-avatar-text: #d0edff;
+  --rc-sidebar: #01060a;
+  --rc-sidebar-top: #01060a;
+  --rc-sidebar-text: #d0edff;
+  --rc-sidebar-text-muted: #8db1c6;
+  --rc-sidebar-hover: rgba(255, 255, 255, 0.05);
+  --rc-sidebar-selected: rgba(255, 255, 255, 0.09);
+  --rc-sidebar-badge: #69caff;
+  --rc-sidebar-badge-text: #010d16;
+  --rc-sidebar-focus: #69caff;
+}
+
+/* 見本（data-accent が付いた要素の中）だけの案 A（青・明るいサイドバー）。B〜F はこの上に上書き（§1）。#108 の片付けで外す */
+[data-accent] {
+  color-scheme: light;
   --rc-bg: #ffffff;
   --rc-surface: #f5f5f5;
   --rc-text: #242424;
@@ -152,6 +202,9 @@
   --color-hover: var(--rc-hover);
   --color-selected: var(--rc-selected);
   --color-danger: var(--rc-danger);
+  --color-on-danger: var(--rc-on-danger);
+  --color-input-border: var(--rc-input-border);
+  --color-mention-bg: var(--rc-mention-bg);
   --color-accent: var(--rc-accent);
   --color-on-accent: var(--rc-on-accent);
   --color-brand: var(--rc-brand);
@@ -174,11 +227,12 @@
   --color-muted: var(--rc-surface);
   --color-muted-foreground: var(--rc-text-muted);
   --color-destructive: var(--rc-danger);
-  --color-input: var(--rc-border);
+  --color-input: var(--rc-input-border);
   --color-ring: var(--rc-accent);
 
-  /* 書体（§2） */
-  --font-sans: 'Noto Sans JP Variable', system-ui, sans-serif;
+  /* 書体（§2）: 本文は Zen Kaku Gothic New、見出し・時刻などの等幅は IBM Plex Mono（日本語を持たないので BIZ UD ゴシック／Noto に落ちる） */
+  --font-sans: 'Zen Kaku Gothic New', 'Noto Sans JP Variable', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'BIZ UDGothic', 'Noto Sans JP Variable', monospace;
 }
 
 @theme {
