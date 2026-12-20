@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RaiseChat を使ってみる（15 分のお試しと感想）</title>
+<style>
+/* 色はアプリと同じ（frontend/src/styles/theme.css の 12h 空色） */
+:root{--bg:#050f15;--surface:#0a1820;--raise:#0e212c;--text:#d9effd;--muted:#96b6ca;--border:#192e3a;
+  --brand:#69caff;--on-brand:#010d16;--accent:#8ed5fe;--ok:#7be0a5;--warn:#ffd479;--ng:#f97770;
+  --sans:"Zen Kaku Gothic New","Noto Sans JP","BIZ UDPGothic","Yu Gothic UI","Hiragino Sans",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.85 var(--sans);letter-spacing:.02em}
+main{max-width:860px;margin:0 auto;padding:0 18px 120px}
+header{position:sticky;top:0;z-index:5;background:rgba(5,15,21,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--border);padding:12px 0}
+header .row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;max-width:860px;margin:0 auto;padding:0 18px}
+header h1{font-size:18px;margin:0;flex:1 1 auto}
+select,input,textarea{font:inherit;color:var(--text);background:var(--raise);border:1px solid #456f87;border-radius:8px;padding:6px 10px}
+select:focus,input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.stat{font:14px var(--mono);color:var(--muted)}
+.stat b{color:var(--text)}
+h2{font-size:21px;margin:40px 0 8px}
+.intro{margin-top:26px;background:radial-gradient(120% 140% at 100% 0%,rgba(105,202,255,.14),transparent 55%),var(--surface);
+  border:1px solid var(--border);border-radius:14px;padding:22px 26px}
+.intro p{margin:6px 0}
+.box{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin:12px 0}
+.box h3{margin:0 0 6px;font-size:17px}
+.who{display:inline-block;font:600 12px var(--mono);padding:1px 9px;border-radius:999px;margin-right:6px;vertical-align:2px}
+.who.a{background:var(--brand);color:var(--on-brand)}
+.who.b{border:1px solid var(--warn);color:var(--warn)}
+ol.prep{padding-left:1.4em;margin:6px 0}
+/* シナリオ */
+.step{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 20px 14px;margin:14px 0;transition:background .2s}
+.step.done{background:linear-gradient(90deg,rgba(123,224,165,.09),transparent 60%),var(--surface);border-color:rgba(123,224,165,.4)}
+.step.lost{background:linear-gradient(90deg,rgba(255,212,121,.09),transparent 60%),var(--surface);border-color:rgba(255,212,121,.4)}
+.step.ng{background:linear-gradient(90deg,rgba(249,119,112,.1),transparent 60%),var(--surface);border-color:rgba(249,119,112,.45)}
+.step .head{display:flex;gap:12px;align-items:baseline}
+.step .no{font:700 15px var(--mono);color:var(--brand);min-width:2.2em}
+.step h3{margin:0;font-size:18px}
+.step .min{margin-left:auto;font:13px var(--mono);color:var(--muted);white-space:nowrap}
+.step ul{margin:6px 0 4px;padding-left:1.3em}
+.step .expect{margin:8px 0;padding:8px 12px;border-left:3px solid var(--accent);background:var(--raise);border-radius:0 8px 8px 0}
+.step .expect::before{content:"うまくいくと → ";color:var(--accent);font-weight:700}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btns button{font:inherit;font-size:15px;padding:5px 16px;border-radius:999px;border:1px solid #456f87;background:transparent;color:var(--text);cursor:pointer}
+.btns button[aria-pressed="true"].done{background:var(--ok);border-color:var(--ok);color:#03140b}
+.btns button[aria-pressed="true"].lost{background:var(--warn);border-color:var(--warn);color:#1c1300}
+.btns button[aria-pressed="true"].ng{background:var(--ng);border-color:var(--ng);color:#1a0604}
+.step input.memo{width:100%;margin-top:10px}
+/* 感想 */
+.q{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 20px;margin:12px 0}
+.q .label{font-weight:700}
+.scale{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.scale label{display:flex;align-items:center;gap:4px;border:1px solid #456f87;border-radius:999px;padding:2px 12px;cursor:pointer;font-size:15px}
+.scale input{accent-color:var(--brand)}
+.scale .ends{font-size:13px;color:var(--muted);align-self:center;margin:0 4px}
+textarea{width:100%;min-height:90px;margin-top:8px}
+.send{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.send button{font:inherit;padding:8px 20px;border-radius:999px;border:0;background:var(--brand);color:var(--on-brand);font-weight:700;cursor:pointer}
+.send button.sub{background:transparent;border:1px solid #456f87;color:var(--text);font-weight:400}
+#out{min-height:160px;font:14px/1.6 var(--mono)}
+.muted{color:var(--muted)}
+kbd{font-family:var(--mono);font-size:.85em;background:var(--raise);border:1px solid var(--border);border-radius:5px;padding:0 .4em}
+@media print{header{position:static}body{background:#fff;color:#111}}
+</style>
+</head>
+<body>
+<header><div class="row">
+  <h1>RaiseChat を使ってみる</h1>
+  <label class="stat">記入する人
+    <select id="who">
+      <option value="self">本人</option>
+      <option value="p1">1 人目</option>
+      <option value="p2">2 人目</option>
+      <option value="p3">3 人目</option>
+    </select></label>
+  <span class="stat" id="progress"></span>
+  <span class="stat" id="timer">⏱ <b>0:00</b></span>
+</div></header>
+
+<main>
+<section class="intro">
+  <p><b>ご協力ありがとうございます。</b>これは、LINE や Slack のような<b>グループで話すアプリ</b>を、自分で一から作ったものです。うまく使えるか、分かりにくい所はどこかを知りたくて、触っていただいています。</p>
+  <p>上から順に、書いてあることをやってみてください。<b>うまくいかなくても、あなたのせいではありません。</b>迷ったところこそ、いちばん知りたい所です。思ったことは、その場の欄に一言で書いてください。</p>
+  <p class="muted">目安は 15 分です。名前などの個人の情報は書かないでください（記入する人は「1 人目」などで分けます）。書いた内容は、このパソコンのブラウザの中にだけ残ります。</p>
+</section>
+
+<h2>準備（作った本人がやる・2 分）</h2>
+<div class="box">
+  <p>ブラウザの窓を 2 つ、横に並べます。</p>
+  <ol class="prep">
+    <li><span class="who a">あなた</span>の窓: Chrome で <code>http://localhost:5173/register</code> を開く</li>
+    <li><span class="who b">相手役</span>の窓: Edge で <code>http://localhost:5173</code> を開き、作った本人が相手役の ID でログインしておく（相手役の ID を下の欄に書く）</li>
+    <li>見本の画像（<code>Downloads/raisechat-check/1_画像.png</code>）があることを確かめる</li>
+  </ol>
+  <label>相手役のユーザーID: <input id="partner" placeholder="例: kato" style="width:14em"></label>
+</div>
+
+<h2>やってみること</h2>
+<p class="muted">それぞれ、終わったら「できた」「迷った」「できなかった」のどれかを押してください。迷った・できなかったときは、何に迷ったかを一言。</p>
+<div id="steps"></div>
+
+<h2>感想</h2>
+<p class="muted">1 がいちばん低く、5 がいちばん高い評価です。</p>
+<div id="questions"></div>
+<div class="q">
+  <div class="label">ふだん使っているグループで話すアプリは？（いくつでも）</div>
+  <div class="scale" id="apps"></div>
+</div>
+<div class="q"><div class="label">よかった所・気に入った所</div><textarea data-free="good"></textarea></div>
+<div class="q"><div class="label">分かりにくかった所・困った所</div><textarea data-free="bad"></textarea></div>
+<div class="q"><div class="label">あったらいいと思うこと</div><div class="muted" style="font-size:14px">参考にします（作るとは限りません）。</div><textarea data-free="wish"></textarea></div>
+
+<h2>結果を渡す（作った本人がやる）</h2>
+<div class="send">
+  <button id="copy">結果をまとめてコピー</button>
+  <button class="sub" id="clear">この人の記入を消す</button>
+</div>
+<textarea id="out" readonly placeholder="押すとここに出ます。Claude か記録に貼ってください"></textarea>
+</main>
+
+<script>
+// やってみること: [番号, 題, 目安の分, やること（配列）, うまくいくと]。{P} は相手役の ID に置きかわる
+const STEPS = [
+  ['1', 'はじめて使う', 1.5, ['好きなユーザーID（半角英数字 3〜20 文字）と、15 文字以上のパスワードで登録する'], '登録すると、そのまま使い始められる画面になる'],
+  ['2', '自分たちの場所を作る', 1.5, ['「ワークスペースを作る」で、名前（例: 〇〇部）を付けて作る', '左の「＋ チャンネルを追加」で「連絡」という部屋を作る'], '左の一覧に「# 連絡」が出る'],
+  ['3', '仲間を呼ぶ', 2, ['左の「メンバー一覧」→「招待する」で、相手役のユーザーID（{P}）を入れる', '作った本人に「招待しました」と伝える（相手役の窓で「公開チャンネルを探す」から「連絡」に参加してもらう）'], 'メンバー一覧に相手役が出る'],
+  ['4', '話しかける', 1.5, ['「連絡」を開き、「明日の練習は 9 時からです」と書いて Enter', '相手役の窓を見る'], '相手役の窓に、再読み込みしなくても出る'],
+  ['5', '返事を受け取る', 1, ['相手役に何か返事を送ってもらう（作った本人が送る）'], 'あなたの窓に、再読み込みしなくても返事が出る'],
+  ['6', '反応する・返信する', 2, ['相手の返事に、指を置いて（マウスを乗せて）👍 を付ける', '同じ返事の「返信」を押して、右に開いた欄から返事を書く'], '👍 の数が出る。返信は右の欄にまとまり、元の行に「返信 1 件」と出る'],
+  ['7', '見やすく書く', 1, ['**持ち物** と書き（前後に ** を付けると太字）、Shift+Enter で改行して「- 水筒」「- タオル」を続けて送る'], '「持ち物」が太字に、水筒とタオルが箇条書きになる'],
+  ['8', '写真を送る', 1.5, ['入力欄の 📎 から、見本の画像（1_画像.png）を選んで送る'], '画像が小さく表示される'],
+  ['9', '前の話を探す', 1, ['右上の検索欄に「練習」と入れて Enter', '出てきた結果を押す'], '4 で送った文が見つかり、押すとその場所に戻る'],
+  ['10', '2 人だけで話す', 1, ['左の「ダイレクトメッセージ」から相手役を押し、一言送る'], '2 人だけの会話になる（ほかの人には見えない）'],
+  ['11', '自分の名前を変える', 1, ['左下の自分の名前を押し、表示名と「ひとこと」を入れて保存する'], 'メッセージの名前が新しくなる'],
+]
+// 感想: [キー, 問い, 1 の意味, 5 の意味]
+const QUESTIONS = [
+  ['ease', '全体として、使いやすかったですか', '使いにくい', '使いやすい'],
+  ['clear', 'ボタンや文字の意味は分かりやすかったですか', '分かりにくい', '分かりやすい'],
+  ['speed', '相手のメッセージが出るまでの速さは', '遅い', '速い'],
+  ['look', '見た目（色・文字・並び）は好きですか', '好きではない', '好き'],
+  ['again', '仲間内の連絡に、また使ってみたいですか', '使いたくない', '使いたい'],
+]
+const APPS = ['LINE', 'Slack', 'Discord', 'Teams', 'Chatwork', 'そのほか']
+
+const KEY = 'raisechat-scenario-v1'
+let all = {}
+try { all = JSON.parse(localStorage.getItem(KEY)) || {} } catch (e) {}
+const whoSel = document.getElementById('who')
+const partner = document.getElementById('partner')
+const data = () => (all[whoSel.value] ||= { steps: {}, q: {}, apps: [], free: {} })
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(all)) } catch (e) {} }
+const el = (tag, parent, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; parent.appendChild(e); return e }
+
+function render() {
+  const d = data()
+  partner.value = all.partner || ''
+  const stepsBox = document.getElementById('steps'); stepsBox.textContent = ''
+  for (const [no, title, min, todo, expect] of STEPS) {
+    const r = (d.steps[no] ||= {})
+    const box = el('section', stepsBox, undefined, 'step ' + (r.s || ''))
+    const head = el('div', box, undefined, 'head')
+    el('span', head, no, 'no'); el('h3', head, title); el('span', head, `約 ${min} 分`, 'min')
+    const ul = el('ul', box)
+    for (const t of todo) el('li', ul, t.replace('{P}', all.partner || '相手役の ID'))
+    el('div', box, expect, 'expect')
+    const btns = el('div', box, undefined, 'btns')
+    const kinds = [['done', 'できた'], ['lost', '迷った'], ['ng', 'できなかった']]
+    const buttons = kinds.map(([k, label]) => {
+      const b = el('button', btns, label, k); b.type = 'button'; b.setAttribute('aria-pressed', String(r.s === k))
+      b.onclick = () => {
+        startTimer()
+        r.s = r.s === k ? undefined : k
+        buttons.forEach((x, i) => x.setAttribute('aria-pressed', String(r.s === kinds[i][0])))
+        box.className = 'step ' + (r.s || ''); save(); progress()
+      }
+      return b
+    })
+    const memo = el('input', box, undefined, 'memo'); memo.placeholder = '気づいたこと（迷った・できなかったときは、何に迷ったか）'
+    memo.value = r.m || ''; memo.oninput = () => { r.m = memo.value; save() }
+  }
+  const qBox = document.getElementById('questions'); qBox.textContent = ''
+  for (const [key, text, low, high] of QUESTIONS) {
+    const q = el('div', qBox, undefined, 'q'); el('div', q, text, 'label')
+    const scale = el('div', q, undefined, 'scale')
+    el('span', scale, low, 'ends')
+    for (let v = 1; v <= 5; v++) {
+      const l = el('label', scale); const i = el('input', l); i.type = 'radio'; i.name = key; i.value = v
+      i.checked = d.q[key] === v; l.append(String(v))
+      i.onchange = () => { d.q[key] = v; save() }
+    }
+    el('span', scale, high, 'ends')
+  }
+  const apps = document.getElementById('apps'); apps.textContent = ''
+  for (const a of APPS) {
+    const l = el('label', apps); const i = el('input', l); i.type = 'checkbox'; i.checked = d.apps.includes(a); l.append(a)
+    i.onchange = () => { d.apps = i.checked ? [...d.apps, a] : d.apps.filter((x) => x !== a); save() }
+  }
+  document.querySelectorAll('[data-free]').forEach((t) => { t.value = d.free[t.dataset.free] || ''; t.oninput = () => { d.free[t.dataset.free] = t.value; save() } })
+  progress(); tick()
+}
+
+function progress() {
+  const d = data(); const v = STEPS.map(([no]) => (d.steps[no] || {}).s)
+  const n = (k) => v.filter((x) => x === k).length
+  document.getElementById('progress').innerHTML = `<b>${v.filter(Boolean).length}</b>/${STEPS.length}　できた ${n('done')}・迷った ${n('lost')}・できなかった ${n('ng')}`
+}
+
+// かかった時間: 最初にボタンを押したときから数える
+function startTimer() { const d = data(); if (!d.start) { d.start = Date.now(); save() } }
+function tick() {
+  const d = data(); const s = d.start ? Math.floor((Date.now() - d.start) / 1000) : 0
+  document.querySelector('#timer b').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+setInterval(tick, 1000)
+
+partner.oninput = () => { all.partner = partner.value.trim(); save(); render() }
+whoSel.onchange = render
+
+document.getElementById('copy').onclick = () => {
+  const d = data(); const name = whoSel.options[whoSel.selectedIndex].text
+  const mark = { done: 'できた', lost: '迷った', ng: 'できなかった' }
+  const minutes = d.start ? Math.round((Date.now() - d.start) / 60000) : '-'
+  const L = [`# RaiseChat お試しの結果（${name}・${new Date().toLocaleDateString('ja-JP')}・約 ${minutes} 分）`, '', '## やってみたこと']
+  for (const [no, title] of STEPS) { const r = d.steps[no] || {}; L.push(`- ${no}. ${title}: ${mark[r.s] || '未記入'}${r.m ? ' ／ ' + r.m : ''}`) }
+  L.push('', '## 感想（1〜5）')
+  for (const [key, text] of QUESTIONS) L.push(`- ${text}: ${d.q[key] ?? '未記入'}`)
+  L.push(`- ふだん使うアプリ: ${d.apps.join('・') || '未記入'}`)
+  for (const [k, t] of [['good', 'よかった所'], ['bad', '分かりにくかった所'], ['wish', 'あったらいいこと']]) L.push('', `## ${t}`, d.free[k] || '（なし）')
+  const out = document.getElementById('out'); out.value = L.join('\n'); out.select()
+  navigator.clipboard && navigator.clipboard.writeText(out.value).catch(() => {})
+}
+document.getElementById('clear').onclick = () => {
+  const name = whoSel.options[whoSel.selectedIndex].text
+  if (confirm(`${name}の記入を消します。よろしいですか？`)) { delete all[whoSel.value]; save(); render() }
+}
+render()
+</script>
+</body>
+</html>

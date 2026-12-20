@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RaiseChat 説明資料（画面・流れ・仕組み・主な処理）</title>
+<style>
+/* 色はアプリと同じ（frontend/src/styles/theme.css の 12h 空色） */
+:root{
+  --bg:#050f15;--surface:#0a1820;--raise:#0e212c;--text:#d9effd;--muted:#96b6ca;--border:#192e3a;
+  --brand:#69caff;--on-brand:#010d16;--accent:#8ed5fe;--danger:#f97770;--ok:#7be0a5;--warn:#ffd479;
+  --sans:"Zen Kaku Gothic New","Noto Sans JP","BIZ UDPGothic","Yu Gothic UI","Hiragino Sans",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",Consolas,"BIZ UDGothic",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.8 var(--sans);letter-spacing:.02em}
+a{color:var(--accent)}
+code,kbd{font-family:var(--mono);font-size:.88em;background:var(--raise);border:1px solid var(--border);border-radius:5px;padding:0 .35em}
+.wrap{display:grid;grid-template-columns:240px minmax(0,1fr);max-width:1240px;margin:0 auto}
+nav.toc{position:sticky;top:0;height:100vh;overflow:auto;padding:28px 18px;border-right:1px solid var(--border);background:#01060a}
+nav.toc .brand{font:600 15px var(--mono);color:var(--brand);letter-spacing:.08em;margin-bottom:18px}
+nav.toc ol{list-style:none;margin:0;padding:0}
+nav.toc li{margin:2px 0}
+nav.toc a{display:block;color:var(--muted);text-decoration:none;font-size:14px;padding:4px 10px;border-radius:6px;border-left:2px solid transparent}
+nav.toc a:hover{color:var(--text);background:rgba(255,255,255,.05)}
+nav.toc a.sub{padding-left:22px;font-size:13px}
+main{padding:40px 48px 120px;min-width:0}
+header.hero{border:1px solid var(--border);border-radius:14px;padding:28px 32px;background:
+  radial-gradient(120% 140% at 100% 0%,rgba(105,202,255,.14),transparent 55%),var(--surface)}
+header.hero p.kicker{font:600 13px var(--mono);color:var(--brand);letter-spacing:.12em;margin:0}
+h1{font-size:30px;line-height:1.35;margin:6px 0 10px}
+h2{font-size:23px;margin:64px 0 6px;padding-top:6px;border-top:1px solid var(--border)}
+h2 .no{font:600 14px var(--mono);color:var(--brand);margin-right:10px}
+h3{font-size:18px;margin:32px 0 6px}
+p.lead{color:var(--muted);margin:0 0 18px}
+.muted{color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px 22px;margin:14px 0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border:1px solid var(--border);padding:8px 12px;text-align:left;vertical-align:top}
+th{background:var(--raise);font-weight:600}
+.role{display:inline-block;font:600 12px var(--mono);padding:1px 8px;border-radius:999px;border:1px solid var(--border);color:var(--muted);margin-right:4px}
+.role.owner{color:var(--on-brand);background:var(--brand);border-color:var(--brand)}
+/* 画面ごとの操作 */
+.screen{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start;margin:18px 0 30px}
+.screen.mobile{grid-template-columns:220px minmax(0,1fr)}
+.screen figure{margin:0}
+.screen img{width:100%;border:1px solid var(--border);border-radius:10px;display:block;cursor:zoom-in;background:#000}
+.screen figcaption{font:12px var(--mono);color:var(--muted);margin-top:6px}
+.screen h3{margin-top:0}
+.screen .id{font:600 13px var(--mono);color:var(--brand);margin-right:8px}
+.screen ol,.screen ul{margin:6px 0;padding-left:1.3em}
+.screen li{margin:3px 0}
+/* 図 */
+.fig{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin:14px 0;overflow-x:auto}
+.fig svg{display:block;margin:0 auto;max-width:100%;height:auto}
+.fig .cap{font-size:13px;color:var(--muted);margin-top:8px}
+/* 主な処理 */
+.proc{border:1px solid var(--border);border-radius:14px;padding:4px 24px 20px;margin:26px 0;background:linear-gradient(180deg,rgba(105,202,255,.05),transparent 120px)}
+.proc h3{font-size:20px}
+.proc h3 .n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--brand);color:var(--on-brand);font:700 16px var(--mono);margin-right:10px}
+.say{border-left:3px solid var(--brand);background:var(--raise);padding:10px 16px;border-radius:0 8px 8px 0;margin:12px 0}
+.say b{color:var(--brand);font:600 12px var(--mono);letter-spacing:.08em;display:block}
+ol.steps{counter-reset:s;list-style:none;padding:0;margin:10px 0}
+ol.steps li{counter-increment:s;position:relative;padding:6px 0 6px 40px;border-bottom:1px dashed var(--border)}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:7px;width:26px;height:26px;border-radius:50%;
+  border:1px solid var(--brand);color:var(--brand);font:600 13px/24px var(--mono);text-align:center}
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:10px 0}
+.why div{background:var(--raise);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:15px}
+.why div b{display:block;color:var(--accent)}
+.where{font-size:14px;color:var(--muted)}
+.where code{color:var(--text)}
+details{background:var(--raise);border:1px solid var(--border);border-radius:10px;padding:8px 14px;margin:8px 0}
+details summary{cursor:pointer;font-weight:600}
+details[open] summary{margin-bottom:6px}
+.qa{margin-top:12px}
+.qa h4{margin:14px 0 4px;font-size:15px;color:var(--warn)}
+/* 用語 */
+dl.terms{display:grid;grid-template-columns:200px minmax(0,1fr);gap:0;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+dl.terms dt,dl.terms dd{margin:0;padding:10px 14px;border-bottom:1px solid var(--border)}
+dl.terms dt{background:var(--raise);font-weight:600}
+dl.terms dt small{display:block;font:12px var(--mono);color:var(--muted);font-weight:400}
+/* 拡大表示 */
+dialog.zoom{border:0;padding:0;background:transparent;max-width:96vw;max-height:94vh}
+dialog.zoom::backdrop{background:rgba(0,0,0,.82)}
+dialog.zoom img{max-width:96vw;max-height:94vh;border-radius:8px;display:block}
+@media (max-width:900px){
+  .wrap{grid-template-columns:1fr}
+  nav.toc{position:static;height:auto;border-right:0;border-bottom:1px solid var(--border)}
+  main{padding:24px 16px 80px}
+  .screen,.screen.mobile,.grid2{grid-template-columns:1fr}
+  dl.terms{grid-template-columns:1fr}
+  table{display:block;overflow-x:auto}
+  th,td{width:auto!important}
+  td code{word-break:break-all}
+}
+@media print{nav.toc{display:none}.wrap{display:block}body{background:#fff;color:#111}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="toc" aria-label="目次">
+  <div class="brand">RAISECHAT / GUIDE</div>
+  <ol>
+    <li><a href="#about">0. RaiseChat とは</a></li>
+    <li><a href="#screens">1. 画面ごとの操作</a></li>
+    <li><a class="sub" href="#s01">ログイン・登録</a></li>
+    <li><a class="sub" href="#s04">チャンネル・DM</a></li>
+    <li><a class="sub" href="#s05">スレッド</a></li>
+    <li><a class="sub" href="#s06">探す・メンバー</a></li>
+    <li><a class="sub" href="#s08">検索・プロフィール</a></li>
+    <li><a href="#flow">2. 画面の流れ</a></li>
+    <li><a href="#arch">3. 仕組みの図</a></li>
+    <li><a href="#procs">4. 主な処理 5 つ</a></li>
+    <li><a class="sub" href="#p1">① ログイン</a></li>
+    <li><a class="sub" href="#p2">② 投稿が届くまで</a></li>
+    <li><a class="sub" href="#p3">③ 権限の確認</a></li>
+    <li><a class="sub" href="#p4">④ 退出させる</a></li>
+    <li><a class="sub" href="#p5">⑤ 検索</a></li>
+    <li><a href="#terms">5. 用語</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="hero" id="about">
+  <p class="kicker">PHASE 9 · 説明資料 · v0.1.0</p>
+  <h1>RaiseChat を、画面と仕組みから説明する</h1>
+  <p>Slack のようなチャットアプリです。<b>ワークスペース</b>（部活や会社のような集まり）の中に<b>チャンネル</b>（話題ごとの部屋）を作り、メッセージを<b>再読み込みなしで</b>やりとりします。2 人だけの会話（<b>DM</b>）もできます。</p>
+  <p class="muted" style="margin-bottom:0">この資料の使い方: ① 画面の写真で「何ができるか」をつかむ → ② 図で「どうつながっているか」を見る → ③ 主な処理 5 つを、各処理の最後の問いで <b>AI なしで説明できるか</b> 試す。写真は押すと大きくなります。</p>
+</header>
+
+<h3>登場する立場</h3>
+<table>
+  <tr><th style="width:150px">立場</th><th>だれか</th><th>できること（ほかの人との違い）</th></tr>
+  <tr><td><span class="role owner">オーナー</span></td><td>ワークスペースを作った人（1 つのワークスペースに 1 人。譲れない）</td><td>メンバーを招待する・退出させる／チャンネルを追加・削除する</td></tr>
+  <tr><td><span class="role">メンバー</span></td><td>オーナーに招待された人</td><td>公開チャンネルを探して参加・退出する／投稿・返信・リアクション・DM・検索</td></tr>
+  <tr><td><span class="role">参加者</span></td><td>そのチャンネルに入っている人（オーナーかメンバー）</td><td>そのチャンネルを読み書きできるのは参加者だけ。非公開チャンネル（🔒）は、参加者以外には存在も見えない</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="screens"><span class="no">01</span>画面ごとの操作</h2>
+<p class="lead">写真はテスト用の架空のバスケ部（佐藤＝オーナー・加藤・田中）。オーナーの佐藤の画面で撮っています。撮り直しは <code>e2e/</code> で <code>npx playwright test -c playwright.demo.config.ts shots</code>。</p>
+
+<section class="screen" id="s01">
+  <figure><img src="guide/s01-login.png" alt="ログインの画面" loading="lazy"><figcaption>S-01 /login</figcaption></figure>
+  <div>
+    <h3><span class="id">S-01</span>ログイン</h3>
+    <ol>
+      <li>ユーザーID とパスワードを入れて「ログイン」</li>
+      <li>違うときは「ユーザーID かパスワードが違います」とだけ出る（どちらが違うかは教えない）</li>
+      <li>同じ ID に 15 分で 10 回まちがえると、しばらく入れなくなる</li>
+    </ol>
+    <p class="muted">メールアドレスは使いません（講師の指定。ID とパスワードだけ）。</p>
+  </div>
+</section>
+
+<section class="screen" id="s02">
+  <figure><img src="guide/s02-register.png" alt="新規登録の画面" loading="lazy"><figcaption>S-02 /register</figcaption></figure>
+  <div>
+    <h3><span class="id">S-02</span>新規登録</h3>
+    <ol>
+      <li>ユーザーID（半角英数字と <code>_</code> の 3〜20 文字）を決める</li>
+      <li>パスワード（15〜64 文字）を決めて「登録する」</li>
+      <li>登録すると、そのままログインした状態になる</li>
+    </ol>
+    <p class="muted">決まりに合わないと、入力欄の下に理由が出ます。同じ ID はもう使えません（大文字・小文字は同じとみなす）。</p>
+  </div>
+</section>
+
+<section class="screen" id="s03">
+  <figure><img src="guide/s03-empty.png" alt="ワークスペースが無いときの画面" loading="lazy"><figcaption>S-03 /</figcaption></figure>
+  <div>
+    <h3><span class="id">S-03</span>ワークスペースが無い</h3>
+    <ol>
+      <li>まだどこにも入っていないと、この案内が出る</li>
+      <li>「ワークスペースを作る」で名前を入れると、自分がオーナーになる</li>
+      <li>招待されるのを待つこともできる（招待されると左の一覧に出る）</li>
+    </ol>
+  </div>
+</section>
+
+<section class="screen" id="s04">
+  <figure><img src="guide/s04-channel.png" alt="チャンネルの画面" loading="lazy"><figcaption>S-04 /w/{ワークスペース}/c/{チャンネル}</figcaption></figure>
+  <div>
+    <h3><span class="id">S-04</span>チャンネル（いちばん使う画面）</h3>
+    <ul>
+      <li><b>左</b>: ワークスペースの切り替え・チャンネル（🔒 は非公開）・DM・メンバー一覧・自分。読んでいない数が青い札で出る（写真の「雑談 2」）</li>
+      <li><b>中央</b>: メッセージ。新しい順に 50 件、上へ戻ると前の 50 件</li>
+      <li><b>下</b>: 入力欄。<kbd>Enter</kbd> で送信、<kbd>Shift</kbd>+<kbd>Enter</kbd> で改行。📎 で画像・動画・PDF などを添付（10MB まで）</li>
+    </ul>
+    <ol>
+      <li>書いて送ると、同じチャンネルの人の画面に<b>再読み込みなしで</b>出る</li>
+      <li><code>**太字**</code>・箇条書き・引用などのマークダウンが使える</li>
+      <li><code>@ユーザーID</code> で相手を呼ぶと強調され、相手に通知が届く</li>
+      <li>行に指を置く（マウスを乗せる）と、絵文字・返信・編集・削除の箱が出る。編集と削除は自分の投稿だけ</li>
+    </ol>
+  </div>
+</section>
+
+<section class="screen" id="s04dm">
+  <figure><img src="guide/s04-dm.png" alt="DM の画面" loading="lazy"><figcaption>S-04（DM）</figcaption></figure>
+  <div>
+    <h3><span class="id">S-04</span>DM（ダイレクトメッセージ）</h3>
+    <ol>
+      <li>左の「ダイレクトメッセージ」から相手を押す</li>
+      <li>チャンネルと同じように、送る・直す・消す・添付・リアクション・返信ができる</li>
+      <li>中身は当事者の 2 人だけが見られる（オーナーでも見られない）</li>
+      <li>相手がワークスペースを退出すると、過去は読めるが送れなくなる</li>
+    </ol>
+  </div>
+</section>
+
+<section class="screen" id="s05">
+  <figure><img src="guide/s05-thread.png" alt="スレッドを開いた画面" loading="lazy"><figcaption>S-05 ?thread={親のメッセージ}</figcaption></figure>
+  <div>
+    <h3><span class="id">S-05</span>スレッド（右に開く）</h3>
+    <ol>
+      <li>メッセージの「返信」か「返信 N 件」を押すと、右に開く</li>
+      <li>親のメッセージと返信が古い順に並び、下の欄から返信を送れる</li>
+      <li>返信の中にさらに返信はできない（スレッドは 1 段だけ）</li>
+      <li>× で閉じる</li>
+    </ol>
+  </div>
+</section>
+
+<section class="screen" id="s06">
+  <figure><img src="guide/s06-browse.png" alt="公開チャンネルを探す画面" loading="lazy"><figcaption>S-06 /w/{ワークスペース}/browse</figcaption></figure>
+  <div>
+    <h3><span class="id">S-06</span>公開チャンネルを探す</h3>
+    <ol>
+      <li>左の「公開チャンネルを探す」を押す</li>
+      <li>ワークスペースの公開チャンネルと人数が並ぶ</li>
+      <li>「参加する」で入る。「退出する」で抜ける</li>
+    </ol>
+    <p class="muted">招待されただけでは、チャンネルには自動で入りません。非公開チャンネルはここに出ません（オーナーがそのチャンネルに招待する）。</p>
+  </div>
+</section>
+
+<section class="screen" id="s07">
+  <figure><img src="guide/s07-members.png" alt="メンバー一覧の画面" loading="lazy"><figcaption>S-07 /w/{ワークスペース}/members</figcaption></figure>
+  <div>
+    <h3><span class="id">S-07</span>メンバー一覧</h3>
+    <ol>
+      <li>アバター・表示名・<code>@ID</code>・ステータス・役割が並ぶ</li>
+      <li><span class="role owner">オーナー</span>だけ「招待する」（相手のユーザーID を入れる）と、自分以外の行の「退出させる」が出る</li>
+      <li>退出させると、その人はこのワークスペースのチャンネルもメッセージも見られなくなる（すぐ接続が切れる）</li>
+    </ol>
+  </div>
+</section>
+
+<section class="screen" id="s08">
+  <figure><img src="guide/s08-search.png" alt="検索の結果の画面" loading="lazy"><figcaption>S-08 /w/{ワークスペース}/search?q=</figcaption></figure>
+  <div>
+    <h3><span class="id">S-08</span>検索の結果</h3>
+    <ol>
+      <li>右上の検索欄に言葉を入れて <kbd>Enter</kbd></li>
+      <li>日本語の一部でも見つかる（「練習」で「今週の練習予定」）</li>
+      <li>探すのは、自分が参加しているチャンネルと自分の DM だけ</li>
+      <li>結果を押すと、そのメッセージの前後が開いて強調される（返信ならスレッドも開く）</li>
+    </ol>
+  </div>
+</section>
+
+<section class="screen" id="s09">
+  <figure><img src="guide/s09-profile.png" alt="プロフィールの画面" loading="lazy"><figcaption>S-09 /profile</figcaption></figure>
+  <div>
+    <h3><span class="id">S-09</span>プロフィール</h3>
+    <ol>
+      <li>左下の自分の名前を押す</li>
+      <li>表示名（1〜30 文字）・ステータスの一言（100 文字まで）・アバターの画像を変えて「保存する」</li>
+      <li>保存すると、メンバー一覧やメッセージの名前も新しくなる</li>
+    </ol>
+  </div>
+</section>
+
+<section class="screen mobile" id="mobile">
+  <figure><img src="guide/mobile-channel.png" alt="スマホの幅のチャンネルの画面" loading="lazy"><figcaption>幅 360px</figcaption></figure>
+  <div>
+    <h3><span class="id">SP</span>スマホの幅</h3>
+    <ol>
+      <li>左の一覧は隠れ、左上の <b>☰</b> で開く。外を押すと閉じる</li>
+      <li>マウスが無いので、絵文字・返信などの箱は本文の下に出る</li>
+      <li>横にはみ出さない（幅 360px で確認）</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<h2 id="flow"><span class="no">02</span>画面の流れ</h2>
+<p class="lead">どの画面から、どの画面へ移るか。真ん中の S-04（チャンネル・DM）が中心で、ほかの画面からはここへ戻ります。</p>
+<div class="fig" id="fig-flow"></div>
+
+<!-- ============================================================ -->
+<h2 id="arch"><span class="no">03</span>仕組みの図</h2>
+<p class="lead">道は 2 本あります。<b>書く・読む</b>は HTTP の <code>/api</code>（REST）、<b>知らせを受け取る</b>は WebSocket の <code>/ws</code>（STOMP）。画面から WebSocket で書き込むことはしません。</p>
+<div class="fig" id="fig-arch"></div>
+<div class="grid2">
+  <div class="card"><b>手元（開発）</b><br>Vite の開発サーバー（5173）が画面を配り、<code>/api</code> と <code>/ws</code> を Spring Boot（8080）へ中継する。DB は Docker の PostgreSQL 18（5432）。添付はディスクに置く。</div>
+  <div class="card"><b>公開（Phase 10）</b><br>CloudFront（HTTPS の入口）→ ALB → ECS Fargate の Spring Boot（1 つだけ）→ RDS の PostgreSQL。画面のファイルと添付は S3。Terraform で作り、確認が済んだら消す（ADR-0006）。</div>
+</div>
+<table>
+  <tr><th style="width:190px">部品</th><th>何をするか</th><th style="width:240px">場所</th></tr>
+  <tr><td>画面（React 19）</td><td>表示と操作。<code>api.ts</code> が REST を呼び、<code>realtime.ts</code> が知らせを受け取る</td><td><code>frontend/src/</code></td></tr>
+  <tr><td>Spring Security</td><td>ログイン・セッションの Cookie・CSRF の確認・総当たり対策</td><td><code>config/SecurityConfig.java</code>・<code>auth/</code></td></tr>
+  <tr><td>Controller</td><td>URL ごとの受け付け。入力の確認をして、権限の確認を呼び、DB に書く</td><td><code>*/…Controller.java</code></td></tr>
+  <tr><td>AccessPolicy</td><td>権限の判定を 1 か所に集めたもの（③）</td><td><code>workspace/AccessPolicy.java</code></td></tr>
+  <tr><td>MyBatis の Mapper</td><td>SQL を書いて DB を読み書きする</td><td><code>*/…Mapper.java</code></td></tr>
+  <tr><td>RealtimeSender と内蔵ブローカー</td><td>書き込みが確定したら、購読している画面へ知らせを配る（②）</td><td><code>realtime/</code></td></tr>
+  <tr><td>SubscriptionGuard・DeliveryGuard</td><td>購読の入口と、届ける直前の 2 か所で「読んでよい人か」を確かめる（④）</td><td><code>realtime/</code></td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="procs"><span class="no">04</span>主な処理 5 つ</h2>
+<p class="lead">それぞれ「30 秒で言うと」→ 図 → 手順 → なぜそうしたか → コードの場所 → 自分で説明できるかの問い、の順。問いは答えを隠してあります。まず声に出して答えてから開いてください。</p>
+
+<!-- ① -->
+<section class="proc" id="p1">
+  <h3><span class="n">1</span>ログイン（だれがアクセスしているかを決める）</h3>
+  <div class="say"><b>30 秒で言うと</b>画面が ID とパスワードを送ると、サーバーは回数の上限を確かめてから、DB のハッシュとパスワードを照らし合わせる。合っていれば、セッションの番号を新しく取り替えて Cookie で渡す。以後は画面がその Cookie を付けて呼ぶので、サーバーはだれのアクセスか分かる。</div>
+  <div class="fig" id="fig-p1"></div>
+  <ol class="steps">
+    <li>画面が最初に <code>GET /api/me</code> を呼ぶ。ログイン前なので 401。このとき CSRF の合言葉（<code>XSRF-TOKEN</code> の Cookie）を受け取る</li>
+    <li>ログインの <code>POST /api/auth/login</code> に、ID とパスワードと、合言葉をヘッダー <code>X-XSRF-TOKEN</code> に写して送る。サーバーは Cookie とヘッダーが同じか確かめる（よその サイトからの なりすましの送信を断る）</li>
+    <li><code>LoginAttemptService</code> が失敗の回数を確かめる。「ID と IP の組」で 15 分に 10 回、「IP だけ」で 50 回まで。超えたら 429</li>
+    <li>ID で利用者を引き、パスワードを Argon2 で照らし合わせる。DB にあるのはハッシュ（元に戻せない形）だけ</li>
+    <li>違えば、ID の誤りでもパスワードの誤りでも同じ文を返す（「この ID は存在する」と教えないため）</li>
+    <li>合えば、セッションの番号を取り替え（ChangeSessionId）、ログインした状態をセッションに保存し、CSRF の合言葉も新しくする</li>
+    <li>以後、画面は <code>JSESSIONID</code> の Cookie を付けて <code>/api</code> を呼ぶ。WebSocket も同じ Cookie でつなぎ、新しい合言葉を読み直して CONNECT する</li>
+  </ol>
+  <div class="why">
+    <div><b>番号を取り替える理由</b>ログイン前の番号を他人に知られていても、ログイン後には使えない（セッション固定の攻撃を防ぐ）</div>
+    <div><b>同じ文を返す理由</b>「ID は合っている」と分かると、総当たりの的が絞られる（AC-06）</div>
+    <div><b>「ID と IP の組」で数える理由</b>ID だけで数えると、他人がわざと失敗してその人を締め出せてしまう（ADR-0008）</div>
+  </div>
+  <p class="where">コード: <code>auth/AuthController.java</code>（login）・<code>auth/LoginAttemptService.java</code>・<code>config/SecurityConfig.java</code>（Argon2・CSRF・番号の取り替え）／画面 <code>frontend/src/AuthForm.tsx</code>・<code>api.ts</code></p>
+  <div class="qa">
+    <h4>自分で説明できるか</h4>
+    <details><summary>Q1. DB にパスワードはどんな形で入っている？ なぜ？</summary>Argon2 で作ったハッシュ。元に戻せない形なので、DB が漏れてもパスワードそのものは分からない。ログインのときは、送られたパスワードを同じ方法で計算して比べる。</details>
+    <details><summary>Q2. CSRF の合言葉は何を防ぐ？</summary>ログインしたまま別のサイトを開いたとき、そのサイトが勝手に RaiseChat へ書き込みを送ること。Cookie はブラウザが自動で付けるが、ヘッダーへの写しは RaiseChat の画面（同じサイトの JavaScript）にしか作れないので、両方そろっているかで見分ける。</details>
+    <details><summary>Q3. 10 回まちがえたあと、正しいパスワードでも入れないのはなぜ？</summary>上限を超えた時点で、照らし合わせる前に 429 で断るから。照らし合わせてしまうと、何回でも試せることになる。15 分たつと数え直す。</details>
+  </div>
+</section>
+
+<!-- ② -->
+<section class="proc" id="p2">
+  <h3><span class="n">2</span>送った投稿が、相手の画面に届くまで</h3>
+  <div class="say"><b>30 秒で言うと</b>投稿は REST で送る。サーバーは参加者か確かめて DB に保存し、「確定したら配る」と予約する。確定（commit）したら、そのチャンネルを購読している全員の画面へ WebSocket で知らせを配る。相手の画面は知らせを受け取って一覧に足すので、再読み込みが要らない。</div>
+  <div class="fig" id="fig-p2"></div>
+  <ol class="steps">
+    <li>送る人の画面が <code>POST /api/channels/{id}/messages</code> に本文を送る（添付があれば multipart）</li>
+    <li><code>AccessPolicy.requireWriter</code>: 参加者か確かめ、参加と所属の行を押さえる（同時にキックされても、順番が後ろに回る）</li>
+    <li>DB に投稿とメンションを書く。添付は置き場（手元はディスク・公開は S3）へ</li>
+    <li>「MESSAGE_CREATED を配る」というイベントを出す。<b>まだ配らない</b></li>
+    <li>DB の書き込みが確定（commit）したら、<code>RealtimeSender</code> が <code>/topic/channels/{id}</code> に配る。DM なら当事者 2 人の <code>/user/queue/dm</code> に配る</li>
+    <li><code>DeliveryGuard</code> が、受け取る人ごとに「まだ読んでよい人か」を確かめてから送り出す</li>
+    <li>相手の画面の <code>realtime.ts</code> が受け取り、一覧に足す。送った本人の画面は、POST の答え（201）で足す。両方届いても番号が同じなので 1 件にまとまる</li>
+  </ol>
+  <div class="why">
+    <div><b>確定してから配る理由</b>途中でエラーになって取り消された投稿が、相手の画面にだけ出てしまうのを防ぐ（<code>@TransactionalEventListener</code>）</div>
+    <div><b>書き込みを REST にする理由</b>入力の確認・権限・エラーの返し方を 1 つの道にまとめられる。WebSocket は受け取り専用（SEND は断る）</div>
+    <div><b>取りこぼしの対策（#112）</b>参加の直後やつなぎ直しの後は、サーバーの「受け付け済み」（<code>/app/ready</code>）の返事を待ってから一覧を取り直す。読み込みの途中に届いた知らせは、ためて答えに重ねる</div>
+  </div>
+  <p class="where">コード: <code>message/MessageController.java</code>（create・post・publish）・<code>realtime/RealtimeSender.java</code>・<code>realtime/DeliveryGuard.java</code>・<code>realtime/ReadyController.java</code>／画面 <code>frontend/src/realtime.ts</code>・<code>Messages.tsx</code>・<code>messageList.ts</code></p>
+  <div class="qa">
+    <h4>自分で説明できるか</h4>
+    <details><summary>Q1. なぜ「保存したらすぐ配る」ではなく「確定したら配る」？</summary>保存のあとでエラーが起きると、DB の書き込みは取り消される。先に配っていると、DB に無い投稿が相手の画面にだけ残る。確定してから配れば、画面と DB が食い違わない。</details>
+    <details><summary>Q2. 相手が別のチャンネルを開いていても、未読の数が増えるのはなぜ？</summary>画面は、参加している全部のチャンネルの <code>/topic/channels/{id}</code> を最初に購読しているから。開いていないチャンネルの知らせが来たら、未読の数を取り直す。</details>
+    <details><summary>Q3. 参加した直後の投稿を取りこぼした原因と、直し方は？</summary>原因は 2 つあった。①購読がサーバーに登録される前に配られた。→ サーバーが受け取りを 1 本の列で順に処理し、<code>/app/ready</code> に返事をする。画面は返事が来てから一覧を取り直す。②一覧の読み込みの途中に届いた知らせが、読み込みの答えで上書きされた。→ 途中の知らせをためておき、答えに重ねる。</details>
+  </div>
+</section>
+
+<!-- ③ -->
+<section class="proc" id="p3">
+  <h3><span class="n">3</span>権限の確認（だれが何をできるか）</h3>
+  <div class="say"><b>30 秒で言うと</b>判定は <code>AccessPolicy</code> の 1 か所に集めて、どの Controller も書き込みや読み出しの前にそれを呼ぶ。画面はできない操作のボタンを出さないが、それは見た目だけ。本当に止めるのはサーバー。存在を知られてはいけない物には 404、見えているが操作できない物には 403 を返す。</div>
+  <table>
+    <tr><th>こんなとき</th><th style="width:110px">答え</th><th>理由</th></tr>
+    <tr><td>ワークスペースの外の人が、その中の物を開く（退出させられた人を含む）</td><td><code>404</code></td><td>「その場所がある」ことも教えない</td></tr>
+    <tr><td>参加していない<b>非公開</b>チャンネル・他人の DM を開く</td><td><code>404</code></td><td>同上（AC-23・AC-49）</td></tr>
+    <tr><td>メンバーがオーナーの操作（招待・退出させる・チャンネルの追加と削除）</td><td><code>403</code></td><td>ワークスペースは見えているので、「できない」とはっきり返す</td></tr>
+    <tr><td>参加していない<b>公開</b>チャンネルに書き込む</td><td><code>403</code></td><td>一覧で存在は見えているので 404 にはしない（AC-28）</td></tr>
+    <tr><td>相手が退出した DM に書き込む</td><td><code>403</code></td><td>過去は読めるが、送れない（AC-55）</td></tr>
+    <tr><td>他人の投稿を編集・削除する（オーナーでも）</td><td><code>403</code></td><td>編集・削除は書いた本人だけ（AC-30）</td></tr>
+  </table>
+  <ol class="steps">
+    <li>Controller が、ログイン中の利用者の番号（セッションから）と、対象の番号（URL から）で <code>AccessPolicy</code> を呼ぶ</li>
+    <li><code>AccessPolicy</code> が DB で「所属・オーナーか・参加しているか・チャンネルの種類」を引いて判定する</li>
+    <li>だめなら例外を投げて止める（DB には何も書かない）。WARN のログに「だれが・何に」を残す（本文は残さない）</li>
+    <li>画面は答えに合わせて、理由の文や「この場所は見られません」を出す</li>
+  </ol>
+  <div class="why">
+    <div><b>1 か所に集める理由</b>Controller ごとに書くと、1 つでも書き忘れると穴になる。集めておけば、試験も表（design.md §3）どおりに全部の組み合わせで書ける</div>
+    <div><b>画面で隠すだけにしない理由</b>画面を通さず API を直接呼べば、ボタンが無くても送れてしまう。サーバーで断るのが本体</div>
+  </div>
+  <p class="where">コード: <code>workspace/AccessPolicy.java</code>（requireMember・requireOwner・visibleChannel・requireWriter・canSubscribe）／表の正本 <code>docs/design.md §3</code></p>
+  <div class="qa">
+    <h4>自分で説明できるか</h4>
+    <details><summary>Q1. 404 と 403 はどう使い分けている？</summary>相手がその物の存在を知ってはいけないときは 404（無いのと同じ）。存在は見えているが操作だけできないときは 403。非公開チャンネルに 403 を返すと「そこに何かある」と分かってしまう。</details>
+    <details><summary>Q2. ボタンを隠しているのに、サーバーでも確かめるのはなぜ？</summary>画面は利用者の手元で動くので、作り変えたり、API を直接呼んだりできる。止められるのはサーバーだけ。</details>
+  </div>
+</section>
+
+<!-- ④ -->
+<section class="proc" id="p4">
+  <h3><span class="n">4</span>退出させたら、すぐ届かなくなる（二重の防御）</h3>
+  <div class="say"><b>30 秒で言うと</b>オーナーが退出させると、DB から所属と参加の記録を消す。確定したら、その人の接続を全部（タブが複数でも）切る。画面がつなぎ直しても、入口の確認で購読を断られる。さらに、万一切り漏れても、届ける直前の確認で 1 通ずつ止める。だから、退出させた後の投稿は届かない。</div>
+  <div class="fig" id="fig-p4"></div>
+  <ol class="steps">
+    <li>オーナーがメンバー一覧で「退出させる」→ <code>DELETE /api/workspaces/{ws}/members/{ID}</code></li>
+    <li><code>requireOwner</code> でオーナーか確かめる。自分は退出させられない</li>
+    <li>DB からワークスペースの所属と、そのワークスペースの全チャンネルの参加の記録を消す</li>
+    <li>「接続を切る」イベントを出す。DM の相手には「退出しました」の表示に変える知らせを出す</li>
+    <li>確定（commit）したら、<code>ConnectionRegistry</code> がその人の接続を全部切る</li>
+    <li>退出させられた人の画面はつなぎ直すが、<code>SubscriptionGuard</code> が「もう参加者ではない」と購読を断る</li>
+    <li>守りの 2 枚目: 切る処理を通らない道があっても、<code>DeliveryGuard</code> が届ける直前に 1 通ずつ確かめ、読めない人あてなら捨てて接続を切る</li>
+  </ol>
+  <div class="why">
+    <div><b>1 枚では足りない理由</b>購読の確認は「購読した瞬間」だけ。購読したまま参加をやめると、その後も届いてしまう。だから「切る」と「届ける直前」の 2 か所で守る（ADR-0009）</div>
+    <div><b>行を押さえる理由</b>退出させるのと同時に本人が投稿しても、②の「参加の行を押さえる」で順番が決まり、退出の後に投稿が残らない</div>
+  </div>
+  <p class="where">コード: <code>workspace/MemberController.java</code>（kick）・<code>realtime/RealtimeSender.java</code>（disconnect）・<code>realtime/ConnectionRegistry.java</code>・<code>realtime/SubscriptionGuard.java</code>・<code>realtime/DeliveryGuard.java</code>／<code>docs/adr/0009-退出後に届かないための二重の防御.md</code></p>
+  <div class="qa">
+    <h4>自分で説明できるか</h4>
+    <details><summary>Q1. 接続を切るだけで十分ではないのはなぜ？</summary>切る処理が失敗したり、切る処理を通らない退出の道（将来の機能など）があったりすると、購読が残る。届ける直前の確認があれば、そのときも 1 通ずつ止まる。</details>
+    <details><summary>Q2. なぜ「確定してから」切る？</summary>確定する前に切ると、画面がすぐつなぎ直したとき、DB にはまだ参加の記録が残っていて、購読が通ってしまうことがある。確定してから切れば、つなぎ直しの確認は新しい状態で行われる。</details>
+  </div>
+</section>
+
+<!-- ⑤ -->
+<section class="proc" id="p5">
+  <h3><span class="n">5</span>日本語の一部で探す（検索）</h3>
+  <div class="say"><b>30 秒で言うと</b>自分が参加しているチャンネルと DM に先に絞ってから、本文に言葉が含まれるかを <code>ILIKE '%言葉%'</code> で探す。日本語は単語の間に空白が無いので、単語に分ける全文検索ではなく、部分一致にした。結果は新しい順に 50 件。押すとその投稿の前後を開く。</div>
+  <div class="fig" id="fig-p5"></div>
+  <ol class="steps">
+    <li>画面が <code>GET /api/workspaces/{ws}/search?q=練習</code> を呼ぶ（100 文字まで）</li>
+    <li>サーバーは、言葉の中の <code>%</code> と <code>_</code> を「ただの文字」に変えて、<code>%練習%</code> の形にする</li>
+    <li>SQL: 自分の参加の記録（<code>channel_members</code>）→ チャンネル → メッセージ、の順につなぎ、削除した物（と、削除した親への返信）を除いて <code>body ILIKE</code> で探す。言葉は SQL に連結せず、パラメータで渡す</li>
+    <li>新しい順に 50 件を返す。場所（# チャンネル か DM の相手）・人・時刻・本文</li>
+    <li>結果を押すと <code>/c/{チャンネル}?around={番号}</code> へ移り、その前後を読み込んで強調する。返信なら親のスレッドも開く</li>
+  </ol>
+  <div class="why">
+    <div><b>先に絞る理由</b>見てはいけない物（非公開・他人の DM）が結果に混ざらないように、範囲を SQL の最初で決める（AC-44）</div>
+    <div><b>索引を付けていない理由</b>人数と件数が少ない（10 人未満）。遅くなったら 2 文字ずつの索引（pg_bigm）を足す（ADR-0003）</div>
+    <div><b>パラメータで渡す理由</b>言葉を SQL に直接つなぐと、SQL の命令を混ぜられる（SQL インジェクション）</div>
+  </div>
+  <p class="where">コード: <code>message/SearchController.java</code>・<code>message/SearchMapper.java</code>（search の SQL）／画面 <code>frontend/src/SearchPage.tsx</code>・<code>Messages.tsx</code>（around）／<code>docs/adr/0003-日本語の部分一致検索.md</code></p>
+  <div class="qa">
+    <h4>自分で説明できるか</h4>
+    <details><summary>Q1. PostgreSQL の標準の全文検索を使わなかったのはなぜ？</summary>標準の全文検索は、文を空白で単語に分ける前提。日本語は空白が無いので「会議」で「明日の会議です」が見つからない。部分一致なら見つかる。</details>
+    <details><summary>Q2. 「100%」と検索したら、何でも見つかってしまわない？</summary>サーバーが <code>%</code> を「ただの文字」に変えてから（ESCAPE）探すので、本文に「100%」とある物だけが見つかる。</details>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<h2 id="terms"><span class="no">05</span>用語</h2>
+<p class="lead">英語の意味 → 何をするものか → 仲間との関係、の順。</p>
+<dl class="terms">
+  <dt>REST<small>Representational State Transfer</small></dt><dd>「状態をやりとりする」。URL で物を指し、GET（読む）・POST（作る）・PATCH（直す）・DELETE（消す）で操作する HTTP の使い方。RaiseChat の書き込みと読み出しは全部これ。知らせの受け取りは WebSocket が受け持つ。</dd>
+  <dt>WebSocket<small>web + socket（差し込み口）</small></dt><dd>ブラウザとサーバーをつなぎっぱなしにする通信。HTTP は「画面が聞いたら答える」だけだが、これはサーバーから好きなときに送れる。再読み込みなしで届くのはこのおかげ。</dd>
+  <dt>STOMP<small>Simple Text Oriented Messaging Protocol</small></dt><dd>WebSocket の上で使う「宛先つきの手紙」の決まり。<code>SUBSCRIBE</code>（この宛先を受け取りたい）・<code>MESSAGE</code>（届いた）など。Spring の内蔵ブローカーと、画面の <code>@stomp/stompjs</code> がこれで話す。</dd>
+  <dt>ブローカー<small>broker（仲介人）</small></dt><dd>だれがどの宛先を購読しているかを覚えていて、宛先に届いた知らせを購読者へ配る係。RaiseChat は Spring の内蔵の物（サーバーのメモリ）を使う。そのため、公開でもサーバーは 1 台。</dd>
+  <dt>セッション<small>session（ひと続きの時間）</small></dt><dd>ログインしてからログアウトするまでの「ひと続き」。サーバーが番号を発行して Cookie で渡し、番号から「だれか」を引く。WebSocket の接続も同じ番号でだれかを決める。</dd>
+  <dt>CSRF<small>Cross-Site Request Forgery</small></dt><dd>「よそのサイトからの、なりすましの送信」。Cookie は勝手に付くので、合言葉をヘッダーに写させて見分ける（①）。</dd>
+  <dt>トランザクション・commit<small>transaction（取引）／commit（確定する）</small></dt><dd>DB の書き込みのまとまり。全部成功したら確定（commit）、途中で失敗したら全部取り消す。②④の「確定してから配る・切る」は、この確定を待つという意味。</dd>
+  <dt>ハッシュ<small>hash（細かく刻む）</small></dt><dd>元に戻せない形に変える計算。パスワードはこれで保存する。RaiseChat は Argon2（わざと計算に時間とメモリがかかる方式。総当たりを遅くする）。</dd>
+</dl>
+
+<p class="muted" style="margin-top:40px">Slack と何が同じで何を作らなかったかは <a href="slack-guide.html">slack-guide.html</a>。確かめる表は <a href="acceptance-check.html">acceptance-check.html</a>（本人用・AC ごと）と <a href="scenario-check.html">scenario-check.html</a>（知人用・15 分）。<br>正本: 画面は <code>docs/screen-design.md</code>・API と権限は <code>docs/design.md</code>・判断の理由は <code>docs/adr/</code>。この資料はそれらを読みやすくまとめた物で、食い違ったら正本が正しい。</p>
+</main>
+</div>
+
+<dialog class="zoom" id="zoom"><img alt=""></dialog>
+
+<script>
+// ---------- 図を描く小さな道具（外部のライブラリは使わない） ----------
+const NS = 'http://www.w3.org/2000/svg'
+const C = { surface:'#0a1820', raise:'#0e212c', border:'#2a4656', text:'#d9effd', muted:'#96b6ca', brand:'#69caff', accent:'#8ed5fe', ok:'#7be0a5', danger:'#f97770', warn:'#ffd479' }
+function svg(w, h) { const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.setAttribute('width', w); s.setAttribute('role', 'img'); return s }
+function add(parent, tag, attrs, text) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; parent.appendChild(e); return e }
+function defs(s) {
+  const d = add(s, 'defs', {})
+  for (const [id, color] of [['a', C.brand], ['am', C.muted], ['ad', C.danger], ['ao', C.ok]]) {
+    const m = add(d, 'marker', { id: id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' })
+    add(m, 'path', { d: 'M0,0 L10,5 L0,10 z', fill: color })
+  }
+}
+const FONT = '"Zen Kaku Gothic New","Noto Sans JP","Yu Gothic UI",sans-serif'
+const MONO = '"IBM Plex Mono",Consolas,monospace'
+function label(s, x, y, text, o = {}) {
+  return add(s, 'text', { x, y, fill: o.color || C.text, 'font-size': o.size || 13, 'font-family': o.mono ? MONO : FONT, 'text-anchor': o.anchor || 'middle', 'font-weight': o.bold ? 700 : 400, 'dominant-baseline': 'middle' }, text)
+}
+function box(s, x, y, w, h, title, sub, o = {}) {
+  add(s, 'rect', { x, y, width: w, height: h, rx: 9, fill: o.fill || C.raise, stroke: o.stroke || C.border, 'stroke-width': o.strong ? 1.6 : 1 })
+  if (o.tag) label(s, x + 12, y + 14, o.tag, { anchor: 'start', size: 11, mono: true, color: C.brand, bold: true })
+  label(s, x + w / 2, y + (sub ? h / 2 - 9 : h / 2) + (o.tag ? 8 : 0), title, { bold: true, size: o.size || 14 })
+  if (sub) label(s, x + w / 2, y + h / 2 + 11 + (o.tag ? 8 : 0), sub, { size: 12, color: C.muted })
+}
+function line(s, x1, y1, x2, y2, o = {}) {
+  add(s, 'path', { d: o.d || `M${x1},${y1} L${x2},${y2}`, fill: 'none', stroke: o.color || C.brand, 'stroke-width': 1.5, 'stroke-dasharray': o.dash ? '5 4' : '', 'marker-end': `url(#${o.marker || 'a'})`, 'marker-start': o.both ? `url(#${o.marker || 'a'})` : '' })
+  if (o.text) label(s, o.tx ?? (x1 + x2) / 2, o.ty ?? (y1 + y2) / 2 - 9, o.text, { size: 12, color: o.tcolor || C.muted })
+}
+function caption(el, text) { const p = document.createElement('div'); p.className = 'cap'; p.textContent = text; el.appendChild(p) }
+
+/** 順番の図: lanes（列の名前）と steps（from, to, 文。from===to は列の中の処理） */
+function sequence(id, lanes, steps, cap) {
+  const el = document.getElementById(id)
+  const LW = 168, top = 70, row = 46
+  const W = lanes.length * LW + 20, H = top + steps.length * row + 30
+  const s = svg(W, H); defs(s)
+  const x = (i) => 10 + i * LW + LW / 2
+  lanes.forEach((name, i) => {
+    const [t, sub] = name.split('|')
+    box(s, x(i) - 74, 8, 148, 44, t, sub, { fill: C.surface, stroke: C.brand })
+    add(s, 'line', { x1: x(i), y1: 52, x2: x(i), y2: H - 10, stroke: C.border, 'stroke-dasharray': '3 5' })
+  })
+  steps.forEach(([from, to, text, kind], k) => {
+    const y = top + k * row + row / 2
+    const color = kind === 'ng' ? C.danger : kind === 'ok' ? C.ok : C.brand
+    const marker = kind === 'ng' ? 'ad' : kind === 'ok' ? 'ao' : 'a'
+    add(s, 'circle', { cx: 22, cy: y, r: 11, fill: 'none', stroke: color })
+    label(s, 22, y + 1, String(k + 1), { size: 11, mono: true, color })
+    if (from === to) {
+      const w = Math.min(LW * 1.9, text.length * 13 + 24)
+      // 図の端からはみ出さないように寄せる
+      const cx = Math.max(44 + w / 2, Math.min(W - 10 - w / 2, x(from)))
+      add(s, 'rect', { x: cx - w / 2, y: y - 15, width: w, height: 30, rx: 7, fill: C.raise, stroke: color })
+      label(s, cx, y + 1, text, { size: 12.5 })
+    } else {
+      const dir = to > from ? 1 : -1
+      line(s, x(from) + dir * 6, y + 6, x(to) - dir * 6, y + 6, { color, marker, dash: kind === 'back', text, ty: y - 7, tcolor: C.text })
+    }
+  })
+  el.appendChild(s); if (cap) caption(el, cap)
+}
+
+// ---------- 画面の流れ ----------
+;(() => {
+  const el = document.getElementById('fig-flow'), s = svg(980, 470); defs(s)
+  box(s, 20, 60, 170, 62, 'ログイン', '/login', { tag: 'S-01' })
+  box(s, 20, 198, 170, 62, '新規登録', '/register', { tag: 'S-02' })
+  box(s, 240, 198, 190, 62, 'ワークスペースが無い', '/', { tag: 'S-03' })
+  box(s, 520, 170, 210, 118, 'チャンネル・DM', 'メッセージと入力欄', { tag: 'S-04', strong: true, stroke: C.brand, fill: '#0f2836', size: 16 })
+  const right = [['S-05', 'スレッド', '右に開く'], ['S-06', '公開チャンネルを探す', '参加・退出'], ['S-07', 'メンバー一覧', '招待・退出させる'], ['S-08', '検索の結果', '押すとその場所へ'], ['S-09', 'プロフィール', '名前・一言・画像']]
+  right.forEach(([tag, t, sub], i) => box(s, 790, 20 + i * 88, 175, 62, t, sub, { tag }))
+  line(s, 105, 122, 105, 196, { both: true, marker: 'am', color: C.muted, text: '切り替え', tx: 140, ty: 158 })
+  line(s, 190, 229, 238, 229, { text: '登録', ty: 216 })
+  line(s, 430, 229, 518, 229, { text: '作る', ty: 216 })
+  line(s, 190, 89, 518, 196, { d: 'M190,89 C350,89 440,150 518,196', text: 'ワークスペースがある', tx: 360, ty: 98 })
+  right.forEach((_, i) => {
+    const y = 51 + i * 88, from = 229 + (i - 2) * 14
+    line(s, 732, from, 788, y, { d: `M732,${from} C760,${from} 760,${y} 788,${y}` })
+  })
+  line(s, 790, 315, 640, 290, { d: 'M788,322 C720,350 660,350 640,292', color: C.accent, text: '?around=（前後を開く）', tx: 640, ty: 368 })
+  label(s, 20, 330, '招待されると S-03 から S-04 へ移る。', { size: 12, color: C.muted, anchor: 'start' })
+  label(s, 20, 352, '左の一覧・上の検索欄から、どの画面へも 1 回で移れる。', { size: 12, color: C.muted, anchor: 'start' })
+  el.appendChild(s); caption(el, '太い枠の S-04 が中心。S-05 は S-04 の右に開き、URL に ?thread= が付く。S-08 で結果を押すと S-04 の ?around= へ戻る。')
+})()
+
+// ---------- 仕組みの図 ----------
+;(() => {
+  const el = document.getElementById('fig-arch'), s = svg(980, 480); defs(s)
+  add(s, 'rect', { x: 10, y: 10, width: 250, height: 330, rx: 12, fill: 'none', stroke: C.border, 'stroke-dasharray': '4 4' })
+  label(s, 135, 30, 'ブラウザ（React 19・TypeScript）', { size: 12.5, color: C.muted })
+  box(s, 30, 50, 210, 56, '画面', 'S-01〜S-09（React Router）')
+  box(s, 30, 140, 210, 56, 'api.ts', 'fetch で /api を呼ぶ', { tag: 'REST' })
+  box(s, 30, 240, 210, 56, 'realtime.ts', '@stomp/stompjs で /ws', { tag: 'STOMP' })
+  line(s, 135, 106, 135, 138, { color: C.muted, marker: 'am' }); line(s, 135, 106, 80, 238, { d: 'M100,106 C60,170 60,200 80,238', color: C.muted, marker: 'am' })
+
+  add(s, 'rect', { x: 330, y: 10, width: 640, height: 330, rx: 12, fill: 'none', stroke: C.border, 'stroke-dasharray': '4 4' })
+  label(s, 650, 30, 'Spring Boot 4.2（1 台・手元は 8080）', { size: 12.5, color: C.muted })
+  box(s, 350, 50, 180, 56, 'Spring Security', 'ログイン・CSRF・Cookie')
+  box(s, 350, 140, 180, 56, 'Controller', 'URL ごとの受け付け')
+  box(s, 580, 140, 170, 56, 'AccessPolicy', '権限の判定（③）', { stroke: C.brand })
+  box(s, 790, 140, 160, 56, 'Mapper', 'MyBatis の SQL')
+  box(s, 350, 240, 180, 56, '内蔵ブローカー', '/topic・/user の宛先')
+  box(s, 580, 240, 170, 56, 'RealtimeSender', '確定してから配る（②）')
+  box(s, 790, 240, 160, 56, '置き場', '手元はディスク／S3')
+  label(s, 440, 318, 'SubscriptionGuard（入口）・DeliveryGuard（届ける直前）', { size: 11.5, color: C.accent })
+
+  box(s, 790, 370, 160, 62, 'PostgreSQL 18', '手元は Docker 5432', { stroke: C.ok })
+  line(s, 240, 168, 348, 100, { d: 'M240,168 C300,168 300,80 348,78', text: 'HTTP /api', tx: 292, ty: 120 })
+  line(s, 440, 106, 440, 138)
+  line(s, 530, 168, 578, 168)
+  line(s, 750, 168, 788, 168)
+  line(s, 870, 196, 870, 368, { color: C.ok, marker: 'ao', text: 'SQL', tx: 892, ty: 330 })
+  line(s, 665, 196, 665, 238, { text: 'commit 後', tx: 712, ty: 218 })
+  line(s, 578, 268, 532, 268)
+  line(s, 348, 268, 242, 268, { color: C.accent, text: 'WebSocket /ws（知らせ）', ty: 254, tcolor: C.text })
+  line(s, 242, 284, 348, 284, { color: C.muted, marker: 'am', dash: true, text: 'SUBSCRIBE だけ', ty: 300 })
+  line(s, 750, 268, 788, 268, { color: C.muted, marker: 'am' })
+
+  label(s, 20, 372, '公開（Phase 10・ADR-0006）', { anchor: 'start', size: 12.5, color: C.muted, bold: true })
+  const pub = [['CloudFront', 'HTTPS の入口'], ['ALB', '/api・/ws を中継'], ['ECS Fargate', 'Spring Boot 1 つ'], ['RDS', 'PostgreSQL']]
+  pub.forEach(([t, sub], i) => { box(s, 20 + i * 180, 390, 150, 52, t, sub, { fill: C.surface }); if (i) line(s, 20 + i * 180 - 30, 416, 20 + i * 180 - 2, 416, { color: C.muted, marker: 'am' }) })
+  label(s, 20, 465, '画面のファイルと添付は S3 に置く（画面のファイルは CloudFront が直接配る）', { anchor: 'start', size: 12, color: C.muted })
+  el.appendChild(s); caption(el, '青い矢印は書く・読む（REST）と配る流れ、水色は知らせ（WebSocket）。画面から WebSocket へは購読（SUBSCRIBE）しか送らない。')
+})()
+
+// ---------- 主な処理の図 ----------
+sequence('fig-p1', ['画面|AuthForm・api.ts', 'Spring Security|CSRF・セッション', 'AuthController|ログインの受付', 'LoginAttempt|失敗の回数', 'DB|users'], [
+  [0, 1, 'POST /api/auth/login（ID・パスワード・合言葉）'],
+  [1, 1, 'Cookie とヘッダーの合言葉が同じか'],
+  [1, 2, '通す'],
+  [2, 3, '上限の前か（組 10 回・IP 50 回 / 15 分）'],
+  [3, 2, '超えていれば 429', 'ng'],
+  [2, 4, 'ID で引き、Argon2 で照らし合わせ'],
+  [4, 2, '違う → 同じ文で 401', 'ng'],
+  [2, 2, '番号を取り替え、ログイン状態を保存'],
+  [2, 0, '200 ＋ Cookie（JSESSIONID・新しい合言葉）', 'ok'],
+], '① ログイン。赤は失敗の道。')
+
+sequence('fig-p2', ['送る人の画面|Composer', 'MessageController|＋ AccessPolicy', 'DB|messages', 'RealtimeSender|＋ ブローカー', '相手の画面|realtime.ts'], [
+  [0, 1, 'POST /api/channels/{id}/messages'],
+  [1, 1, 'requireWriter（参加者か・行を押さえる）'],
+  [1, 2, 'INSERT 投稿・メンション'],
+  [1, 3, 'イベントを予約（まだ配らない）', 'back'],
+  [1, 0, '201（自分の一覧に足す）', 'ok'],
+  [2, 3, 'commit（確定）'],
+  [3, 3, 'DeliveryGuard: まだ読める人か'],
+  [3, 4, 'MESSAGE_CREATED（/topic/channels/{id}）', 'ok'],
+  [4, 4, '一覧に足す（番号で 1 件にまとめる）'],
+], '② 投稿が届くまで。点線は「予約」。配るのは確定（commit）の後。')
+
+sequence('fig-p4', ['オーナーの画面|Members', 'MemberController|kick', 'DB|所属・参加', 'ConnectionRegistry|＋ Guard 2 つ', '退出させた人の画面|realtime.ts'], [
+  [0, 1, 'DELETE /api/workspaces/{ws}/members/{ID}'],
+  [1, 1, 'requireOwner（オーナーか）'],
+  [1, 2, '所属と全チャンネルの参加を消す'],
+  [1, 3, '「接続を切る」を予約', 'back'],
+  [2, 3, 'commit（確定）'],
+  [3, 4, 'その人の接続を全部切る', 'ng'],
+  [4, 3, 'つなぎ直して SUBSCRIBE'],
+  [3, 4, 'SubscriptionGuard: 参加者でない → 断る', 'ng'],
+  [3, 3, '漏れても DeliveryGuard が 1 通ずつ止める'],
+], '④ 退出させる。守りは「切る＋入口で断る」と「届ける直前」の 2 枚。')
+
+sequence('fig-p5', ['画面|SearchPage', 'SearchController|入力の確認', 'DB|SearchMapper の SQL', '画面|Messages（around）'], [
+  [0, 1, 'GET …/search?q=練習'],
+  [1, 1, '% と _ をただの文字に → %練習%'],
+  [1, 2, '自分の参加 → チャンネル → 本文 ILIKE'],
+  [2, 1, '新しい順に 50 件', 'ok'],
+  [1, 0, '場所・人・時刻・本文'],
+  [0, 3, '押すと ?around={番号} へ'],
+  [3, 3, '前後を読み込み、強調する'],
+], '⑤ 検索。範囲（自分の参加）を SQL の最初で決める。')
+
+// ---------- 写真の拡大 ----------
+const zoom = document.getElementById('zoom')
+document.querySelectorAll('.screen img').forEach((img) => img.addEventListener('click', () => {
+  zoom.querySelector('img').src = img.src; zoom.querySelector('img').alt = img.alt; zoom.showModal()
+}))
+zoom.addEventListener('click', () => zoom.close())
+</script>
+</body>
+</html>

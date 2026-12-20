@@ -82,13 +82,16 @@
 - 性能（[performance-testing.md](performance-testing.md)）: 表示・操作・届く速さ・30 接続はすべて [requirements.md §5](requirements.md) の上限内（手元の PC の値）
 
 ### 3. デモ動画
-[demo/demo.webm](demo/demo.webm)（約 30 秒・2MB。GitHub の画面で再生できないときはダウンロードする）。オーナーの画面の録画で、相手の操作は別の画面から同時に行っている。
+[demo/demo.webm](demo/demo.webm)（約 33 秒・3MB。2026-12-21 に #108 の見た目で撮り直した。GitHub の画面で再生できないときはダウンロードする）。オーナーの画面の録画で、相手の操作は別の画面から同時に行っている。
 
-- 撮り直し: `cd e2e && npx playwright test -c playwright.demo.config.ts`（台本は `e2e/demo/demo.spec.ts`。[e2e/README.md](../e2e/README.md) の準備が必要。8080 と 5173 は空けておく）
+- 撮り直し: `cd e2e && npx playwright test -c playwright.demo.config.ts demo.spec`（台本は `e2e/demo/demo.spec.ts`。[e2e/README.md](../e2e/README.md) の準備が必要。8080 は空けておく）
+- 説明資料の写真（`docs/guide/`）の撮り直し: 同じ設定で `shots`（台本は `e2e/demo/shots.spec.ts`）
 - 試す用のデータ: 台本が実行のたびに新しい利用者を作る（専用の DB `raisechat_e2e`）
 - 映っていないもの: ログインし直し・プロフィール・非公開チャンネル・編集と削除・ブラウザ通知
 
 ### 4. 本人が触る手順（5分）
+画面と仕組みの説明は [guide.html](guide.html)。確かめる表は、本人用の詳しい表 [acceptance-check.html](acceptance-check.html)（AC ごと）と、知人に 15 分触ってもらう表 [scenario-check.html](scenario-check.html)（感想欄つき）。どれもブラウザでファイルを開く。
+
 1. 起動: Docker を起動して、リポジトリの直下で `docker compose up -d`。`backend/` で `sh ./gradlew bootRun`、別の端末の `frontend/` で `npm run dev`。http://localhost:5173 を開く
 2. 利用者 A（ふつうの窓）と利用者 B（シークレットの窓）を登録する。A でワークスペースと公開チャンネルを作り、メンバー一覧から B の ID を招待する
 3. B で再読み込みし、「公開チャンネルを探す」から参加する。A が投稿すると、B の画面に**再読み込みなしで**出る。添付・返信・リアクションも試す
