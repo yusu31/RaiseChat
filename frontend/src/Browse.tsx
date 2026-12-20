@@ -45,10 +45,14 @@ function Browse({ workspaceId, onChanged, onLost }: Props) {
         {channels?.map((channel) => (
           <li key={channel.id} className="row">
             <div className="who">
-              <b># {channel.name}</b>
-              <div>{channel.memberCount} 人</div>
+              <b className="mono"># {channel.name}</b>
+              <div className="sub mono">{channel.memberCount} 人</div>
             </div>
-            <button type="button" className="btn" onClick={() => void toggle(channel)}>
+            <button
+              type="button"
+              className={channel.joined ? 'btn ghost sm' : 'btn sm'}
+              onClick={() => void toggle(channel)}
+            >
               {channel.joined ? '退出する' : '参加する'}
             </button>
           </li>

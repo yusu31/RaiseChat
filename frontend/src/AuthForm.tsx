@@ -29,7 +29,7 @@ function AuthForm({ mode, onLogin }: Props) {
     <main className="auth">
       <form className="card" onSubmit={(e) => void handleSubmit(e)}>
         <h1>RaiseChat</h1>
-        <p>{isRegister ? '新規登録' : 'ログイン'}</p>
+        <p className="lead">{isRegister ? '新規登録' : 'ログイン'}</p>
         <label className="field">
           ユーザーID {isRegister && <small>半角英数字と _ の 3〜20 文字</small>}
           <input

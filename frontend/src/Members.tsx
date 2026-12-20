@@ -48,14 +48,16 @@ function Members({ workspaceId, isOwner, onLost }: Props) {
       <ul className="rows">
         {members.map((member) => (
           <li key={member.loginId} className="row">
-            <Avatar {...member} alt={`${member.displayName}のアバター`} />
+            <Avatar {...member} alt={`${member.displayName}のアバター`} decorative />
             <div className="who">
-              <b>{member.displayName}</b> <span>@{member.loginId}</span>
-              <div>{member.statusText}</div>
+              <b>{member.displayName}</b> <span className="sub">@{member.loginId}</span>
+              {member.statusText && <div className="sub">{member.statusText}</div>}
             </div>
-            <span>{member.role === 'OWNER' ? 'オーナー' : 'メンバー'}</span>
+            <span className={member.role === 'OWNER' ? 'role owner' : 'role'}>
+              {member.role === 'OWNER' ? 'オーナー' : 'メンバー'}
+            </span>
             {isOwner && member.role !== 'OWNER' && (
-              <button type="button" className="btn danger" onClick={() => setTarget(member)}>
+              <button type="button" className="btn danger ghost sm" onClick={() => setTarget(member)}>
                 退出させる
               </button>
             )}

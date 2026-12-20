@@ -51,13 +51,16 @@ function SearchPage({ workspaceId }: { workspaceId: number }) {
     )
 
   return (
-    <div className="page">
-      <p>{`「${q}」の検索結果 ${result.hits.length} 件`}</p>
+    <div className="content">
+      <p className="sub">{`「${q}」の検索結果 ${result.hits.length} 件`}</p>
       <ul className="rows">
         {result.hits.map((hit) => (
           <li key={hit.messageId} className="row">
             <Link className="who hit-link" to={link(workspaceId, hit)}>
-              <b>{place(hit)}</b> {hit.author.displayName} <span>{formatTime(hit.createdAt)}</span>
+              <span className="hit-meta">
+                <b className="mono">{place(hit)}</b> {hit.author.displayName}{' '}
+                <span className="sub mono">{formatTime(hit.createdAt)}</span>
+              </span>
               {/* リンクの中にリンクは置けない */}
               <MessageBody body={hit.body} mentions={[]} noLinks />
             </Link>

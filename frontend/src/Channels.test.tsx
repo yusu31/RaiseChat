@@ -136,6 +136,18 @@ test('削除は確かめてから送る', async () => {
   expect(sent).toEqual(['DELETE /api/channels/10'])
 })
 
+test('上の操作の退出と削除は枠だけにし、塗りの危険色は確かめの窓の中だけにする（#108）', async () => {
+  open()
+  await heading('# 雑談')
+  expect(screen.getByRole('button', { name: '退出する' }).className).toContain('ghost')
+  const remove = screen.getByRole('button', { name: 'チャンネルを削除' })
+  expect(remove.className).toContain('ghost')
+  fireEvent.click(remove)
+  const dialog = screen.getByRole('dialog', { name: '# 雑談 を削除しますか' })
+  expect(within(dialog).getByRole('button', { name: '削除する' }).className).not.toContain('ghost')
+  expect(within(dialog).getByRole('button', { name: 'やめる' }).className).toContain('ghost')
+})
+
 test('非公開への招待は、まだ入っていないメンバーから選ぶ', async () => {
   open('/w/1/c/11')
   await heading('🔒 秘密')

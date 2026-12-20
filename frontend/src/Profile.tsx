@@ -60,8 +60,13 @@ function Profile({ me, onChange }: Props) {
   return (
     <main className="page">
       <form className="card" onSubmit={handleSubmit}>
-        <p>@{me.loginId}</p>
-        <Avatar {...me} alt="自分のアバター" version={version} />
+        <div className="profile-head">
+          <Avatar {...me} alt="自分のアバター" version={version} />
+          <div>
+            <b>{me.displayName}</b>
+            <p className="sub mono">@{me.loginId}</p>
+          </div>
+        </div>
         <label className="field">
           画像を選ぶ <small>JPEG・PNG・WebP・GIF、10MB まで</small>
           <input

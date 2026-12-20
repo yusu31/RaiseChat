@@ -220,10 +220,10 @@ function Frame({ me, onChange, onLogout }: Props) {
       </header>
       {permission === 'default' && (
         <p className="banner">
-          メンションをブラウザの通知で受け取れます{' '}
+          <span>メンションをブラウザの通知で受け取れます</span>
           <button
             type="button"
-            className="btn"
+            className="btn ghost sm"
             onClick={() => void Notification.requestPermission().then(setPermission)}
           >
             通知を許可

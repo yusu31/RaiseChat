@@ -52,7 +52,49 @@ p {
   font-family: var(--font-mono);
   font-size: 20px;
   font-weight: 600;
-  margin: 0 0 8px;
+  margin: 0;
+  color: var(--rc-brand);
+}
+.card .lead {
+  margin: 2px 0 18px;
+  color: var(--rc-text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.87rem;
+}
+.card .lead::before {
+  content: '> ';
+  color: var(--rc-brand);
+}
+.card > .link {
+  display: block;
+  text-align: center;
+  font-size: 0.87rem;
+}
+/* プロフィールの頭: アバターと名前を横に */
+.profile-head {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.profile-head b {
+  display: block;
+  font-size: 1.125rem;
+}
+.field input[type='file'] {
+  padding: 6px;
+  color: var(--rc-text-muted);
+}
+.field input[type='file']::file-selector-button {
+  margin-right: 10px;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 1px var(--rc-input-border);
+  background: transparent;
+  color: var(--rc-text);
+  font: inherit;
+  cursor: pointer;
 }
 .field {
   display: block;
@@ -98,8 +140,50 @@ p {
   background: var(--rc-danger);
   color: var(--rc-on-danger);
 }
+/* 枠だけのボタン: 一覧や上の帯に並ぶ、主でない操作。塗りの危険色は確かめの窓の中だけにする（#108） */
+.btn.ghost {
+  background: transparent;
+  color: var(--rc-text);
+  box-shadow: inset 0 0 0 1px var(--rc-input-border);
+  font-weight: 600;
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+.btn.ghost:active:not(:disabled) {
+  background: var(--rc-hover);
+  translate: 0 1px;
+}
+.btn.ghost:hover:not(:disabled) {
+  filter: none;
+  background: var(--rc-surface);
+}
+.btn.danger.ghost {
+  color: var(--rc-danger);
+  box-shadow: inset 0 0 0 1px var(--rc-danger);
+}
+.btn.sm {
+  min-height: 28px;
+  padding: 3px 10px;
+  font-size: 0.87rem;
+}
+/* 指で触る画面では押せる大きさを確保する */
+@media (pointer: coarse) {
+  .btn.sm {
+    min-height: 40px;
+    padding: 6px 12px;
+  }
+}
 .link {
   color: var(--rc-accent);
+}
+/* 添えの情報（ID・人数・時刻）。数字と ID は等幅 */
+.sub {
+  color: var(--rc-text-muted);
+}
+p.sub {
+  margin: 0;
+}
+.mono {
+  font-family: var(--font-mono);
 }
 .avatar {
   display: grid;
@@ -300,20 +384,44 @@ p {
 .content {
   padding: 16px;
 }
+/* 一覧（メンバー・ブラウズ・検索）: 1 つの枠の中に、細い線で区切った行を並べる */
 .rows {
   list-style: none;
   padding: 0;
+  margin: 12px 0 0;
+  border: 1px solid var(--rc-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.rows:empty {
+  display: none;
 }
 .row {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   align-items: center;
-  background: var(--rc-surface);
-  border: 1px solid var(--rc-border);
-  border-radius: var(--radius-sm);
-  padding: 10px 12px;
-  margin: 6px 0;
+  padding: 10px 14px;
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+.row + .row {
+  border-top: 1px solid var(--rc-border);
+}
+.row:hover,
+.row:focus-within {
+  background: var(--rc-hover);
+}
+/* 役割の札（等幅・小さく）。オーナーだけ色を付ける */
+.role {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--rc-text);
+  padding: 1px 6px;
+  border: 1px solid var(--rc-input-border);
+  border-radius: 2px;
+}
+.role.owner {
+  color: var(--rc-accent);
 }
 .row .avatar {
   width: 36px;
@@ -329,6 +437,10 @@ p {
   display: none;
 }
 .banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
   margin: 0;
   padding: 6px 16px;
   background: var(--rc-surface);
@@ -362,17 +474,15 @@ dialog h2 {
   font-weight: 600;
   margin: 0;
 }
+dialog p {
+  color: var(--rc-text-muted);
+}
 .foot {
   display: flex;
   gap: 8px;
   justify-content: flex-end;
   align-items: center;
-}
-dialog .link {
-  background: none;
-  border: 0;
-  cursor: pointer;
-  text-decoration: underline;
+  margin-top: 18px;
 }
 @media (max-width: 700px) {
   .menu {
@@ -645,6 +755,9 @@ textarea {
   .chip:active:not(:disabled) {
     transform: none;
   }
+  .btn.ghost:active:not(:disabled) {
+    translate: none;
+  }
 }
 .acts .chip {
   border: 0;
@@ -847,6 +960,10 @@ textarea {
   text-decoration: none;
   display: block;
   width: 100%;
+}
+.hit-meta b {
+  color: var(--rc-accent);
+  font-weight: 600;
 }
 
 /* 未読の数（数字は等幅） */
