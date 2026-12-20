@@ -10,6 +10,10 @@
 - 値の正本は `frontend/src/styles/theme.css` の `:root`。12h の値（`src/preview/looks.ts` の `terminalVariants`）と一致することと WCAG は `src/styles/theme.test.ts` が検査する
 - 12h に無いので足した色: 危険 `#F97770`（地に 7.3:1。上の文字 `#160605`）・入力欄の枠 `#456F87`（地と面に 3:1 以上）・メンションの地 `#152D3A`（brand を地に 16%）・幕 `rgba(0,0,0,0.6)`
 - 書体: 本文 Zen Kaku Gothic New（400・700）、見出し・数字は IBM Plex Mono（400・600。日本語は BIZ UD ゴシック／Noto に落ちる）
+- サイドバーのディザ（#108 で判断）: **入れる**。`@paper-design/shaders-react` の Dithering を `SidebarDither.tsx` で遅れて読み込み（別の塊 29.5kB・圧縮後 9.3kB）、動かさない（speed 0）ので描くのは 1 回。WebGL2 が無い環境では描かず地の色のまま。色はトークン `--rc-sidebar`・`--rc-sidebar-dither` から読む
+  - 却下: 画像に焼いて敷く（画面の高さで伸びて点がにじむ）／CSS の繰り返し模様（チープになる。本人の指摘 2026-12-20）／入れない（12h の作風の要素が 1 つ消える）
+- アイコン: lucide-react（導入済み）。文字の記号（☰・＋・#・🔒）をアイコンに替え、読み上げの名前は今までと同じにした（見えない文字で残す）
+- 文字の大きさのトークン `text-sidebar` は `text-nav` に改名（色の `bg-sidebar` と同じ名前で、`cn` の merge が色と大きさを消し合っていた）
 - 下の §1〜§2 は #92 で決めた明るい配色の記録。#108 の片付けの PR で、却下の理由とともに書き直す
 
 ## 1. 色（意味つきのトークン）

@@ -102,8 +102,11 @@ export const kickMember = async (workspaceId: number, loginId: string): Promise<
 
 export type Channel = { id: number; name: string; kind: 'PUBLIC' | 'PRIVATE' }
 
+/** チャンネルの種類の記号。左の一覧はアイコンで見せ、この記号は読み上げの名前に使う */
+export const channelSymbol = (channel: Channel) => (channel.kind === 'PRIVATE' ? '🔒' : '#')
+
 /** 画面に出すチャンネル名（🔒 は非公開） */
-export const channelLabel = (channel: Channel) => `${channel.kind === 'PRIVATE' ? '🔒' : '#'} ${channel.name}`
+export const channelLabel = (channel: Channel) => `${channelSymbol(channel)} ${channel.name}`
 
 export type Dm = { channelId: number; loginId: string; displayName: string; hasAvatar: boolean; left: boolean }
 

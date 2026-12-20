@@ -67,7 +67,7 @@ export function Preview() {
 
 function Sidebar() {
   return (
-    <nav className="flex w-64 shrink-0 flex-col gap-4 border-r border-border bg-sidebar py-3 text-sidebar text-sidebar-text">
+    <nav className="flex w-64 shrink-0 flex-col gap-4 border-r border-border bg-sidebar py-3 text-nav text-sidebar-text">
       <div className="px-4 text-title">RaiseTech 特級</div>
       <Section title="チャンネル">
         {channels.map((c) => (

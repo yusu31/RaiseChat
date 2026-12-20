@@ -25,6 +25,10 @@ test.each(Object.entries(look12h.tokens).filter(([k]) => k !== 'avatars'))('--rc
   expect(v(name).toLowerCase()).toBe(String(value).toLowerCase())
 })
 
+test('サイドバーのディザの色は 12h のシェーダーと同じ', () => {
+  expect([v('sidebar'), v('sidebar-dither')]).toEqual([look12h.shader!.props.colorBack, look12h.shader!.props.colorFront])
+})
+
 test('アバターの地 6 色は 12h の値', () => {
   expect([1, 2, 3, 4, 5, 6].map((i) => v(`avatar-${i}`))).toEqual(look12h.tokens.avatars)
 })

@@ -1,8 +1,10 @@
+import { Compass, Hash, Lock, LogOut, Menu, Plus, UserRound, Users } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useMatch, useNavigate, useParams } from 'react-router'
 import {
   ApiError,
   channelLabel,
+  channelSymbol,
   listChannels,
   listDms,
   listMembers,
@@ -28,6 +30,7 @@ import Profile from './Profile.tsx'
 import { ReadContext } from './read.ts'
 import SearchBox from './SearchBox.tsx'
 import SearchPage from './SearchPage.tsx'
+import SidebarDither from './SidebarDither.tsx'
 import { connectRealtime, type Realtime, type RealtimeEvent } from './realtime.ts'
 
 type Props = { me: Me; onChange: (me: Me) => void; onLogout: () => void }
@@ -210,7 +213,7 @@ function Frame({ me, onChange, onLogout }: Props) {
           aria-label="メニュー"
           onClick={() => setMenuAt(menuAt === location.key ? undefined : location.key)}
         >
-          ☰
+          <Menu aria-hidden className="icon" />
         </button>
         <h1>{title}</h1>
         {currentWorkspace && <SearchBox key={currentWorkspace.id} workspaceId={currentWorkspace.id} />}
@@ -238,6 +241,7 @@ function Frame({ me, onChange, onLogout }: Props) {
 
   return (
     <div className={menuAt === location.key ? 'app nav' : 'app'}>
+      <SidebarDither />
       <aside className="side">
         <select
           aria-label="ワークスペース"
@@ -259,16 +263,21 @@ function Frame({ me, onChange, onLogout }: Props) {
             <h2>チャンネル</h2>
             {list?.map((c) => (
               <NavLink key={c.id} className="item" to={`/w/${current}/c/${c.id}`}>
-                {channelLabel(c)}
+                {c.kind === 'PRIVATE' ? <Lock aria-hidden className="icon" /> : <Hash aria-hidden className="icon" />}
+                {/* 文字と読み上げの名前は今までどおり「# 名前」「🔒 名前」（channelLabel）。記号はアイコンが見せるので、文字の記号は見えなくする */}
+                <span className="sr-only">{channelSymbol(c)}</span>{' '}
+                <span className="label">{c.name}</span>
                 <Badge count={counts.find((u) => u.channelId === c.id)} mentions={showMentions} />
               </NavLink>
             ))}
             <NavLink className="item" to={`/w/${current}/browse`}>
+              <Compass aria-hidden className="icon" />
               公開チャンネルを探す
             </NavLink>
             {currentWorkspace.isOwner && (
               <button type="button" className="item" onClick={() => setAddingChannel(true)}>
-                ＋ チャンネルを追加
+                <Plus aria-hidden className="icon" />
+                <span className="sr-only">＋</span> チャンネルを追加
               </button>
             )}
             {loaded && (
@@ -284,16 +293,19 @@ function Frame({ me, onChange, onLogout }: Props) {
             )}
             <h2>ワークスペース</h2>
             <Link className="item" to={`/w/${current}/members`}>
+              <Users aria-hidden className="icon" />
               メンバー一覧
             </Link>
           </>
         )}
         <h2>自分</h2>
         <Link className="item" to="/profile">
+          <UserRound aria-hidden className="icon" />
           {me.displayName}
           {me.statusText && `・${me.statusText}`}
         </Link>
         <button type="button" className="item" onClick={onLogout}>
+          <LogOut aria-hidden className="icon" />
           ログアウト
         </button>
       </aside>
