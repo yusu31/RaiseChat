@@ -29,6 +29,7 @@ function Messages({ channelId, loginId, listen, readOnly = false }: Props) {
   const [gap, setGap] = useState(false)
   // 新着を受け取る側は state ではなくこちらを見る。state は描き直して effect を付け直すまで古い値のままで、
   // その間に届いた新着を、読み切っていない一覧に混ぜてしまうため（#112）
+  // 読み込みの途中は前の値のまま。途中で捨てた新着も、取り直した一覧に入っているので漏れない
   const gapNow = useRef(false)
   const end = useRef<HTMLDivElement>(null)
   const lastId = messages?.at(-1)?.id
