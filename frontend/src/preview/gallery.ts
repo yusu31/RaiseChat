@@ -1,5 +1,5 @@
 // 作風の見本帳（design-looks.html）を組み立てる。Issue #102。値と数字は looks.ts から読む（手で書き写さない）
-import { checkLook, looks, type FontKey, type Look, type ShaderKind, type TextureName } from './looks'
+import { checkLook, looks, terminalVariants, type FontKey, type Look, type ShaderKind, type TextureName } from './looks'
 
 const shaderName: Record<ShaderKind, string> = {
   paper: '紙の繊維とよれ（GPU）', grain: '粒子つきのグラデーション（GPU）', mesh: '動くメッシュグラデーション（GPU）',
@@ -36,10 +36,18 @@ function wcag(l: Look): string {
   return `文字 ${mark(text, 4.5)}・部品 ${mark(part, 3)}（基準 4.5・3）`
 }
 
+// ?set=12 で、作風 12 とその色違い 10 案（Issue #106）を並べる
+const set12 = new URLSearchParams(location.search).get('set') === '12'
+const shown = set12 ? [looks.find((l) => l.id === '12')!, ...terminalVariants] : looks
+if (set12) {
+  document.title = 'RaiseChat 作風 12 の色違い（開発サーバーだけ）'
+  document.querySelector('h1')!.textContent = '作風 12「端末の燐光」の色違い（元の緑＋10 案）'
+}
+
 function render(state: string) {
   io.disconnect()
   const q = state === 'empty' ? '&empty=1' : '&hover=1'
-  document.getElementById('grid')!.innerHTML = looks
+  document.getElementById('grid')!.innerHTML = shown
     .map((l) => {
       const t = l.tokens
       const src = `design-preview.html?look=${l.id}${q}`
