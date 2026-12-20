@@ -1,5 +1,7 @@
-/** 人ごとのアバターの地（theme.css の --rc-avatar-1〜6）。ログイン ID で決めるので、どの画面でも同じ人は同じ色 */
-// 飾りなので、値が欠けていても画面を落とさない（欠けたら 1 色目）
+/**
+ * 人ごとのアバターの地の番号（1〜6。theme.css の --rc-avatar-1〜6）。ログイン ID で決めるので、どの画面でも同じ人は同じ色。
+ * 飾りなので、値が欠けていても画面を落とさない（欠けたら 1 色目）
+ */
 export function toneOf(loginId: string | undefined): number {
   let h = 0
   for (const c of loginId ?? '') h = (h * 31 + c.codePointAt(0)!) >>> 0

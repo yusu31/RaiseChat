@@ -4,6 +4,7 @@ import { Link, Navigate, NavLink, Route, Routes, useLocation, useMatch, useNavig
 import {
   ApiError,
   channelLabel,
+  channelSymbol,
   listChannels,
   listDms,
   listMembers,
@@ -264,7 +265,7 @@ function Frame({ me, onChange, onLogout }: Props) {
               <NavLink key={c.id} className="item" to={`/w/${current}/c/${c.id}`}>
                 {c.kind === 'PRIVATE' ? <Lock aria-hidden className="icon" /> : <Hash aria-hidden className="icon" />}
                 {/* 文字と読み上げの名前は今までどおり「# 名前」「🔒 名前」（channelLabel）。記号はアイコンが見せるので、文字の記号は見えなくする */}
-                <span className="sr-only">{channelLabel(c).split(' ', 1)[0]}</span>{' '}
+                <span className="sr-only">{channelSymbol(c)}</span>{' '}
                 <span className="label">{c.name}</span>
                 <Badge count={counts.find((u) => u.channelId === c.id)} mentions={showMentions} />
               </NavLink>
