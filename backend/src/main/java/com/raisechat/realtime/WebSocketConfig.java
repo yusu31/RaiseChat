@@ -63,6 +63,8 @@ class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 				.setHeartbeatValue(new long[] { 10_000, 10_000 });
 		// これが無いと、続けて配った通知が画面に順番どおり届かない
 		broker.setPreservePublishOrder(true);
+		// 購読の受け付け済みの返事（ReadyController）の宛先
+		broker.setApplicationDestinationPrefixes("/app");
 	}
 
 	@Override
@@ -78,6 +80,12 @@ class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 	@Override
 	public void configureClientInboundChannel(ChannelRegistration inbound) {
 		inbound.interceptors(subscriptionGuard);
+		// 受け取った物の処理（ブローカーへの購読の登録・/app/ready の返事）を 1 本の列で、来た順に行う。
+		// これで /app/ready の返事が届いたときには、同じ接続でその前に送った購読が登録済みになる（#112・design.md §4.2）。
+		// 確認（CSRF・SubscriptionGuard）は受け取ったスレッドで先に走るので、断ったときは今までどおり ERROR が返る。
+		// setPreserveReceiveOrder は使わない: 確認の例外が Spring の中でログに書かれるだけになり、画面が返事を待ち続けた。
+		// 受け取るのは CONNECT と購読だけ（書き込みは REST）で、少人数の規模なので 1 本で足りる
+		inbound.taskExecutor().corePoolSize(1).maxPoolSize(1);
 	}
 
 	@Override

@@ -107,7 +107,8 @@ function Frame({ me, onChange, onLogout }: Props) {
         setChannelVersion((v) => v + 1)
       } else if (event.type === 'MEMBERSHIP_CHANGED') setChannelVersion((v) => v + 1)
       else {
-        if (['MESSAGE_CREATED', 'MESSAGE_DELETED', 'MENTIONED'].includes(event.type)) setUnreadVersion((v) => v + 1)
+        // 購読の前に配られた分も未読の数に入れる
+        if (['MESSAGE_CREATED', 'MESSAGE_DELETED', 'MENTIONED', 'SUBSCRIBED'].includes(event.type)) setUnreadVersion((v) => v + 1)
         if (event.type === 'MENTIONED') onMention.current(event)
         tell(event)
       }

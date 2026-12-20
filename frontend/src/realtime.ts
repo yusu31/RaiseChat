@@ -18,6 +18,8 @@ export type RealtimeEvent =
     }
   /** つながった（つなぎ直しを含む）。届かなかった分は一覧を取り直して埋める */
   | { type: 'CONNECTED' }
+  /** 新しく購読したチャンネルを、サーバーが受け付けた。購読の前に配られた分は一覧を取り直して埋める（#112） */
+  | { type: 'SUBSCRIBED'; channelIds: number[] }
 
 export type Realtime = { setChannels: (ids: number[]) => void; close: () => void }
 
@@ -28,6 +30,13 @@ export function connectRealtime(onEvent: (event: RealtimeEvent) => void): Realti
   let wanted: number[] = []
   const subscriptions = new Map<number, StompSubscription>()
   const receive = (frame: IMessage) => onEvent(JSON.parse(frame.body) as RealtimeEvent)
+  // サーバーは同じ接続から来た物を順に処理するので、この返事が来たときには、その前に送った購読が登録済み（design.md §4.2）
+  const whenReady = (then: () => void) => {
+    const subscription = client.subscribe('/app/ready', () => {
+      subscription.unsubscribe()
+      then()
+    })
+  }
 
   const client = new Client({
     brokerURL: `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`,
@@ -42,8 +51,8 @@ export function connectRealtime(onEvent: (event: RealtimeEvent) => void): Realti
       subscriptions.clear()
       client.subscribe('/user/queue/notifications', receive)
       client.subscribe('/user/queue/dm', receive)
-      // 切られた直後は一覧が古いことがあるので、購読の前に取り直してもらう
-      onEvent({ type: 'CONNECTED' })
+      // 切られていた間の分は一覧を取り直して埋める。購読が受け付けられる前に取り直すと、その間に配られた分が抜ける
+      whenReady(() => onEvent({ type: 'CONNECTED' }))
     },
   })
 
@@ -55,9 +64,9 @@ export function connectRealtime(onEvent: (event: RealtimeEvent) => void): Realti
         subscriptions.delete(id)
       }
     }
-    for (const id of wanted) {
-      if (!subscriptions.has(id)) subscriptions.set(id, client.subscribe(`/topic/channels/${id}`, receive))
-    }
+    const added = wanted.filter((id) => !subscriptions.has(id))
+    for (const id of added) subscriptions.set(id, client.subscribe(`/topic/channels/${id}`, receive))
+    if (added.length > 0) whenReady(() => onEvent({ type: 'SUBSCRIBED', channelIds: added }))
   }
 
   client.activate()
