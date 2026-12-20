@@ -1,21 +1,31 @@
 // 作風の見本帳（design-looks.html）を組み立てる。Issue #102。値と数字は looks.ts から読む（手で書き写さない）
-import { checkLook, looks, type Look } from './looks'
+import { checkLook, looks, type FontKey, type Look, type ShaderKind, type TextureName } from './looks'
 
-const kindName: Record<string, string> = {
-  dots: '点', grid: '方眼', blueprint: '図面の方眼', stripes: '斜めの縞', checker: '市松', seigaiha: '青海波',
-  asanoha: '麻の葉', washi: '和紙の繊維', scan: '走査線', topo: '等高線', stars: '星', halftone: '網点',
-  linen: '麻布の織り目', squiggle: '波線と丸',
+const shaderName: Record<ShaderKind, string> = {
+  paper: '紙の繊維とよれ（GPU）', grain: '粒子つきのグラデーション（GPU）', mesh: '動くメッシュグラデーション（GPU）',
+  staticMesh: '静止したメッシュグラデーション（GPU）', dither: 'ディザ（GPU）', dotGrid: '大きさと濃さに幅のある点（GPU）',
+  warp: 'ゆがみ模様（GPU）', waves: '同じ色の濃淡の波（GPU）', godRays: '光の筋（GPU）',
 }
-const fontName = { sans: 'ゴシック', serif: '明朝', mono: '等幅', kyokasho: '教科書体' }
+const textureName: Record<TextureName, string> = { paper: '水彩紙', crumple: 'しわの紙', kraft: 'クラフト紙', linen: 'リネン', tweed: 'ツイード' }
+const fontName: Record<FontKey, string> = {
+  sans: 'Noto Sans JP', zenKaku: 'Zen Kaku Gothic New', zenMincho: 'Zen Old Mincho', shippori: 'しっぽり明朝', klee: 'Klee One',
+  dot: 'DotGothic16', rounded: 'M PLUS Rounded 1c', plex: 'IBM Plex Mono', decol: 'Kaisei Decol',
+}
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
 
 function traits(l: Look): string {
-  const pats = [l.sidebarPattern, l.mainPattern].filter((p) => p).map((p) => kindName[p!.kind])
-  const extra = [l.frameBg && 'グラデーション', l.glass && 'すりガラス', l.marginLine && '余白線'].filter(Boolean)
+  const parts = [
+    l.shader && shaderName[l.shader.kind],
+    l.sidebarTexture && `サイドバーに実写の${textureName[l.sidebarTexture.name]}`,
+    l.mainTexture && `本文に実写の${textureName[l.mainTexture.name]}`,
+    (l.mainPattern || l.sidebarPattern) && '方眼',
+    l.light && '上端の光',
+    l.glass && 'すりガラス',
+  ].filter(Boolean)
   const shape = `角丸 ${l.shape.panelRadius}px・アバター${{ circle: '丸', square: '四角', squircle: '角丸の四角' }[l.shape.avatar]}`
-  const font = `本文 ${fontName[l.font ?? 'sans']}${l.headFont ? `・見出し ${fontName[l.headFont]}` : ''}`
-  return [[...pats, ...extra].join('・') || '模様なし', shape, font].join(' ／ ')
+  const font = `本文 ${fontName[l.font]}・見出し ${fontName[l.headFont]}`
+  return [parts.join('・') || '何も敷かない', shape, font].join(' ／ ')
 }
 
 function wcag(l: Look): string {
@@ -27,6 +37,7 @@ function wcag(l: Look): string {
 }
 
 function render(state: string) {
+  io.disconnect()
   const q = state === 'empty' ? '&empty=1' : '&hover=1'
   document.getElementById('grid')!.innerHTML = looks
     .map((l) => {
@@ -36,7 +47,7 @@ function render(state: string) {
         .map((c) => `<span style="background:${c}" title="${c}"></span>`)
         .join('')
       return `<article>
-        <div class="cell"><iframe loading="lazy" src="${src}" title="${esc(l.name)}" tabindex="-1"></iframe><a href="${src}" target="_blank" rel="noopener" aria-label="${esc(l.id + ' ' + l.name)}を開く"></a></div>
+        <div class="cell"><iframe data-src="${src}" title="${esc(l.name)}" tabindex="-1"></iframe><a href="${src}" target="_blank" rel="noopener" aria-label="${esc(l.id + ' ' + l.name)}を開く"></a></div>
         <div class="body">
           <div class="title"><span class="num">${l.id}</span>${esc(l.name)}</div>
           <div class="who">${esc(l.designer)}</div>
@@ -52,7 +63,20 @@ function render(state: string) {
     })
     .join('')
   fit()
+  document.querySelectorAll('iframe[data-src]').forEach((f) => io.observe(f))
 }
+
+// シェーダーは 1 枚ごとに WebGL を使う。ブラウザが同時に持てる数（16 前後）を超えないよう、見えている枠だけ読み込み、離れたら外す
+const io = new IntersectionObserver(
+  (entries) => {
+    for (const e of entries) {
+      const f = e.target as HTMLIFrameElement
+      const want = e.isIntersecting ? f.dataset.src! : 'about:blank'
+      if (f.getAttribute('src') !== want) f.setAttribute('src', want)
+    }
+  },
+  { rootMargin: '150px 0px' },
+)
 
 // iframe（1280×800）を枠の幅に合わせて縮める
 function fit() {

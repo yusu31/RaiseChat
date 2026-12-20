@@ -45,6 +45,10 @@ Phase 2・3 で選んでいなかったため、見た目の作り直しの前�
 | アイコン | lucide-react | 1.94.0 | shadcn/ui の既定。線の太さがそろった 1 つの部品で、今の絵文字（📎 など）を置き換える。FitLog で使った | 比較済み（下の却下案） |
 | クラス名の結合 | cn（shadcn/ui の公式）・class-variance-authority | 0.5.2・0.7.1 | shadcn/ui の CLI が部品と一緒に入れる。`cn` は clsx＋tailwind-merge の 2 つを 1 つにした物（出典: npm の maintainer が shadcn、リポジトリ github.com/shadcn-ui/cn、README「It replaces tailwind-merge and clsx」。2026-12-18 確認。Node 22 以上が要る＝手元・CI とも 24）。動きは `src/lib/utils.test.ts` で確かめる | 比較なし（CLI が選ぶ。clsx＋tailwind-merge は役目が重なるので外した） |
 | 書体 | Noto Sans JP（`@fontsource-variable/noto-sans-jp`。OFL-1.1） | 5.3.2 | 日本語と英数字が 1 つの書体でそろう。自分の配信で読み込み、文字の範囲ごとに分けて配られる。今は `M PLUS Rounded 1c` を指定しているが読み込んでいない | 比較済み（[design-system.md](design-system.md) §2 の却下案） |
+| 見本の質感（開発サーバーの見本だけ。Issue #104） | `@paper-design/shaders-react`（Apache-2.0） | 0.0.84（0.0.x のため版を固定） | 紙の繊維・粒子つきグラデーション・メッシュ・ディザ・光線を GPU で描く。CSS の繰り返しや自作の簡単な SVG はフリー素材のように見えると本人に却下された（#102）。本番の画面に使うかは作風を決めた後に判断する | 比較済み（下の却下案・Obsidian `Projects/RaiseChat/2026-12-20_作風の作り直しの調査.md`） |
+| 見本の書体（同上） | `@fontsource` の Zen Kaku Gothic New・Zen Old Mincho・しっぽり明朝・Klee One・DotGothic16・M PLUS Rounded 1c・IBM Plex Mono・Kaisei Decol（すべて OFL-1.1） | 5.3.x | 作風ごとに書体を変える（#102 は書体がほぼ同じで差が出なかった）。作風を決めたら使う書体だけ残す | 比較済み（同上） |
+| 見本のアイコン（同上） | `@phosphor-icons/react`（MIT） | 2.1.10 | 同じ形で太さが 6 段（細線・2 色・塗りなど）あり、作風に合わせて空の状態の絵を組める。lucide は太さの段が無い | 比較済み（同上） |
+| 見本の実写の質感（同上） | ambientCG の Paper001・Paper003・Paper004・Fabric036・Fabric066（CC0 1.0） | ― | 紙・布の実写。白黒にして濃さの幅をそろえ、512px の WebP（合計約 200KB）にして `frontend/src/preview/textures/` に同梱。出典は同じ場所の LICENSE.md | 比較済み（同上） |
 
 ライブラリの細かい部品（ルーター・データ取得・マークダウンの表示・ファイルの種類の判定など）は、使う機能を作る Phase で比較して足す。
 
@@ -54,6 +58,10 @@ Phase 2・3 で選んでいなかったため、見た目の作り直しの前�
 | 技術 | 理由 |
 |---|---|
 | Next.js + NestJS | 前の制作物で経験済み。今回は Java / Spring Boot を深める |
+| Magic UI・Aceternity UI（見本の質感） | Magic UI は入れ方のコマンドを公式で確認できず、Aceternity UI はライセンスの原文を取得できなかった（#104 の調査） |
+| unDraw（空の状態のイラスト） | 帰属表示は不要だが、素材集としての再配布が禁止。公開リポジトリへの同梱が抵触するおそれ |
+| 和柄の素材集（freesvg.org など） | 使ってよいと確かめられる質の高いセットが見つからなかった。ジェネレータ系は規約が明文化されていない |
+| Hero Patterns | CC BY 4.0 で帰属表示が必須。幾何学の繰り返しは #102 で「フリー素材みたい」と却下された作りそのもの |
 | 既成のチャット基盤（サービス） | 認証・権限・DB の設計が課題の目的なので、任せると学べない |
 | Spring Boot 4.0／3.5 | 4.0 の無償サポートは 2026-12-31、3.5 は 2026-06-30 で終わる |
 | TypeScript 7.0 | 型つきの lint（typescript-eslint）が 6.1 未満までしか対応していない（2026-12-17） |
