@@ -113,6 +113,21 @@ p {
   font-size: 28px;
   font-weight: 700;
 }
+.avatar[data-tone='2'] {
+  background: var(--rc-avatar-2);
+}
+.avatar[data-tone='3'] {
+  background: var(--rc-avatar-3);
+}
+.avatar[data-tone='4'] {
+  background: var(--rc-avatar-4);
+}
+.avatar[data-tone='5'] {
+  background: var(--rc-avatar-5);
+}
+.avatar[data-tone='6'] {
+  background: var(--rc-avatar-6);
+}
 .error {
   color: var(--rc-danger);
   font-weight: 700;
@@ -426,13 +441,20 @@ fieldset {
 }
 .composer {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: flex-end;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 6px;
+  background: var(--rc-surface);
+  border: 1px solid var(--rc-input-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-panel);
+}
+.composer:focus-within {
+  border-color: var(--rc-brand);
 }
 .composer .error {
-  width: 100%;
-  margin: 0;
+  margin: 0 6px;
 }
 textarea {
   flex: 1;
@@ -445,12 +467,27 @@ textarea {
   border-radius: var(--radius-sm);
 }
 .composer textarea {
-  width: auto;
   min-width: 0;
+  min-height: 40px;
+  background: transparent;
+  border: 0;
+  outline: none;
+  resize: none;
+  padding: 6px;
 }
-.row .link,
-.log > .link,
-.thread .actions .link {
+.composer-foot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.composer-foot .btn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+}
+.log > .link {
   background: none;
   border: 0;
   cursor: pointer;
@@ -470,6 +507,56 @@ textarea {
   border-left: 1px solid var(--rc-border);
   padding-left: 12px;
 }
+.thread-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--rc-border);
+}
+.thread-head h2 {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* メッセージの行（12h）: 枠の無い行。hover で地を一段明るく */
+.msg {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+.msg:hover,
+.msg:focus-within {
+  background: var(--rc-hover);
+}
+.msg .avatar {
+  width: 36px;
+  height: 36px;
+  font-size: 15px;
+  flex: none;
+}
+.msg .meta {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+.msg time,
+.msg small {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--rc-text-muted);
+}
+.msg.hit {
+  outline: 2px solid var(--rc-brand);
+  outline-offset: -2px;
+}
 .tools {
   display: flex;
   flex-wrap: wrap;
@@ -477,16 +564,123 @@ textarea {
   align-items: center;
   margin-top: 4px;
 }
+/* 行の右上の操作。マウスでは hover・focus で出し、触る画面（hover が無い）ではいつも出す */
+.acts {
+  position: absolute;
+  top: -10px;
+  right: 10px;
+  z-index: 1;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--rc-surface);
+  border: 1px solid var(--rc-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-menu);
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-standard);
+}
+.acts:empty {
+  display: none;
+}
+.msg:hover .acts,
+.msg:focus-within .acts {
+  opacity: 1;
+}
+/* 触る画面では本文の下に並べる（本文の幅を削らない。46px＝アバター 36px＋間 10px） */
+@media (hover: none) {
+  .msg {
+    flex-wrap: wrap;
+  }
+  .msg .who {
+    flex-basis: calc(100% - 46px);
+  }
+  .acts {
+    position: static;
+    opacity: 1;
+    margin-left: 46px;
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
+  /* 指で押す大きさ（32px） */
+  .act,
+  .acts .chip {
+    min-width: 32px;
+    height: 32px;
+  }
+}
+.act {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 2px;
+  color: var(--rc-text-muted);
+  cursor: pointer;
+}
+.act:hover,
+.act:active {
+  background: var(--rc-selected);
+  color: var(--rc-text);
+}
+.act:active,
+.chip:active:not(:disabled) {
+  transform: scale(0.94);
+}
+@media (prefers-reduced-motion: reduce) {
+  .msg,
+  .acts {
+    transition: none;
+  }
+  .act:active,
+  .chip:active:not(:disabled) {
+    transform: none;
+  }
+}
+.acts .chip {
+  border: 0;
+  background: none;
+  height: 28px;
+  padding: 0 6px;
+}
 .chip {
   border: 1px solid var(--rc-border);
-  background: var(--rc-surface);
+  background: var(--rc-bg);
   border-radius: var(--radius-sm);
   padding: 0 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 22px;
   cursor: pointer;
+}
+.chip:hover:not(:disabled) {
+  border-color: var(--rc-input-border);
 }
 .chip[aria-pressed='true'] {
   border-color: var(--rc-brand);
   background: var(--rc-mention-bg);
+}
+.replies {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px;
+  background: none;
+  border: 0;
+  border-radius: 2px;
+  color: var(--rc-accent);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.replies:hover {
+  background: var(--rc-surface);
+  text-decoration: underline;
 }
 .at {
   background: var(--rc-mention-bg);
@@ -574,12 +768,7 @@ textarea {
 
 /* 添付 */
 .attach {
-  cursor: pointer;
-  font-size: 1.5rem;
-  padding: 6px;
-  border-radius: var(--radius-sm);
   position: relative;
-  align-self: center;
 }
 .attach input {
   position: absolute;
@@ -591,8 +780,21 @@ textarea {
 .attach:focus-within {
   outline: 2px solid var(--rc-sidebar-focus);
 }
+.chosen li {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: 8px;
+  background: var(--rc-bg);
+  border: 1px solid var(--rc-border);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+}
+.chosen .act {
+  width: 22px;
+  height: 22px;
+}
 .chosen {
-  width: 100%;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -641,9 +843,6 @@ textarea {
   text-decoration: none;
   display: block;
   width: 100%;
-}
-.row.hit {
-  outline: 2px solid var(--rc-brand);
 }
 
 /* 未読の数（数字は等幅） */

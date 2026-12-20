@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App.tsx'
+import { toneOf } from './Avatar.tsx'
 import type { Message } from './api.ts'
 import type { RealtimeEvent } from './realtime.ts'
 
@@ -288,4 +289,26 @@ test('メンションになった ID だけを強調する', async () => {
   const body = (await item('sato')).querySelector('.body')!
   expect([...body.querySelectorAll('.at')].map((e) => e.textContent)).toEqual(['@Yamada'])
   expect(body.textContent).toBe('@Yamada と @dare と a@yamada')
+})
+
+// 12h の形（#108 の 3 本目）。見た目のうち、壊れると困る所（読み上げ・人ごとの色・機械が読む時刻）だけを確かめる
+test('行の頭に人ごとの色のアバター。名前と二重に読み上げない。時刻は機械が読める形', async () => {
+  open()
+  const row = await item('自分の投稿')
+  const avatar = row.querySelector<HTMLElement>('.avatar')!
+  expect(avatar.getAttribute('aria-hidden')).toBe('true')
+  expect(avatar.dataset.tone).toBe(String(toneOf('yamada')))
+  expect(row.querySelector('time')?.getAttribute('datetime')).toBe('2026-12-17T03:00:00Z')
+})
+
+test('返信・編集・削除・添付は名前つきのアイコン。送信は文字も残す', async () => {
+  open()
+  const mine = within(await item('自分の投稿'))
+  for (const name of ['返信', '編集', '削除']) {
+    const button = mine.getByRole('button', { name })
+    expect(button.querySelector('svg'), name).toBeTruthy()
+    expect(button.getAttribute('title'), name).toBe(name)
+  }
+  expect(screen.getByLabelText('ファイルを添付').closest('label')!.querySelector('svg')).toBeTruthy()
+  expect(screen.getByRole('button', { name: '送信' }).textContent).toBe('送信')
 })
