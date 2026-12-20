@@ -22,3 +22,19 @@ export function applyEvent(list: Message[], event: RealtimeEvent): Message[] {
       return list
   }
 }
+
+/**
+ * 読み込みの答えに、読み込みの途中に届いた知らせを届いた順に重ねる（#112）。
+ * 新着は accept が true のものだけ足す（置き場が違う返信や、間が抜けるときを呼ぶ側が決める）
+ */
+export function replay(list: Message[], events: RealtimeEvent[] | null, accept: (message: Message) => boolean) {
+  return (events ?? []).reduce(
+    (current, event) =>
+      event.type === 'MESSAGE_CREATED'
+        ? accept(event.message)
+          ? merge(current, [event.message])
+          : current
+        : applyEvent(current, event),
+    list,
+  )
+}

@@ -1,11 +1,12 @@
 import { X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { listReplies, type Message } from './api.ts'
 import Composer from './Composer.tsx'
 import MessageItem from './MessageItem.tsx'
-import { applyEvent, merge } from './messageList.ts'
+import { applyEvent, merge, replay } from './messageList.ts'
 import { useMarkRead } from './read.ts'
 import type { Listen } from './Messages.tsx'
+import type { RealtimeEvent } from './realtime.ts'
 
 type Props = {
   parent: Message
@@ -23,14 +24,22 @@ function Thread({ parent, loginId, listen, readOnly, onParentChanged, onParentRe
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0)
 
+  // 読み込みの途中に届いた知らせ。読み込んでいないときは null（Messages.tsx と同じ。#112）
+  const arrived = useRef<RealtimeEvent[] | null>(null)
+
   useEffect(() => {
     let stale = false
+    arrived.current = []
     listReplies(parent.id).then(
       (list) => {
-        if (!stale) setReplies(list)
+        if (stale) return
+        setReplies(replay(list, arrived.current, (m) => m.parentId === parent.id))
+        arrived.current = null
       },
       (e: Error) => {
-        if (!stale) setError(e.message)
+        if (stale) return
+        arrived.current = null
+        setError(e.message)
       },
     )
     return () => {
@@ -42,12 +51,15 @@ function Thread({ parent, loginId, listen, readOnly, onParentChanged, onParentRe
     () =>
       listen((event) => {
         if (event.type === 'CONNECTED') setVersion((v) => v + 1)
-        else if (event.type === 'MEMBERSHIP_CHANGED') return
+        else if (event.type === 'SUBSCRIBED') {
+          if (event.channelIds.includes(parent.channelId)) setVersion((v) => v + 1)
+        } else if (event.type === 'MEMBERSHIP_CHANGED') return
+        else if (arrived.current) arrived.current.push(event)
         else if (event.type === 'MESSAGE_CREATED') {
           if (event.message.parentId === parent.id) setReplies((list) => merge(list, [event.message]))
         } else setReplies((list) => applyEvent(list, event))
       }),
-    [parent.id, listen],
+    [parent.id, parent.channelId, listen],
   )
 
   // 返信のメンションは、スレッドを開くと読んだことになる

@@ -10,11 +10,12 @@ import org.springframework.messaging.simp.SimpMessageType;
 import org.springframework.messaging.support.ChannelInterceptor;
 import org.springframework.stereotype.Component;
 
-/** 入口の確認: 決まった 3 つの形の購読だけを通し、画面からの SEND はすべて断る（design.md §4.2） */
+/** 入口の確認: 決まった 4 つの形の購読だけを通し、画面からの SEND はすべて断る（design.md §4.2） */
 @Component
 class SubscriptionGuard implements ChannelInterceptor {
 
-	private static final Set<String> USER_QUEUES = Set.of("/user/queue/dm", "/user/queue/notifications");
+	// 受け付け済みの返事（/app/ready）はチャンネルの情報を返さないので、ログインしていれば誰でもよい
+	private static final Set<String> FIXED = Set.of("/user/queue/dm", "/user/queue/notifications", "/app/ready");
 
 	private final AccessPolicy access;
 
@@ -39,7 +40,7 @@ class SubscriptionGuard implements ChannelInterceptor {
 		if (destination == null) {
 			return false;
 		}
-		if (USER_QUEUES.contains(destination)) {
+		if (FIXED.contains(destination)) {
 			return true;
 		}
 		Long channelId = Destinations.channelId(destination);

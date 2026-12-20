@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router'
 import { listAround, listMessages, type Message } from './api.ts'
 import Composer from './Composer.tsx'
 import MessageItem from './MessageItem.tsx'
-import { applyEvent, merge } from './messageList.ts'
+import { applyEvent, merge, replay } from './messageList.ts'
 import { useMarkRead } from './read.ts'
 import type { RealtimeEvent } from './realtime.ts'
 import Thread from './Thread.tsx'
@@ -31,23 +31,31 @@ function Messages({ channelId, loginId, listen, readOnly = false }: Props) {
   // その間に届いた新着を、読み切っていない一覧に混ぜてしまうため（#112）
   // 読み込みの途中は前の値のまま。途中で捨てた新着も、取り直した一覧に入っているので漏れない
   const gapNow = useRef(false)
+  // 読み込みの途中に届いたこのチャンネルの知らせ。読み込んでいないときは null
+  const arrived = useRef<RealtimeEvent[] | null>(null)
   const end = useRef<HTMLDivElement>(null)
   const lastId = messages?.at(-1)?.id
   const parent = messages?.find((m) => String(m.id) === params.get('thread'))
 
   useEffect(() => {
     let stale = false
+    // 読み込みの途中に届いた知らせは、答えが来たら上に重ねる。答えは途中の時点の中身なので、置きかえると消える（#112）
+    arrived.current = []
     const load = around ? listAround(channelId, around) : listMessages(channelId)
     load.then(
       (page) => {
         if (stale) return
-        setMessages(merge([], page))
-        setHasMore(around ? page.filter((m) => m.id <= around).length === HALF : page.length === PAGE)
         gapNow.current = around !== undefined && page.filter((m) => m.id > around).length > HALF
+        // 後ろを読み切っていないときは新着を足さない（間が抜けるため）
+        setMessages(replay(merge([], page), arrived.current, (m) => m.parentId === null && !gapNow.current))
+        arrived.current = null
+        setHasMore(around ? page.filter((m) => m.id <= around).length === HALF : page.length === PAGE)
         setGap(gapNow.current)
       },
       (e: Error) => {
-        if (!stale) setError(e.message)
+        if (stale) return
+        arrived.current = null
+        setError(e.message)
       },
     )
     return () => {
@@ -59,7 +67,10 @@ function Messages({ channelId, loginId, listen, readOnly = false }: Props) {
     () =>
       listen((event) => {
         if (event.type === 'CONNECTED') setVersion((v) => v + 1)
-        else if (event.type === 'MEMBERSHIP_CHANGED' || event.channelId !== channelId) return
+        else if (event.type === 'SUBSCRIBED') {
+          if (event.channelIds.includes(channelId)) setVersion((v) => v + 1)
+        } else if (event.type === 'MEMBERSHIP_CHANGED' || event.channelId !== channelId) return
+        else if (arrived.current) arrived.current.push(event)
         else if (event.type === 'MESSAGE_CREATED') {
           // 返信はスレッドの中に出す
           // 間が抜けるので、後ろを読み切っていないときは足さない

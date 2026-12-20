@@ -26,6 +26,9 @@ let replies: Message[] = []
 let channels = [{ id: 10, name: '雑談', kind: 'PUBLIC' }]
 let sent: string[] = []
 let failWith: string | null = null
+// 一覧の読み込みを止めておく（答えの中身は呼ばれた時点の stored）
+let holdList: Promise<void> | null = null
+let listStarted = 0
 
 const message = (id: number, loginId: string, body: string, editedAt: string | null = null): Message => ({
   id,
@@ -47,6 +50,8 @@ beforeEach(() => {
   replies = []
   sent = []
   failWith = null
+  holdList = null
+  listStarted = 0
   subscribed = []
   document.cookie = 'XSRF-TOKEN=token-1'
   vi.stubGlobal('fetch', (path: string, init: RequestInit = {}) => {
@@ -58,14 +63,20 @@ beforeEach(() => {
     if (path === '/api/me') return reply(200, me)
     if (path === '/api/workspaces') return reply(200, [{ id: 1, name: '開発チーム', isOwner: false }])
     if (path === '/api/workspaces/1/channels') return reply(200, channels)
-    if (method === 'GET' && path.endsWith('/replies')) return reply(200, replies)
+    if (method === 'GET' && path.endsWith('/replies')) {
+      const list = replies
+      return holdList ? holdList.then(() => reply(200, list)) : reply(200, list)
+    }
     if (path.includes('/reactions/')) {
       sent.push(`${method} ${decodeURIComponent(path)}`)
       return reply(204)
     }
     if (method === 'GET') {
       const before = Number(new URL(path, 'http://x').searchParams.get('before') ?? Infinity)
-      return reply(200, stored.filter((m) => m.id < before).reverse().slice(0, 50))
+      const page = stored.filter((m) => m.id < before).reverse().slice(0, 50)
+      if (!path.startsWith('/api/channels/10/messages') || !holdList) return reply(200, page)
+      listStarted++
+      return holdList.then(() => reply(200, page))
     }
     const request = typeof init.body === 'string' ? (JSON.parse(init.body) as { body: string; parentId?: number }) : null
     const body = request?.body ?? ''
@@ -199,6 +210,38 @@ test('つなぎ直したら、切れていた間の分を取り直す', async ()
   expect(await item('切れていた間の分')).toBeTruthy()
 })
 
+test('一覧の読み込みの途中に届いた投稿・編集・削除も、読み込みの後の一覧に出る（#112）', async () => {
+  let release = () => {}
+  holdList = new Promise((resolve) => (release = resolve))
+  open()
+  await vi.waitFor(() => expect(listStarted).toBeGreaterThan(0))
+  // 読み込みの答えは、この 3 つより前の時点の中身
+  act(() => emit({ type: 'MESSAGE_CREATED', channelId: 10, messageId: 3, message: message(3, 'sato', '読み込み中の新着') }))
+  act(() =>
+    emit({ type: 'MESSAGE_UPDATED', channelId: 10, messageId: 1, message: message(1, 'sato', '直した挨拶', '2026-12-17T04:00:00Z') }),
+  )
+  act(() => emit({ type: 'MESSAGE_DELETED', channelId: 10, messageId: 2 }))
+  // 他のチャンネルの分は混ぜない
+  act(() => emit({ type: 'MESSAGE_CREATED', channelId: 11, messageId: 4, message: message(4, 'sato', '別のチャンネル') }))
+  await act(async () => {
+    release()
+    await holdList
+  })
+  expect(texts()).toEqual(['直した挨拶', '読み込み中の新着'])
+})
+
+test('購読の受け付けの知らせが来たら、そのチャンネルだけ取り直す（#112）', async () => {
+  open()
+  await item('自分の投稿')
+  stored = [...stored, message(3, 'sato', '参加の直後の分')]
+  act(() => emit({ type: 'SUBSCRIBED', channelIds: [11] }))
+  // 他のチャンネルの知らせでは取り直さない
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  expect(screen.queryByText('参加の直後の分')).toBeNull()
+  act(() => emit({ type: 'SUBSCRIBED', channelIds: [10] }))
+  expect(await item('参加の直後の分')).toBeTruthy()
+})
+
 test('招待の知らせで、チャンネルの一覧を取り直す', async () => {
   open()
   await item('自分の投稿')
@@ -244,6 +287,38 @@ test('返信を開くと親と返信が出て、スレッドへ送れる。返�
   expect(texts()).toEqual(['親の投稿'])
   fireEvent.click(thread().getByRole('button', { name: '閉じる' }))
   expect(screen.queryByRole('region', { name: 'スレッド' })).toBeNull()
+})
+
+test('購読の受け付けの知らせが来たら、開いているスレッドも取り直す。他のチャンネルでは取り直さない（#112）', async () => {
+  stored = [message(1, 'sato', '親の投稿')]
+  open()
+  fireEvent.click(within(await item('親の投稿')).getByRole('button', { name: '返信' }))
+  await screen.findByRole('region', { name: 'スレッド' })
+  replies = [{ ...message(3, 'sato', '参加の直後の返信'), parentId: 1 }]
+  act(() => emit({ type: 'SUBSCRIBED', channelIds: [11] }))
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  expect(screen.queryByText('参加の直後の返信')).toBeNull()
+  act(() => emit({ type: 'SUBSCRIBED', channelIds: [10] }))
+  expect(await thread().findByText('参加の直後の返信')).toBeTruthy()
+})
+
+test('スレッドの読み込みの途中に届いた返信も、読み込みの後に出る（#112）', async () => {
+  stored = [message(1, 'sato', '親の投稿')]
+  open()
+  const parentItem = await item('親の投稿')
+  let release = () => {}
+  holdList = new Promise((resolve) => (release = resolve))
+  fireEvent.click(within(parentItem).getByRole('button', { name: '返信' }))
+  await screen.findByRole('region', { name: 'スレッド' })
+  const child = { ...message(3, 'sato', '読み込み中の返信'), parentId: 1 }
+  act(() => emit({ type: 'MESSAGE_CREATED', channelId: 10, messageId: 3, message: child }))
+  // 読み込みの答えが反映されるまで待ってから見る（答えで置きかわって消えないこと）
+  await act(async () => {
+    release()
+    await holdList
+  })
+  expect(thread().getByText('読み込み中の返信')).toBeTruthy()
+  expect(texts()).toEqual(['親の投稿'])
 })
 
 test('届いた返信はスレッドに出て一覧には出ず、返信の数が変わる。親が消えたら閉じる', async () => {

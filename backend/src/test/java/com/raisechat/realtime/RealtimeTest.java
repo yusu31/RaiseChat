@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -36,7 +37,15 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.messaging.Message;
+import org.springframework.messaging.MessageChannel;
+import org.springframework.messaging.MessageHandler;
 import org.springframework.messaging.converter.SimpleMessageConverter;
+import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
+import org.springframework.messaging.simp.SimpMessageType;
+import org.springframework.messaging.simp.broker.SimpleBrokerMessageHandler;
+import org.springframework.messaging.simp.config.ChannelRegistration;
+import org.springframework.messaging.support.ExecutorChannelInterceptor;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.messaging.simp.stomp.StompFrameHandler;
 import org.springframework.messaging.simp.stomp.StompHeaders;
@@ -45,12 +54,13 @@ import org.springframework.messaging.simp.stomp.StompSessionHandlerAdapter;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.web.socket.WebSocketHttpHeaders;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;
+import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
 import org.springframework.web.socket.messaging.WebSocketStompClient;
 
 /** 本番の接続の設定で、REST の書き込みから画面に届くまでを確かめる（design.md §4.2・ADR-0009） */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
 		properties = "server.tomcat.background-processor-delay=1s")
-@Import({ PostgresTestConfig.class, RealtimeTest.Sessions.class })
+@Import({ PostgresTestConfig.class, RealtimeTest.Sessions.class, RealtimeTest.SlowBroker.class })
 class RealtimeTest {
 
 	private static final String ORIGIN = "http://localhost:5173";
@@ -69,6 +79,33 @@ class RealtimeTest {
 					CREATED.add(event.getSession());
 				}
 			};
+		}
+	}
+
+	/**
+	 * ブローカーがチャンネルの購読を登録する処理を遅らせ、登録の前に配られる隙間を広げる（#112）。
+	 * 受け取った物を 1 本の列で処理していれば、/app/ready の返事はこの登録の後になる
+	 */
+	@TestConfiguration(proxyBeanMethods = false)
+	static class SlowBroker implements WebSocketMessageBrokerConfigurer {
+		@Override
+		public void configureClientInboundChannel(ChannelRegistration inbound) {
+			inbound.interceptors(new ExecutorChannelInterceptor() {
+				@Override
+				public Message<?> beforeHandle(Message<?> message, MessageChannel channel, MessageHandler handler) {
+					var headers = SimpMessageHeaderAccessor.wrap(message);
+					if (handler instanceof SimpleBrokerMessageHandler && headers.getMessageType() == SimpMessageType.SUBSCRIBE
+							&& Destinations.channelId(headers.getDestination()) != null) {
+						try {
+							Thread.sleep(300);
+						}
+						catch (InterruptedException e) {
+							Thread.currentThread().interrupt();
+						}
+					}
+					return message;
+				}
+			});
 		}
 	}
 
@@ -316,14 +353,16 @@ class RealtimeTest {
 		Browser browser = login();
 		assertThatThrownBy(() -> browser.openWith("https://evil.example", browser.cookies.get("XSRF-TOKEN")))
 				.hasMessageContaining("403");
-		assertThatThrownBy(() -> browser.openWith(ORIGIN, null)).isInstanceOf(Exception.class);
-		assertThatThrownBy(() -> browser.openWith(ORIGIN, "wrong")).isInstanceOf(Exception.class);
+		// 断られたことが画面に返ること（待ちぼうけの時間切れでは、画面がつなぎ直さない。#112）
+		assertThatThrownBy(() -> browser.openWith(ORIGIN, null)).isNotInstanceOf(TimeoutException.class);
+		assertThatThrownBy(() -> browser.openWith(ORIGIN, "wrong")).isNotInstanceOf(TimeoutException.class);
 		assertThat(browser.open().session.isConnected()).isTrue();
 	}
 
 	@ParameterizedTest
 	@ValueSource(strings = { "/topic/channels/999999", "/topic/**", "/topic/channels/*", "/topic/channels/{id}",
-			"/topic/channels/01", "/topic/channels/9999999999999999999", "/queue/dm" })
+			"/topic/channels/01", "/topic/channels/9999999999999999999", "/queue/dm", "/app/**", "/app/other",
+			"/app/ready/1" })
 	void 広い宛先や形の違う宛先は購読できない(String destination) throws Exception {
 		Tab tab = member().open(destination);
 		await("ERROR で断る " + destination, tab::closed);
@@ -333,6 +372,38 @@ class RealtimeTest {
 	void 参加していないチャンネルは購読できない() throws Exception {
 		Tab tab = outsideChannel().open(topic());
 		await("ERROR で断る", tab::closed);
+	}
+
+	/** 参加の直後に届いた 1 通を取りこぼさない（#112）。目印を送り続けずに、返事の直後の 1 通で確かめる */
+	@Test
+	void 受け付け済みの返事が来たときには前の購読が登録されている() throws Exception {
+		Browser browser = member();
+		for (int i = 0; i < 5; i++) {
+			Tab tab = browser.open(topic(), "/app/ready");
+			String first = "first-" + i;
+			await("受け付け済みの返事 " + i, () -> tab.received.contains("ready"));
+			broker.convertAndSend(topic(), first);
+			await("返事の後の 1 通目 " + i, () -> tab.received.contains(first));
+			tab.disconnect();
+		}
+	}
+
+	/** 画面と同じ順番（個人あて → 返事 → チャンネル → 返事）で購読しても、そのあとの投稿が届く */
+	@Test
+	void 画面と同じ順番で購読したあとも投稿と返信の数が届く() throws Exception {
+		Browser author = member();
+		Tab tab = member().open("/user/queue/notifications", "/user/queue/dm", "/app/ready");
+		await("つないだ直後の返事", () -> tab.received.contains("ready"));
+		tab.received.clear();
+		tab.subscribe(topic());
+		tab.subscribe("/app/ready");
+		await("購読の返事", () -> tab.received.contains("ready"));
+		assertThat(author.send("POST", "/api/channels/" + channel + "/messages", "{\"body\":\"hello\"}"))
+				.isEqualTo(201);
+		long id = jdbc.queryForObject("SELECT id FROM messages", Long.class);
+		assertThat(author.send("POST", "/api/channels/" + channel + "/messages",
+				"{\"body\":\"reply\",\"parentId\":" + id + "}")).isEqualTo(201);
+		await("投稿と返信の数", () -> tab.events().stream().anyMatch(e -> e.contains("REPLY_COUNT_CHANGED")));
 	}
 
 	@Test
