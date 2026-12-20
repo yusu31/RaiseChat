@@ -1,10 +1,9 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
-import { contrast, onGround } from '../preview/contrast'
-import { checkLook, terminalVariants } from '../preview/looks'
+import { contrast, onGround } from './contrast'
 
-// 本番の配色（theme.css の :root）が、本人の選んだ作風 12h と同じ値で、WCAG を満たすこと（Issue #108 の T-01）
+// 本番の配色（theme.css の :root）が、本人の選んだ作風 12h の値のままで、WCAG を満たすこと（Issue #108 の T-01）
 
 // vitest は CSS の import を空にするので、ファイルを直接読む
 // 画面のテストは frontend/ で動かす（CI も同じ）
@@ -16,28 +15,42 @@ const v = (name: string) => {
   if (!value) throw new Error(`theme.css の :root に --rc-${name} が無い`)
   return value
 }
-const kebab = (k: string) => k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())
 
-const look12h = terminalVariants.find((l) => l.id === '12h')!
+// 本番の色が基準を満たすこと。見本（src/preview の looks.ts）は #108 の片付けで外したので、theme.css の値そのものを測る。
+// 地の組み合わせは、見本で 12h を採点したとき（looks.ts の checkLook）と同じ考え方
+const main = () => [v('bg'), onGround(v('hover'), v('bg')), onGround(v('selected'), v('bg')), v('surface')]
+const sides = () => [v('sidebar'), v('sidebar-top'), v('sidebar-dither')]
+const sideHover = () => [...sides(), ...sides().map((g) => onGround(v('sidebar-hover'), g))]
+const sideAll = () => [...sideHover(), ...sides().map((g) => onGround(v('sidebar-selected'), g))]
+const worst = (fg: string, grounds: string[]) => Math.min(...grounds.map((g) => contrast(onGround(fg, g), g)))
 
-test.each(Object.entries(look12h.tokens).filter(([k]) => k !== 'avatars'))('--rc-%s は 12h の値', (key, value) => {
-  const name = key === 'avatarText' ? 'avatar-text' : kebab(key)
-  expect(v(name).toLowerCase()).toBe(String(value).toLowerCase())
+test('12h の値のまま（本人の決定 2026-12-20。変えるときは見本で本人に確かめる）', () => {
+  expect([v('bg'), v('surface'), v('text'), v('brand'), v('accent'), v('sidebar'), v('sidebar-dither')]).toEqual([
+    '#050f15',
+    '#0a1820',
+    '#d9effd',
+    '#69caff',
+    '#8ed5fe',
+    '#01060a',
+    '#001421',
+  ])
 })
 
-test('サイドバーのディザの色は 12h のシェーダーと同じ', () => {
-  expect([v('sidebar'), v('sidebar-dither')]).toEqual([look12h.shader!.props.colorBack, look12h.shader!.props.colorFront])
+test.each([
+  ['本文', () => worst(v('text'), main()), 4.5],
+  ['ボタンの文字', () => contrast(v('on-brand'), v('brand')), 4.5],
+  ['サイドバーの文字', () => worst(v('sidebar-text'), sideAll()), 4.5],
+  ['サイドバーの薄い文字', () => worst(v('sidebar-text-muted'), sideHover()), 4.5],
+  ['サイドバーのアイコン', () => worst(v('sidebar-text-muted'), sideAll()), 3],
+  ['未読のバッジの数字', () => contrast(v('sidebar-badge-text'), v('sidebar-badge')), 4.5],
+  ['未読のバッジと地', () => worst(v('sidebar-badge'), sides()), 3],
+  ['選択の目印', () => Math.min(...sides().map((g) => contrast(v('sidebar-focus'), onGround(v('sidebar-selected'), g)))), 3],
+  ['アバターの文字', () => Math.min(...[1, 2, 3, 4, 5, 6].map((i) => contrast(v('avatar-text'), v(`avatar-${i}`)))), 4.5],
+] as const)('%s が基準を満たす', (_, ratio, min) => {
+  expect(ratio()).toBeGreaterThanOrEqual(min)
 })
 
-test('アバターの地 6 色は 12h の値', () => {
-  expect([1, 2, 3, 4, 5, 6].map((i) => v(`avatar-${i}`))).toEqual(look12h.tokens.avatars)
-})
-
-test.each(checkLook(look12h).map((c) => [c.label, c] as const))('12h の %s が基準を満たす', (_, c) => {
-  expect(c.ratio).toBeGreaterThanOrEqual(c.min)
-})
-
-// 12h に無いので theme.css で足した色
+// 12h の見本に無かったので theme.css で足した色
 const grounds = () => [v('bg'), v('surface'), onGround(v('hover'), v('bg')), onGround(v('selected'), v('bg'))]
 
 test.each([

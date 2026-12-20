@@ -1,4 +1,4 @@
-// WCAG 2.x のコントラスト比の計算（見本の作風を確かめるため。Issue #102）
+// WCAG 2.x のコントラスト比の計算（theme.css の色が基準を満たすかを theme.test.ts で確かめる。Issue #102・#108）
 // 色は '#rrggbb' か 'rgba(r, g, b, a)'。半透明の色は、下の色と重ねた結果で測る
 
 type Rgb = [number, number, number]
@@ -34,11 +34,6 @@ export function solid(color: string, base = '#ffffff'): string {
 export function onGround(color: string, ground: string): string {
   const { rgb, alpha } = parse(color)
   return alpha === 1 ? toHex(rgb) : over(toHex(rgb), alpha, ground)
-}
-
-export function rgbaOf(ink: string, alpha: number): string {
-  const [r, g, b] = parse(ink).rgb
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`
 }
 
 function luminance(color: string): number {
