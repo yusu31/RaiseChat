@@ -19,7 +19,18 @@
   --rc-danger: #b3261e;
   --rc-accent: #1c58d9;
   --rc-on-accent: #ffffff;
+  /* 面用（#100）。A・B は 1 色のまま（面＝文字） */
+  --rc-brand: #1c58d9;
+  --rc-on-brand: #ffffff;
+  /* 部品の見本（?rich=1）で使う: 人ごとのアバターの地（文字は --rc-text で 11:1 以上） */
+  --rc-avatar-1: #ffc3c0;
+  --rc-avatar-2: #edce92;
+  --rc-avatar-3: #a7dfac;
+  --rc-avatar-4: #6fe3e6;
+  --rc-avatar-5: #add6fe;
+  --rc-avatar-6: #f0c2fb;
   --rc-sidebar: #f7f8fa;
+  --rc-sidebar-top: #fdfeff;
   --rc-sidebar-text: #242424;
   --rc-sidebar-text-muted: #616161;
   --rc-sidebar-hover: #f2f3f5;
@@ -31,7 +42,9 @@
 
 [data-accent='b'] {
   --rc-accent: #0e3b43;
+  --rc-brand: #0e3b43;
   --rc-sidebar: #0e3b43;
+  --rc-sidebar-top: #1c464f;
   --rc-sidebar-text: #ffffff;
   --rc-sidebar-text-muted: #c9d6d8;
   --rc-sidebar-hover: #1a4a53;
@@ -42,78 +55,91 @@
 }
 
 /*
- * 案 C〜F は数字で採点した上位の候補（Issue #98・docs/color-scoring/）。#96 の C〜F（他社の色）は却下。
- * 値は docs/color-scoring/score_colors.py が出した色。選ばれなかった案は作り直しの Issue で消す
+ * 案 C〜F は「面用（brand）と文字用（accent）を分けて」採点し直した上位から、系統の違う 4 本（Issue #100・docs/color-scoring/）。
+ * #98 の C〜F（1 色に白の上の文字 4.5:1 を課して全部が暗く沈んだ版）は置き換えた。
+ * brand: ボタン・バッジ・目印など文字でない部品（白の地に 3:1）。上の文字は --rc-on-brand（4.5:1 以上）
+ * accent: リンク・メンションの文字（白の上で 4.5:1）
  */
 
-/* C 芥子色・暗いサイドバー（48 案中 1 位 86.2 点） */
+/* C 芥子色・暗いサイドバー（72 案中 1 位 87.0 点） */
 [data-accent='c'] {
-  /* 中立色を案の色相に寄せる（Lab の彩度 3・明度は元のまま。design-review の指摘） */
   --rc-hover: #f6f3ed;
   --rc-surface: #f8f5ef;
   --rc-border: #e3e0da;
   --rc-selected: #eeebe5;
+  --rc-brand: #b19201;
+  --rc-on-brand: #1a1a1a;
   --rc-accent: #8d7300;
-  --rc-sidebar: #3a3112;
+  /* design-review の指摘で暗さを少し抜いた（#3E3413 → #4A3A12。白の文字 11.0・補助 7.3・バッジ 8.1） */
+  --rc-sidebar: #4a3a12;
+  --rc-sidebar-top: #5a4818;
   --rc-sidebar-text: #ffffff;
   --rc-sidebar-text-muted: #d8d1c3;
-  --rc-sidebar-hover: #4c4120;
-  --rc-sidebar-selected: #594d2b;
+  --rc-sidebar-hover: #584822;
+  --rc-sidebar-selected: #665532;
   --rc-sidebar-badge: #ffda67;
-  --rc-sidebar-badge-text: #3e3413;
+  --rc-sidebar-badge-text: #1a1a1a;
   --rc-sidebar-focus: #ffda67;
 }
 
-/* D 琥珀・明るいサイドバー（4 位 80.1 点） */
+/* D 青緑・サイドバーを色で塗る（10 位 79.5 点。塗る形の最上位） */
 [data-accent='d'] {
-  /* 中立色を案の色相に寄せる（Lab の彩度 3・明度は元のまま。design-review の指摘） */
+  --rc-hover: #ecf5f4;
+  --rc-surface: #eef7f6;
+  --rc-border: #d9e2e1;
+  --rc-selected: #e4edec;
+  --rc-brand: #01a6a4;
+  --rc-on-brand: #1a1a1a;
+  --rc-accent: #078382;
+  --rc-sidebar: #036362;
+  --rc-sidebar-top: #1b6f6e;
+  --rc-sidebar-text: #ffffff;
+  --rc-sidebar-text-muted: #d4f8f6;
+  --rc-sidebar-hover: #045655;
+  --rc-sidebar-selected: #004949;
+  --rc-sidebar-badge: #ffffff;
+  --rc-sidebar-badge-text: #036362;
+  --rc-sidebar-focus: #ffffff;
+}
+
+/* E 琥珀・明るいサイドバー（22 位 76.7 点。明るい形の最上位） */
+[data-accent='e'] {
   --rc-hover: #f7f2ed;
   --rc-surface: #f9f4ef;
   --rc-border: #e4dfdb;
   --rc-selected: #efeae6;
+  --rc-brand: #cb8600;
+  --rc-on-brand: #1a1a1a;
   --rc-accent: #a36b01;
   --rc-sidebar: #faf6f1;
+  --rc-sidebar-top: #fffcf9;
   --rc-sidebar-text-muted: #5c5c5c;
-  --rc-sidebar-hover: #f2ede6;
-  --rc-sidebar-selected: #e9e1d7;
-  --rc-sidebar-badge: #8a5a00;
+  --rc-sidebar-hover: #f3ede6;
+  --rc-sidebar-selected: #e5d6c4;
+  /* バッジは数字（#1a1a1a 5.8:1）で読む。地との比は 2.81 なので、目印と focus は文字用の色（地に 4.2）にする */
+  --rc-sidebar-badge: #cb8600;
+  --rc-sidebar-badge-text: #1a1a1a;
   --rc-sidebar-focus: #a36b01;
 }
 
-/* E 青緑・暗いサイドバー（8 位 77.2 点。今の B に近い系統） */
-[data-accent='e'] {
-  /* 中立色を案の色相に寄せる（Lab の彩度 3・明度は元のまま。design-review の指摘） */
-  --rc-hover: #ecf5f6;
-  --rc-surface: #eef7f8;
-  --rc-border: #d9e2e3;
-  --rc-selected: #e4edee;
-  --rc-accent: #07828d;
-  --rc-sidebar: #003b41;
-  --rc-sidebar-text: #ffffff;
-  --rc-sidebar-text-muted: #bfd6d9;
-  --rc-sidebar-hover: #14494f;
-  --rc-sidebar-selected: #22555b;
-  --rc-sidebar-badge: #6aefff;
-  --rc-sidebar-badge-text: #003b41;
-  --rc-sidebar-focus: #6aefff;
-}
-
-/* F 紅紫・暗いサイドバー（9 位 77.2 点） */
+/* F 藤色・暗いサイドバー（12 位 78.4 点） */
 [data-accent='f'] {
-  /* 中立色を案の色相に寄せる（Lab の彩度 3・明度は元のまま。design-review の指摘） */
-  --rc-hover: #f8f1f5;
-  --rc-surface: #faf3f7;
-  --rc-border: #e5dee2;
-  --rc-selected: #f0e9ed;
-  --rc-accent: #cf3496;
-  --rc-sidebar: #4f283e;
+  --rc-hover: #f5f2f7;
+  --rc-surface: #f7f4f9;
+  --rc-border: #e2dfe4;
+  --rc-selected: #edeaef;
+  --rc-brand: #be75ed;
+  --rc-on-brand: #1a1a1a;
+  --rc-accent: #9c56cb;
+  --rc-sidebar: #402d4c;
+  --rc-sidebar-top: #4c3858;
   --rc-sidebar-text: #ffffff;
-  --rc-sidebar-text-muted: #dfcdd6;
-  --rc-sidebar-hover: #5e354c;
-  --rc-sidebar-selected: #6a4158;
-  --rc-sidebar-badge: #ffd0e8;
-  --rc-sidebar-badge-text: #4f283e;
-  --rc-sidebar-focus: #ffd0e8;
+  --rc-sidebar-text-muted: #d8cedc;
+  --rc-sidebar-hover: #4e3a5a;
+  --rc-sidebar-selected: #5a4666;
+  --rc-sidebar-badge: #efd3ff;
+  --rc-sidebar-badge-text: #1a1a1a;
+  --rc-sidebar-focus: #efd3ff;
 }
 
 @theme inline {
@@ -128,6 +154,8 @@
   --color-danger: var(--rc-danger);
   --color-accent: var(--rc-accent);
   --color-on-accent: var(--rc-on-accent);
+  --color-brand: var(--rc-brand);
+  --color-on-brand: var(--rc-on-brand);
   --color-sidebar: var(--rc-sidebar);
   --color-sidebar-text: var(--rc-sidebar-text);
   --color-sidebar-text-muted: var(--rc-sidebar-text-muted);
@@ -140,8 +168,9 @@
   /* shadcn/ui の部品が読む名前へのつなぎ */
   --color-background: var(--rc-bg);
   --color-foreground: var(--rc-text);
-  --color-primary: var(--rc-accent);
-  --color-primary-foreground: var(--rc-on-accent);
+  /* ボタンの塗りは面用（#100）。文字用の accent はリンク・メンションの文字に使う */
+  --color-primary: var(--rc-brand);
+  --color-primary-foreground: var(--rc-on-brand);
   --color-muted: var(--rc-surface);
   --color-muted-foreground: var(--rc-text-muted);
   --color-destructive: var(--rc-danger);
@@ -174,6 +203,9 @@
   --radius-lg: 8px;
   --shadow-menu: 0 2px 8px rgba(0, 0, 0, 0.12), 0 0 2px rgba(0, 0, 0, 0.14);
   --shadow-dialog: 0 8px 32px rgba(0, 0, 0, 0.16);
+  /* 部品の見本（?rich=1）: 面の段差。Fluent 2 の shadow 4（カード）に近い 2 段 */
+  --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 16px rgba(0, 0, 0, 0.08);
+  --radius-xl: 12px;
 
   /* 動き（§5） */
   --duration-fast: 100ms;

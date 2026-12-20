@@ -6,3 +6,8 @@ export type Accent = (typeof accents)[number]
 export function pickAccent(value: string | null): Accent {
   return accents.find((a) => a === value) ?? 'a'
 }
+
+// ?rich= ・?empty= の値を真偽に直す。"1" だけ真（Issue #100）
+export function flagOn(value: string | null): boolean {
+  return value === '1'
+}

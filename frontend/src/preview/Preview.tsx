@@ -3,12 +3,16 @@ import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
-import { pickAccent } from './accent'
+import { flagOn, pickAccent } from './accent'
+import { RichPreview } from './RichPreview'
 
 // 色の案を同じ画面・同じデータで比べる。?accent=a〜f で切り替え（それ以外は a）、?hover=1 で 2 件目の操作の箱を出したままにする
+// ?rich=1 で部品を足した見本（RichPreview）、?empty=1 でその空の状態（Issue #100）
 const params = new URLSearchParams(location.search)
 const accent = pickAccent(params.get('accent'))
-const pinHover = params.get('hover') === '1'
+const pinHover = flagOn(params.get('hover'))
+const rich = flagOn(params.get('rich'))
+const empty = flagOn(params.get('empty'))
 
 const channels = [
   { name: '全体', unread: 0, selected: false },
@@ -28,6 +32,7 @@ const messages = [
 ]
 
 export function Preview() {
+  if (rich) return <RichPreview accent={accent} pinHover={pinHover} empty={empty} />
   return (
     <TooltipProvider>
       <div data-accent={accent} className="flex h-dvh text-body text-text">
