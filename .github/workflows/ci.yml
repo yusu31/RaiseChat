@@ -79,7 +79,7 @@ jobs:
         run: npm run test:run
       - if: steps.has.outputs.ok == 'true'
         run: npm run build
-      # 見た目の見本（design-preview.html）・比較ページ（design-compare.html）・見本帳（design-looks.html）は開発サーバーだけの物。本番の出力に入っていたら落とす
+      # 見た目の見本（design-preview.html など）は #108 の片付けで外した。また置いたときに本番の出力へ紛れ込まないよう、検査は残す
       - if: steps.has.outputs.ok == 'true'
         name: 見本が本番の出力に入っていないこと
         # find の -o は括弧なしでよい（-print が式全体に付く）。2026-12-19 に偽の dist 3 通りで赤を確認

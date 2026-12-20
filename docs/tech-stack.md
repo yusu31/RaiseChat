@@ -45,10 +45,11 @@ Phase 2・3 で選んでいなかったため、見た目の作り直しの前�
 | アイコン | lucide-react | 1.94.0 | shadcn/ui の既定。線の太さがそろった 1 つの部品で、今の絵文字（📎 など）を置き換える。FitLog で使った | 比較済み（下の却下案） |
 | クラス名の結合 | cn（shadcn/ui の公式）・class-variance-authority | 0.5.2・0.7.1 | shadcn/ui の CLI が部品と一緒に入れる。`cn` は clsx＋tailwind-merge の 2 つを 1 つにした物（出典: npm の maintainer が shadcn、リポジトリ github.com/shadcn-ui/cn、README「It replaces tailwind-merge and clsx」。2026-12-18 確認。Node 22 以上が要る＝手元・CI とも 24）。動きは `src/lib/utils.test.ts` で確かめる | 比較なし（CLI が選ぶ。clsx＋tailwind-merge は役目が重なるので外した） |
 | 書体 | Noto Sans JP（`@fontsource-variable/noto-sans-jp`。OFL-1.1） | 5.3.2 | 日本語と英数字が 1 つの書体でそろう。自分の配信で読み込み、文字の範囲ごとに分けて配られる。今は `M PLUS Rounded 1c` を指定しているが読み込んでいない | 比較済み（[design-system.md](design-system.md) §2 の却下案） |
-| 見本の質感（開発サーバーの見本だけ。Issue #104） | `@paper-design/shaders-react`（Apache-2.0） | 0.0.84（0.0.x のため版を固定） | 紙の繊維・粒子つきグラデーション・メッシュ・ディザ・光線を GPU で描く。CSS の繰り返しや自作の簡単な SVG はフリー素材のように見えると本人に却下された（#102）。本番の画面に使うかは作風を決めた後に判断する | 比較済み（下の却下案・Obsidian `Projects/RaiseChat/2026-12-20_作風の作り直しの調査.md`） |
-| 見本の書体（同上） | `@fontsource` の Zen Kaku Gothic New・Zen Old Mincho・しっぽり明朝・Klee One・DotGothic16・M PLUS Rounded 1c・IBM Plex Mono・Kaisei Decol（すべて OFL-1.1） | 5.3.x | 作風ごとに書体を変える（#102 は書体がほぼ同じで差が出なかった）。作風を決めたら使う書体だけ残す | 比較済み（同上） |
-| 見本のアイコン（同上） | `@phosphor-icons/react`（MIT） | 2.1.10 | 同じ形で太さが 6 段（細線・2 色・塗りなど）あり、作風に合わせて空の状態の絵を組める。lucide は太さの段が無い | 比較済み（同上） |
-| 見本の実写の質感（同上） | ambientCG の Paper001・Paper003・Paper004・Fabric036・Fabric066（CC0 1.0） | ― | 紙・布の実写。白黒にして濃さの幅をそろえ、512px の WebP（合計約 200KB）にして `frontend/src/preview/textures/` に同梱。出典は同じ場所の LICENSE.md | 比較済み（同上） |
+| 書体（#108 で本番に。上の行に足す） | `@fontsource/zen-kaku-gothic-new`（本文）・`@fontsource/ibm-plex-mono`（見出し・時刻・数字。すべて OFL-1.1） | 5.3.2 | 作風 12h の決定（[design-system.md](design-system.md) §2）。Noto Sans JP は日本語の落ち先として残す | 比較済み（design-system.md §2 の却下案） |
+| サイドバーのディザ（#104 で見本に入れ、#108 で本番に） | `@paper-design/shaders-react`（Apache-2.0） | 0.0.84（0.0.x のため版を固定） | 作風 12h のサイドバーのディザを GPU で 1 回描く（`SidebarDither.tsx`。遅れて読み込み・WebGL2 が無ければ描かない）。CSS の繰り返しや自作の簡単な SVG はフリー素材のように見えると本人に却下された（#102） | 比較済み（下の却下案・[design-system.md](design-system.md) §0） |
+| ~~見本の書体~~（#108 の片付けで外した） | Zen Old Mincho・しっぽり明朝・Klee One・DotGothic16・M PLUS Rounded 1c・Kaisei Decol | ― | 作風 12h を選んだので、使う 2 つ（上の行）以外を外した | ― |
+| ~~見本のアイコン~~（#108 の片付けで外した） | `@phosphor-icons/react` | ― | 見本の空の状態の絵だけに使っていた。本番は lucide-react | ― |
+| ~~見本の実写の質感~~（#108 の片付けで外した） | ambientCG の紙・布（CC0 1.0） | ― | 12h は実写の質感を使わないので、`frontend/src/preview/textures/` ごと外した | ― |
 
 ライブラリの細かい部品（ルーター・データ取得・マークダウンの表示・ファイルの種類の判定など）は、使う機能を作る Phase で比較して足す。
 
