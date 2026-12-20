@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { listReplies, type Message } from './api.ts'
 import Composer from './Composer.tsx'
@@ -56,10 +57,10 @@ function Thread({ parent, loginId, listen, readOnly, onParentChanged, onParentRe
 
   return (
     <section className="thread" aria-label="スレッド">
-      <div className="actions">
-        <b className="who">スレッド</b>
-        <button type="button" className="link" onClick={onClose}>
-          閉じる
+      <div className="thread-head">
+        <h2>スレッド</h2>
+        <button type="button" className="act" aria-label="閉じる" title="閉じる" onClick={onClose}>
+          <X className="icon" aria-hidden />
         </button>
       </div>
       {error && (

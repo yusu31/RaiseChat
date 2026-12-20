@@ -46,6 +46,7 @@ test.each([
   ['入力欄の枠が地と面に 3 以上', () => Math.min(contrast(v('input-border'), v('bg')), contrast(v('input-border'), v('surface'))), 3],
   ['メンションの文字が地に 4.5 以上', () => contrast(v('accent'), v('mention-bg')), 4.5],
   ['メンションの地の上の本文が 4.5 以上', () => contrast(v('text'), v('mention-bg')), 4.5],
+  ['補助の文字（時刻・編集済み）が地・面・hover の行に 4.5 以上', () => Math.min(...grounds().map((g) => contrast(v('text-muted'), g))), 4.5],
   ['リンクの色が地に 4.5 以上', () => Math.min(...grounds().map((g) => contrast(v('accent'), g))), 4.5],
   ['ボタンの面が地に 3 以上', () => contrast(v('brand'), v('bg')), 3],
 ] as const)('%s', (_, ratio, min) => {

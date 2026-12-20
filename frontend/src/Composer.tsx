@@ -1,3 +1,4 @@
+import { Paperclip, SendHorizontal, X } from 'lucide-react'
 import { useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react'
 import { postFiles, postMessage, type Message } from './api.ts'
 import { stripMetadata } from './stripMetadata.ts'
@@ -65,6 +66,7 @@ function Composer({ channelId, parentId, label, attachable = false, onSent }: Pr
     void send()
   }
 
+  // 12h の形: 入力欄・選んだファイル・添付・送信を 1 枚のカードにまとめる
   return (
     <form className="composer" onSubmit={handleSubmit}>
       {error && (
@@ -79,21 +81,16 @@ function Composer({ channelId, parentId, label, attachable = false, onSent }: Pr
               <span>{file.name}</span>
               <button
                 type="button"
-                className="chip"
+                className="act"
                 aria-label={`${file.name} を外す`}
+                title="外す"
                 onClick={() => setFiles(files.filter((_, i) => i !== index))}
               >
-                ×
+                <X className="icon" aria-hidden />
               </button>
             </li>
           ))}
         </ul>
-      )}
-      {attachable && (
-        <label className="attach" title="ファイルを添付">
-          📎
-          <input type="file" multiple aria-label="ファイルを添付" onChange={choose} />
-        </label>
       )}
       <textarea
         aria-label={label}
@@ -102,9 +99,18 @@ function Composer({ channelId, parentId, label, attachable = false, onSent }: Pr
         onChange={(e) => setBody(e.target.value)}
         onKeyDown={handleKeyDown}
       />
-      <button className="btn" disabled={sending}>
-        送信
-      </button>
+      <div className="composer-foot">
+        {attachable && (
+          <label className="attach act" title="ファイルを添付">
+            <Paperclip className="icon" aria-hidden />
+            <input type="file" multiple aria-label="ファイルを添付" onChange={choose} />
+          </label>
+        )}
+        <button className="btn" disabled={sending}>
+          <SendHorizontal className="icon" aria-hidden />
+          送信
+        </button>
+      </div>
     </form>
   )
 }

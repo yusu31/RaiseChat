@@ -1,6 +1,8 @@
+import { MessageSquare, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import AttachmentList from './AttachmentList.tsx'
 import { deleteMessage, editMessage, setReaction, type Message } from './api.ts'
+import Avatar from './Avatar.tsx'
 import Dialog from './Dialog.tsx'
 import FormFoot from './FormFoot.tsx'
 import MessageBody from './MessageBody.tsx'
@@ -46,64 +48,91 @@ function MessageItem({ message, loginId, readOnly = false, hit = false, onChange
     }
   }
 
+  const reaction = (emoji: string) => {
+    const users = message.reactions.find((r) => r.emoji === emoji)?.users ?? []
+    const pressed = users.includes(loginId)
+    return (
+      <button
+        key={emoji}
+        type="button"
+        className="chip"
+        aria-pressed={pressed}
+        disabled={readOnly}
+        onClick={() => void toggle(emoji, !pressed)}
+      >
+        {users.length ? `${emoji} ${users.length}` : emoji}
+      </button>
+    )
+  }
+  const counted = EMOJIS.filter((emoji) => message.reactions.some((r) => r.emoji === emoji && r.users.length))
+  const editing = draft !== undefined
+
+  // 12h の形: 枠の無い行。付いたリアクションと返信の数は本文の下、まだ付いていない絵文字と操作は行の右上（hover・focus で出る）
   return (
-    <li className={hit ? 'row hit' : 'row'}>
+    <li className={hit ? 'msg hit' : 'msg'}>
+      <Avatar
+        loginId={message.author.loginId}
+        displayName={message.author.displayName}
+        hasAvatar={message.author.hasAvatar}
+        alt=""
+        decorative
+      />
       <div className="who">
-        <b>{message.author.displayName}</b> <span>{formatTime(message.createdAt)}</span>
-        {message.editedAt && <small>（編集済み）</small>}
-        {draft === undefined ? (
-          <MessageBody body={message.body} mentions={message.mentions} />
-        ) : (
+        <p className="meta">
+          <b>{message.author.displayName}</b> <time dateTime={message.createdAt}>{formatTime(message.createdAt)}</time>
+          {message.editedAt && <small>（編集済み）</small>}
+        </p>
+        {editing ? (
           <form onSubmit={submit}>
             <textarea aria-label="本文を編集" value={draft} onChange={(e) => setDraft(e.target.value)} />
             <FormFoot error={error} sending={sending} label="保存" onClose={() => setDraft(undefined)} />
           </form>
+        ) : (
+          <MessageBody body={message.body} mentions={message.mentions} />
         )}
         {message.attachments.length > 0 && <AttachmentList attachments={message.attachments} />}
-        <div className="tools">
-          {EMOJIS.map((emoji) => {
-            const users = message.reactions.find((r) => r.emoji === emoji)?.users ?? []
-            const pressed = users.includes(loginId)
-            if (readOnly && !users.length) return null
-            return (
-              <button
-                key={emoji}
-                type="button"
-                className="chip"
-                aria-pressed={pressed}
-                disabled={readOnly}
-                onClick={() => void toggle(emoji, !pressed)}
-              >
-                {users.length ? `${emoji} ${users.length}` : emoji}
+        {(counted.length > 0 || (onReply && message.replyCount > 0)) && (
+          <div className="tools">
+            {counted.map(reaction)}
+            {onReply && message.replyCount > 0 && (
+              <button type="button" className="replies" onClick={onReply}>
+                <MessageSquare className="icon" aria-hidden />
+                返信 {message.replyCount} 件
               </button>
-            )
-          })}
-          {onReply && (
-            <button type="button" className="link" onClick={onReply}>
-              {message.replyCount ? `返信 ${message.replyCount} 件` : '返信'}
-            </button>
-          )}
-          {mine && !readOnly && draft === undefined && (
-            <>
-              <button type="button" className="link" onClick={() => setDraft(message.body)}>
-                編集
-              </button>
-              <button type="button" className="link" onClick={() => setRemoving(true)}>
-                削除
-              </button>
-            </>
-          )}
-        </div>
+            )}
+          </div>
+        )}
         {failed && (
           <p className="error" role="alert">
             {failed}
           </p>
         )}
       </div>
+      {!editing && (
+        <div className="acts">
+          {!readOnly && EMOJIS.filter((emoji) => !counted.includes(emoji)).map(reaction)}
+          {onReply && !message.replyCount && <IconButton label="返信" icon={MessageSquare} onClick={onReply} />}
+          {mine && !readOnly && (
+            <>
+              <IconButton label="編集" icon={Pencil} onClick={() => setDraft(message.body)} />
+              <IconButton label="削除" icon={Trash2} onClick={() => setRemoving(true)} />
+            </>
+          )}
+        </div>
+      )}
       {removing && (
         <RemoveDialog message={message} onDone={() => onRemoved(message.id)} onClose={() => setRemoving(false)} />
       )}
     </li>
+  )
+}
+
+/** 名前（読み上げ・ツールチップ）つきのアイコンだけのボタン */
+function IconButton({ label, icon: Icon, onClick }: { label: string; icon: typeof Pencil; onClick: () => void }) {
+  return (
+    <button type="button" className="act" aria-label={label} title={label} onClick={onClick}>
+      <Icon className="icon" aria-hidden />
+    </button>
   )
 }
 
