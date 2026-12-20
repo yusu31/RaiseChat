@@ -580,6 +580,9 @@ textarea {
   opacity: 0;
   transition: opacity var(--duration-fast) var(--ease-standard);
 }
+.msg:first-child .acts {
+  top: 2px;
+}
 .acts:empty {
   display: none;
 }
@@ -606,7 +609,8 @@ textarea {
   }
   /* 指で押す大きさ（32px） */
   .act,
-  .acts .chip {
+  .acts .chip,
+  .composer .chosen .act {
     min-width: 32px;
     height: 32px;
   }
