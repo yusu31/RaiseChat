@@ -32,13 +32,13 @@ function ChannelPage({ workspaceId, isOwner, channel, loginId, listen, onGone }:
     <div className="channel">
       <div className="actions">
         {isOwner && channel.kind === 'PRIVATE' && (
-          <button type="button" className="btn" onClick={() => setDialog('invite')}>
+          <button type="button" className="btn ghost" onClick={() => setDialog('invite')}>
             招待する
           </button>
         )}
         {channel.kind === 'PUBLIC' && <LeaveButton channelId={channel.id} onDone={onGone} />}
         {isOwner && (
-          <button type="button" className="btn danger" onClick={() => setDialog('delete')}>
+          <button type="button" className="btn danger ghost" onClick={() => setDialog('delete')}>
             チャンネルを削除
           </button>
         )}
@@ -57,7 +57,7 @@ function LeaveButton({ channelId, onDone }: { channelId: number; onDone: () => v
 
   return (
     <form onSubmit={submit}>
-      <button className="btn" disabled={sending}>
+      <button className="btn ghost" disabled={sending}>
         退出する
       </button>
       {error && (

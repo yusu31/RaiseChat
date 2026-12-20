@@ -34,7 +34,7 @@ function CreateWorkspaceDialog({ onCreated, onClose }: Props) {
           </p>
         )}
         <div className="foot">
-          <button type="button" className="link" onClick={onClose}>
+          <button type="button" className="btn ghost" onClick={onClose}>
             やめる
           </button>
           <button className="btn" disabled={sending}>

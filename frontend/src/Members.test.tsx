@@ -81,6 +81,15 @@ test('オーナーでなければ、招待と退出のボタンを出さない',
   expect(screen.queryByRole('button', { name: '退出させる' })).toBeNull()
 })
 
+test('行の「退出させる」は枠だけにし、塗りは確かめの窓の中だけにする（#108）', async () => {
+  open()
+  const kick = within(await row('sato')).getByRole('button', { name: '退出させる' })
+  expect(kick.className).toContain('ghost')
+  fireEvent.click(kick)
+  const confirm = within(screen.getByRole('dialog')).getByRole('button', { name: '退出させる' })
+  expect(confirm.className).not.toContain('ghost')
+})
+
 test('招待すると一覧に出る', async () => {
   open()
   fireEvent.click(await screen.findByRole('button', { name: '招待する' }))
