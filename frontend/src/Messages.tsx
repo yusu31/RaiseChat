@@ -27,6 +27,9 @@ function Messages({ channelId, loginId, listen, readOnly = false }: Props) {
   const around = Number(params.get('around')) || undefined
   // 後ろにまだ読んでいない投稿があるか
   const [gap, setGap] = useState(false)
+  // 新着を受け取る側は state ではなくこちらを見る。state は描き直して effect を付け直すまで古い値のままで、
+  // その間に届いた新着を、読み切っていない一覧に混ぜてしまうため（#112）
+  const gapNow = useRef(false)
   const end = useRef<HTMLDivElement>(null)
   const lastId = messages?.at(-1)?.id
   const parent = messages?.find((m) => String(m.id) === params.get('thread'))
@@ -39,7 +42,8 @@ function Messages({ channelId, loginId, listen, readOnly = false }: Props) {
         if (stale) return
         setMessages(merge([], page))
         setHasMore(around ? page.filter((m) => m.id <= around).length === HALF : page.length === PAGE)
-        setGap(around !== undefined && page.filter((m) => m.id > around).length > HALF)
+        gapNow.current = around !== undefined && page.filter((m) => m.id > around).length > HALF
+        setGap(gapNow.current)
       },
       (e: Error) => {
         if (!stale) setError(e.message)
@@ -58,10 +62,10 @@ function Messages({ channelId, loginId, listen, readOnly = false }: Props) {
         else if (event.type === 'MESSAGE_CREATED') {
           // 返信はスレッドの中に出す
           // 間が抜けるので、後ろを読み切っていないときは足さない
-          if (event.message.parentId === null && !gap) setMessages((list) => list && merge(list, [event.message]))
+          if (event.message.parentId === null && !gapNow.current) setMessages((list) => list && merge(list, [event.message]))
         } else setMessages((list) => list && applyEvent(list, event))
       }),
-    [channelId, listen, gap],
+    [channelId, listen],
   )
 
   // 後ろを読み切っていないときは、表示していない投稿を既読にしない
