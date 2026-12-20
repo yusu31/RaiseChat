@@ -24,7 +24,13 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import type { Accent } from './accent'
+import { ChatsCircle, Sparkle, UsersThree } from '@phosphor-icons/react'
 import { lookFrameStyle, lookMainStyle, lookRootStyle, lookCardStyle, type Look } from './lookStyle'
+import { LookShader } from './LookShader'
+import './fonts'
+
+// 見出しの書体と太さ（作風で変える。無いときは今の見本の値）
+const head = { fontFamily: 'var(--look-head-font, inherit)', fontWeight: 'var(--look-head-weight, 700)' } as const
 
 // 部品を足した見本（Issue #100）。調査の上位の差（面の段差・角丸・アバター・サイドバーの質感・空の状態の絵）を入れる。
 // 入れるのは要件にある物だけ（アバター F-03・複数のワークスペース・メンション・リアクション・スレッド・添付・編集済み・招待）。
@@ -90,6 +96,7 @@ export function RichPreview({
         className="flex h-dvh bg-[linear-gradient(180deg,var(--rc-sidebar-top),var(--rc-sidebar)_45%)] py-2 pr-2 text-body text-sidebar-text"
         style={look && { ...lookRootStyle(look), ...lookFrameStyle(look) }}
       >
+        {look?.shader && <LookShader spec={look.shader} />}
         <Rail />
         <Sidebar empty={empty} />
         <main
@@ -98,7 +105,7 @@ export function RichPreview({
         >
           <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-5">
             <Hash className="size-5 text-text-muted" aria-hidden />
-            <h1 className="text-title [font-family:var(--look-head-font,inherit)]">{empty ? '新しい企画' : '設計の相談'}</h1>
+            <h1 className="text-title" style={head}>{empty ? '新しい企画' : '設計の相談'}</h1>
             <ChevronDown className="size-4 text-text-muted" aria-hidden />
             <span className="ml-auto flex items-center gap-2 rounded-lg border border-border px-2 py-1 text-meta text-text-muted">
               <span className="flex -space-x-1.5">
@@ -109,7 +116,7 @@ export function RichPreview({
               {empty ? 1 : 3}
             </span>
           </header>
-          {empty ? <EmptyChannel /> : <Messages pinHover={pinHover} />}
+          {empty ? <EmptyChannel look={look} /> : <Messages pinHover={pinHover} />}
           <Composer channel={empty ? '新しい企画' : '設計の相談'} look={look} />
         </main>
       </div>
@@ -120,7 +127,7 @@ export function RichPreview({
 // 左端の列: 所属するワークスペース（F-04）。今いる所はブランドの面、他は淡い面
 function Rail() {
   return (
-    <nav aria-label="ワークスペース" className="flex w-16 shrink-0 flex-col items-center gap-3 pt-1">
+    <nav aria-label="ワークスペース" className="relative flex w-16 shrink-0 flex-col items-center gap-3 pt-1">
       <span className="relative grid size-10 place-items-center rounded-[var(--look-tile-r,12px)] bg-brand text-meta font-bold text-on-brand shadow-[inset_0_1px_0_rgba(255,255,255,0.3),var(--shadow-menu)]">
         RT
         <span className="absolute -left-3 h-6 w-1 rounded-r-full bg-sidebar-text" aria-hidden />
@@ -140,9 +147,9 @@ function Rail() {
 
 function Sidebar({ empty }: { empty: boolean }) {
   return (
-    <nav className="flex w-60 shrink-0 flex-col gap-3 pr-2 text-sidebar text-sidebar-text">
+    <nav className="relative flex w-60 shrink-0 flex-col gap-3 pr-2 text-sidebar text-sidebar-text">
       <div className="flex h-10 items-center gap-1 px-2">
-        <span className="text-title [font-family:var(--look-head-font,inherit)]">RaiseTech 特級</span>
+        <span className="text-title" style={head}>RaiseTech 特級</span>
         <ChevronDown className="size-4 text-sidebar-text-muted" aria-hidden />
         <span className="ml-auto grid size-8 place-items-center rounded-[var(--look-item-r,8px)] bg-sidebar-hover">
           <SquarePen className="size-4" aria-hidden />
@@ -321,11 +328,11 @@ function ThreadSummary() {
 }
 
 // 空の状態（SAP Fiori の指針: 主役の絵 1 つ＋見出し 1 行＋説明 3 行以内＋次の操作）
-function EmptyChannel() {
+function EmptyChannel({ look }: { look?: Look }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 px-8 text-center">
-      <EmptyArt />
-      <h2 className="text-title [font-family:var(--look-head-font,inherit)]">#新しい企画 の最初の会話を始めましょう</h2>
+      {look ? <LookEmptyArt look={look} /> : <EmptyArt />}
+      <h2 className="text-title" style={head}>#新しい企画 の最初の会話を始めましょう</h2>
       <p className="max-w-md text-text-muted">
         このチャンネルにはまだメッセージがありません。メンバーを招待するか、下の欄から最初のメッセージを送ってください。
       </p>
@@ -360,6 +367,22 @@ function EmptyArt() {
       <path d="M182 26 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 l8 -3z" fill="var(--rc-brand)" />
       <path d="M30 104 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2z" fill="color-mix(in srgb, var(--rc-brand) 60%, var(--rc-bg))" />
     </svg>
+  )
+}
+
+// 作風の空の状態の絵: Phosphor のアイコン（MIT）を作風の太さ（細線・2 色・塗りなど）で組む。色は面用のブランド色
+function LookEmptyArt({ look }: { look: Look }) {
+  const w = look.icon
+  return (
+    <div aria-hidden className="relative mb-2 grid size-40 place-items-center">
+      <span className="absolute inset-2 rounded-full bg-[color-mix(in_srgb,var(--rc-brand)_10%,var(--rc-bg))]" />
+      <span className="absolute inset-8 rounded-full border border-[color-mix(in_srgb,var(--rc-brand)_25%,var(--rc-bg))]" />
+      <ChatsCircle weight={w} size={84} className="relative text-brand" />
+      <Sparkle weight={w} size={26} className="absolute top-3 right-4 text-brand" />
+      <span className="absolute bottom-3 left-2 grid size-11 place-items-center rounded-full bg-bg shadow-menu">
+        <UsersThree weight={w} size={24} className="text-accent" />
+      </span>
+    </div>
   )
 }
 
