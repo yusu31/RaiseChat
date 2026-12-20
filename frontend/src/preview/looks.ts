@@ -1,4 +1,5 @@
 import { contrast, onGround, over, rgbaOf, solid } from './contrast'
+import { oklch } from './oklch'
 
 // 作風の違う 20 案（Issue #102 で作り、#104 で作り直した）。?look=01〜20 で見本（?rich=1 の部品）に当てる。
 // #104 の方針（調査: Obsidian Projects/RaiseChat/2026-12-20_作風の作り直しの調査.md）:
@@ -536,9 +537,49 @@ export const looks: Look[] = [
   },
 ]
 
-// ?look= の値を作風に直す。01〜20 だけ。知らない値・指定なしは作風なし（今の見本のまま）
+// 作風 12（端末の燐光）の色違い 10 案（Issue #106。本人が 12 を選び「緑ではなく、ほかの色味も」）。
+// 作り（暗い地・等幅の書体・ディザ・形）は 12 のまま、色相 h だけを変える。明るさ L と鮮やかさ C の段は OKLCH で全案そろえる
+const base12 = looks.find((l) => l.id === '12')!
+const hues: [id: string, name: string, h: number, chroma: number, aim: string][] = [
+  ['12a', '琥珀', 70, 1, '古い端末の琥珀色の燐光。暖かく、夜の作業でまぶしさが少ない'],
+  ['12b', '橙', 50, 1, '信号の橙。琥珀より強く、未読とボタンがはっきり立つ'],
+  ['12c', '珊瑚', 28, 1, '赤に寄せた珊瑚。警告の赤とは明るさで区別する'],
+  ['12d', '薔薇', 5, 1, '青みのある薔薇色。暗い地の上で柔らかく光る'],
+  ['12e', '紅紫', 340, 1, 'ネオン管のような紅紫。いちばん派手な案'],
+  ['12f', '菫', 300, 1, '菫色。紫の他社（Teams・Discord）より赤寄りで明るい'],
+  ['12g', '藍', 270, 1, '青紫の藍。落ち着いた夜の画面'],
+  ['12h', '空', 235, 1, '空色。冷たく澄んだ光で、長時間でも目が疲れにくい方向'],
+  ['12i', '氷', 205, 1, '青緑に近い氷の色。緑の 12 にいちばん近いが、緑ではない'],
+  ['12j', '白燐（無彩色）', 0, 0, '色を持たない白い燐光。黒と灰色と白だけで、差し色も白'],
+]
+
+export const terminalVariants: Look[] = hues.map(([id, name, h, k, aim]) => {
+  const c = (L: number, C: number, dh = 0) => oklch(L, C * k, h + dh)
+  const brand = c(0.8, 0.16)
+  const onBrand = c(0.15, 0.03)
+  const sidebar = c(0.115, 0.018)
+  const sidebarText = c(0.93, 0.05)
+  return {
+    ...base12,
+    id,
+    name: `端末の燐光・${name}`,
+    aim: `${aim}。12 の作り（暗い地・等幅の書体・ディザ）はそのままで、色相だけを変えた`,
+    caution: '全画面が暗い形。色は OKLCH の明るさをそろえて作ったので、色相が違っても読みやすさはほぼ同じ',
+    tokens: {
+      bg: c(0.16, 0.02), surface: c(0.2, 0.025), text: c(0.94, 0.03), textMuted: c(0.76, 0.045), border: c(0.29, 0.035),
+      hover: c(0.185, 0.022), selected: c(0.215, 0.03), brand, onBrand, accent: c(0.84, 0.13),
+      sidebar, sidebarTop: sidebar, sidebarText, sidebarTextMuted: c(0.74, 0.05),
+      sidebarHover: 'rgba(255, 255, 255, 0.05)', sidebarSelected: 'rgba(255, 255, 255, 0.09)',
+      sidebarBadge: brand, sidebarBadgeText: onBrand, sidebarFocus: brand,
+      avatars: [0, 40, -40, 80, -80, 120].map((dh) => c(0.33, 0.06, dh)), avatarText: sidebarText,
+    },
+    shader: { kind: 'dither', props: { ...base12.shader!.props, colorBack: sidebar, colorFront: c(0.18, 0.04) } },
+  }
+})
+
+// ?look= の値を作風に直す。01〜20 と 12 の色違い（12a〜12j）だけ。知らない値・指定なしは作風なし（今の見本のまま）
 export function pickLook(value: string | null): Look | undefined {
-  return looks.find((l) => l.id === value)
+  return [...looks, ...terminalVariants].find((l) => l.id === value)
 }
 
 // シェーダーの props に入っている色（#rrggbb）を全部拾う。グラデーションはこれらの間の色なので、両端で測れば足りる
