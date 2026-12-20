@@ -43,11 +43,14 @@ const hit = (messageId: number, body: string, extra: Partial<Hit> = {}): Hit => 
 
 let hits: Hit[] = []
 let asked: string[] = []
+// 前後の読み込み（around）の返事を止めておく門。開けるまで返さない
+let gate: Promise<void> | undefined
 // 100 件あるうちの around の前後を返す
 const all = Array.from({ length: 100 }, (_, i) => message(i + 1, `投稿${i + 1}`))
 
 beforeEach(() => {
   asked = []
+  gate = undefined
   hits = [hit(10, '投稿10'), hit(201, '返信の本文', { parentId: 40 })]
   vi.stubGlobal('fetch', (path: string) => {
     const reply = (data: unknown) => Promise.resolve(new Response(JSON.stringify(data), { status: 200 }))
@@ -63,6 +66,7 @@ beforeEach(() => {
     if (path.endsWith('/replies')) return reply([message(201, '返信の本文', { parentId: 40 })])
     const around = Number(url.searchParams.get('around') ?? 0)
     const page = around ? all.filter((m) => m.id > around - 25 && m.id <= around + 26) : all.slice(50)
+    if (around && gate) return gate.then(() => reply([...page].reverse()))
     return reply([...page].reverse())
   })
 })
@@ -97,6 +101,21 @@ test('検索して結果を押すと、その場所が開いて強調される�
   expect(screen.queryByText('新着')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: '最新のメッセージへ' }))
   await screen.findByText('投稿100')
+})
+
+test('前後を読み込んだ直後（画面に出る前）に届いた新着も混ぜない（#112 の競合）', async () => {
+  let open_!: () => void
+  gate = new Promise((resolve) => (open_ = resolve))
+  open('/w/1/c/10?around=10')
+  await vi.waitFor(() => expect(asked).toContain('/api/channels/10/messages?around=10'))
+  // 返事を受け取って state を決めたところで、まだ描き直さないうちに新着を届ける（CI の遅さで起きた順番）
+  await act(async () => {
+    open_()
+    for (let i = 0; i < 10; i++) await new Promise((resolve) => setTimeout(resolve, 0))
+    emit({ type: 'MESSAGE_CREATED', channelId: 10, messageId: 101, message: message(101, '新着') })
+  })
+  await screen.findByText('投稿10')
+  expect(screen.queryByText('新着')).toBeNull()
 })
 
 test('返信の結果は、親の前後とスレッドを開く。閉じても場所は変わらない', async () => {
