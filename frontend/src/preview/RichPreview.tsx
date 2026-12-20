@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import type { Accent } from './accent'
+import { lookFrameStyle, lookMainStyle, lookRootStyle, lookCardStyle, type Look } from './lookStyle'
 
 // 部品を足した見本（Issue #100）。調査の上位の差（面の段差・角丸・アバター・サイドバーの質感・空の状態の絵）を入れる。
 // 入れるのは要件にある物だけ（アバター F-03・複数のワークスペース・メンション・リアクション・スレッド・添付・編集済み・招待）。
@@ -42,13 +43,13 @@ function Avatar({ name, size = 'md', ring }: { name: string; size?: 'sm' | 'md';
     <span
       aria-hidden
       className={cn(
-        'grid shrink-0 place-items-center rounded-full font-bold',
+        'grid shrink-0 place-items-center rounded-[var(--look-avatar-r,9999px)] font-bold',
         size === 'md' ? 'size-9 text-name' : 'size-6 text-meta',
-        // 色は大きさの後ろに置く（cn は自作の text-meta を色と見なし、先の色を消すため）
-        'text-text',
         avatarBg[name] ?? 'bg-surface',
         ring && 'ring-2 ring-bg',
       )}
+      // 文字の色は作風ごとに変わる（暗い作風はアバターも暗い）。既定は本文の色
+      style={{ color: 'var(--rc-avatar-text, var(--rc-text))' }}
     >
       {name[0]}
     </span>
@@ -68,20 +69,36 @@ const dms = [
   { name: '田中', unread: 0 },
 ]
 
-export function RichPreview({ accent, pinHover, empty }: { accent: Accent; pinHover: boolean; empty: boolean }) {
+// look（?look=01〜20。Issue #102）があれば、色・模様・形・書体をその作風にする。無ければ #100 の見本のまま
+export function RichPreview({
+  accent,
+  pinHover,
+  empty,
+  look,
+}: {
+  accent: Accent
+  pinHover: boolean
+  empty: boolean
+  look?: Look
+}) {
   return (
     <TooltipProvider>
       {/* 外枠はサイドバーの色（上を少し明るくしたグラデーション）。本文は角丸の面として一段浮かせる（Slack 2023 の段差） */}
       <div
         data-accent={accent}
+        data-look={look?.id}
         className="flex h-dvh bg-[linear-gradient(180deg,var(--rc-sidebar-top),var(--rc-sidebar)_45%)] py-2 pr-2 text-body text-sidebar-text"
+        style={look && { ...lookRootStyle(look), ...lookFrameStyle(look) }}
       >
         <Rail />
         <Sidebar empty={empty} />
-        <main className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl bg-bg text-text shadow-panel">
+        <main
+          className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl bg-bg text-text shadow-panel"
+          style={look && lookMainStyle(look)}
+        >
           <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-5">
             <Hash className="size-5 text-text-muted" aria-hidden />
-            <h1 className="text-title">{empty ? '新しい企画' : '設計の相談'}</h1>
+            <h1 className="text-title [font-family:var(--look-head-font,inherit)]">{empty ? '新しい企画' : '設計の相談'}</h1>
             <ChevronDown className="size-4 text-text-muted" aria-hidden />
             <span className="ml-auto flex items-center gap-2 rounded-lg border border-border px-2 py-1 text-meta text-text-muted">
               <span className="flex -space-x-1.5">
@@ -93,7 +110,7 @@ export function RichPreview({ accent, pinHover, empty }: { accent: Accent; pinHo
             </span>
           </header>
           {empty ? <EmptyChannel /> : <Messages pinHover={pinHover} />}
-          <Composer channel={empty ? '新しい企画' : '設計の相談'} />
+          <Composer channel={empty ? '新しい企画' : '設計の相談'} look={look} />
         </main>
       </div>
     </TooltipProvider>
@@ -104,14 +121,14 @@ export function RichPreview({ accent, pinHover, empty }: { accent: Accent; pinHo
 function Rail() {
   return (
     <nav aria-label="ワークスペース" className="flex w-16 shrink-0 flex-col items-center gap-3 pt-1">
-      <span className="relative grid size-10 place-items-center rounded-xl bg-brand text-meta font-bold text-on-brand shadow-[inset_0_1px_0_rgba(255,255,255,0.3),var(--shadow-menu)]">
+      <span className="relative grid size-10 place-items-center rounded-[var(--look-tile-r,12px)] bg-brand text-meta font-bold text-on-brand shadow-[inset_0_1px_0_rgba(255,255,255,0.3),var(--shadow-menu)]">
         RT
         <span className="absolute -left-3 h-6 w-1 rounded-r-full bg-sidebar-text" aria-hidden />
       </span>
-      <span className="grid size-10 place-items-center rounded-xl bg-sidebar-hover text-meta font-bold text-sidebar-text-muted">
+      <span className="grid size-10 place-items-center rounded-[var(--look-tile-r,12px)] bg-sidebar-hover text-meta font-bold text-sidebar-text-muted">
         勉
       </span>
-      <span className="grid size-10 place-items-center rounded-xl border border-dashed border-sidebar-text-muted/50 text-sidebar-text-muted">
+      <span className="grid size-10 place-items-center rounded-[var(--look-tile-r,12px)] border border-dashed border-sidebar-text-muted/50 text-sidebar-text-muted">
         <Plus className="size-5" aria-hidden />
       </span>
       <span className="mt-auto mb-1">
@@ -125,13 +142,13 @@ function Sidebar({ empty }: { empty: boolean }) {
   return (
     <nav className="flex w-60 shrink-0 flex-col gap-3 pr-2 text-sidebar text-sidebar-text">
       <div className="flex h-10 items-center gap-1 px-2">
-        <span className="text-title">RaiseTech 特級</span>
+        <span className="text-title [font-family:var(--look-head-font,inherit)]">RaiseTech 特級</span>
         <ChevronDown className="size-4 text-sidebar-text-muted" aria-hidden />
-        <span className="ml-auto grid size-8 place-items-center rounded-lg bg-sidebar-hover">
+        <span className="ml-auto grid size-8 place-items-center rounded-[var(--look-item-r,8px)] bg-sidebar-hover">
           <SquarePen className="size-4" aria-hidden />
         </span>
       </div>
-      <div className="mx-2 flex h-8 items-center gap-2 rounded-lg bg-sidebar-hover px-3 text-sidebar-text-muted">
+      <div className="mx-2 flex h-8 items-center gap-2 rounded-[var(--look-item-r,8px)] bg-sidebar-hover px-3 text-sidebar-text-muted">
         <Search className="size-4" aria-hidden />
         検索
       </div>
@@ -168,7 +185,7 @@ function SidebarItem(props: { name: string; unread: number; selected: boolean; i
         href="#"
         aria-current={props.selected ? 'page' : undefined}
         className={cn(
-          'flex h-8 items-center gap-2 rounded-lg px-3 transition-colors duration-normal ease-standard',
+          'flex h-8 items-center gap-2 rounded-[var(--look-item-r,8px)] px-3 transition-colors duration-normal ease-standard',
           'hover:bg-sidebar-hover focus-visible:outline-2 focus-visible:outline-sidebar-focus',
           props.selected && 'bg-sidebar-selected shadow-[inset_3px_0_0_var(--rc-sidebar-focus)]',
           props.unread > 0 && 'font-bold',
@@ -253,7 +270,7 @@ function Message(props: {
 // 自分へのメンションでない名前は、文字用の色（accent）を薄いブランドの地に載せる
 function Mention({ name }: { name: string }) {
   return (
-    <span className="rounded-sm bg-[color-mix(in_oklab,var(--rc-brand)_16%,white)] px-1 font-bold text-accent">
+    <span className="rounded-sm bg-[color-mix(in_srgb,var(--rc-brand)_16%,var(--rc-bg))] px-1 font-bold text-accent">
       @{name}
     </span>
   )
@@ -261,8 +278,8 @@ function Mention({ name }: { name: string }) {
 
 function Attachment() {
   return (
-    <div className="mt-2 flex w-72 items-center gap-3 rounded-lg border border-border bg-bg p-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
-      <span className="grid size-10 place-items-center rounded-lg bg-[color-mix(in_oklab,var(--rc-brand)_18%,white)] text-accent">
+    <div className="mt-2 flex w-72 items-center gap-3 rounded-[var(--look-item-r,8px)] border border-border bg-bg p-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
+      <span className="grid size-10 place-items-center rounded-lg bg-[color-mix(in_srgb,var(--rc-brand)_18%,var(--rc-bg))] text-accent">
         <FileText className="size-5" aria-hidden />
       </span>
       <span className="min-w-0">
@@ -277,7 +294,7 @@ function Attachment() {
 function Reactions() {
   return (
     <div className="mt-1.5 flex gap-1.5">
-      <span className="flex items-center gap-1 rounded-full border border-brand bg-[color-mix(in_oklab,var(--rc-brand)_14%,white)] px-2 py-0.5 text-meta font-bold">
+      <span className="flex items-center gap-1 rounded-full border border-brand bg-[color-mix(in_srgb,var(--rc-brand)_14%,var(--rc-bg))] px-2 py-0.5 text-meta font-bold">
         👍 <span>2</span>
       </span>
       <span className="flex items-center gap-1 rounded-full border border-border bg-surface px-2 py-0.5 text-meta">
@@ -308,7 +325,7 @@ function EmptyChannel() {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 px-8 text-center">
       <EmptyArt />
-      <h2 className="text-title">#新しい企画 の最初の会話を始めましょう</h2>
+      <h2 className="text-title [font-family:var(--look-head-font,inherit)]">#新しい企画 の最初の会話を始めましょう</h2>
       <p className="max-w-md text-text-muted">
         このチャンネルにはまだメッセージがありません。メンバーを招待するか、下の欄から最初のメッセージを送ってください。
       </p>
@@ -324,13 +341,13 @@ function EmptyChannel() {
 function EmptyArt() {
   return (
     <svg width="220" height="150" viewBox="0 0 220 150" aria-hidden className="mb-2">
-      <ellipse cx="110" cy="132" rx="80" ry="10" fill="color-mix(in oklab, var(--rc-brand) 12%, white)" />
-      <circle cx="110" cy="70" r="62" fill="color-mix(in oklab, var(--rc-brand) 10%, white)" />
+      <ellipse cx="110" cy="132" rx="80" ry="10" fill="color-mix(in srgb, var(--rc-brand) 12%, var(--rc-bg))" />
+      <circle cx="110" cy="70" r="62" fill="color-mix(in srgb, var(--rc-brand) 10%, var(--rc-bg))" />
       <g transform="rotate(-6 80 60)">
         <rect x="34" y="30" width="96" height="58" rx="16" fill="var(--rc-bg)" stroke="var(--rc-border)" strokeWidth="2" />
         <path d="M54 88 l-6 16 l20 -16z" fill="var(--rc-bg)" stroke="var(--rc-border)" strokeWidth="2" strokeLinejoin="round" />
         <rect x="34" y="86" width="40" height="4" fill="var(--rc-bg)" />
-        <rect x="50" y="48" width="56" height="7" rx="3.5" fill="color-mix(in oklab, var(--rc-brand) 55%, white)" />
+        <rect x="50" y="48" width="56" height="7" rx="3.5" fill="color-mix(in srgb, var(--rc-brand) 55%, var(--rc-bg))" />
         <rect x="50" y="63" width="36" height="7" rx="3.5" fill="var(--rc-border)" />
       </g>
       <g transform="rotate(5 150 80)">
@@ -341,7 +358,7 @@ function EmptyArt() {
         <circle cx="164" cy="87" r="5" fill="var(--rc-on-brand)" opacity="0.4" />
       </g>
       <path d="M182 26 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 l8 -3z" fill="var(--rc-brand)" />
-      <path d="M30 104 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2z" fill="color-mix(in oklab, var(--rc-brand) 60%, white)" />
+      <path d="M30 104 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2z" fill="color-mix(in srgb, var(--rc-brand) 60%, var(--rc-bg))" />
     </svg>
   )
 }
@@ -374,7 +391,7 @@ function Toolbar({ visible }: { visible: boolean }) {
 }
 
 // 入力欄は一段浮いたカード。上に書式（マークダウン F-12）、下に添付・メンション・送信
-function Composer({ channel }: { channel: string }) {
+function Composer({ channel, look }: { channel: string; look?: Look }) {
   const format = [
     { label: '太字', icon: Bold },
     { label: '斜体', icon: Italic },
@@ -384,7 +401,10 @@ function Composer({ channel }: { channel: string }) {
   ]
   return (
     <div className="px-5 pb-5">
-      <div className="rounded-xl border border-border bg-bg shadow-panel focus-within:outline-2 focus-within:outline-accent">
+      <div
+        className="rounded-xl border border-border bg-bg shadow-panel focus-within:outline-2 focus-within:outline-accent"
+        style={look && lookCardStyle(look)}
+      >
         <div className="flex gap-0.5 border-b border-border px-2 py-1 text-text-muted">
           {format.map(({ label, icon: Icon }) => (
             <span key={label} className="grid size-7 place-items-center rounded-md" title={label}>
