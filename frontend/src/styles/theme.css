@@ -47,6 +47,8 @@
   --rc-avatar-text: #d0edff;
   --rc-sidebar: #01060a;
   --rc-sidebar-top: #01060a;
+  /* サイドバーのディザの明るい点（12h のシェーダーの colorFront。SidebarDither.tsx が読む） */
+  --rc-sidebar-dither: #001421;
   --rc-sidebar-text: #d0edff;
   --rc-sidebar-text-muted: #8db1c6;
   --rc-sidebar-hover: rgba(255, 255, 255, 0.05);
@@ -236,7 +238,8 @@
 }
 
 @theme {
-  /* 文字（§2）: text-body・text-name・text-meta・text-sidebar・text-title */
+  /* 文字（§2）: text-body・text-name・text-meta・text-nav・text-title。
+     サイドバーの文字の大きさは text-nav（#108。text-sidebar は色の bg-sidebar と同じ名前になり、cn の merge で色と大きさが消し合っていた） */
   --text-body: 15px;
   --text-body--line-height: 22px;
   --text-name: 15px;
@@ -244,8 +247,8 @@
   --text-name--font-weight: 700;
   --text-meta: 12px;
   --text-meta--line-height: 16px;
-  --text-sidebar: 14px;
-  --text-sidebar--line-height: 20px;
+  --text-nav: 14px;
+  --text-nav--line-height: 20px;
   --text-title: 18px;
   --text-title--line-height: 24px;
   --text-title--font-weight: 700;

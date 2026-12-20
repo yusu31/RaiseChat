@@ -147,7 +147,7 @@ function Rail() {
 
 function Sidebar({ empty }: { empty: boolean }) {
   return (
-    <nav className="relative flex w-60 shrink-0 flex-col gap-3 pr-2 text-sidebar text-sidebar-text">
+    <nav className="relative flex w-60 shrink-0 flex-col gap-3 pr-2 text-nav text-sidebar-text">
       <div className="flex h-10 items-center gap-1 px-2">
         <span className="text-title" style={head}>RaiseTech 特級</span>
         <ChevronDown className="size-4 text-sidebar-text-muted" aria-hidden />

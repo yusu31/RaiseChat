@@ -1,3 +1,4 @@
+import { Search } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 
@@ -13,6 +14,7 @@ function SearchBox({ workspaceId }: { workspaceId: number }) {
 
   return (
     <form role="search" className="search" onSubmit={handleSubmit}>
+      <Search aria-hidden className="icon" />
       <input
         type="search"
         aria-label="メッセージを検索"
