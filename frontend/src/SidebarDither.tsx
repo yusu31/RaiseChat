@@ -1,9 +1,19 @@
-import { lazy, Suspense, useState } from 'react'
+import type { DitheringProps } from '@paper-design/shaders-react'
+import { lazy, Suspense, useState, type ReactNode } from 'react'
 
 // 作風 12h のサイドバーの地: ブラウン管のような細かいディザ（@paper-design/shaders-react・Apache-2.0。Issue #108）。
 // 動かさない（speed 0）ので描くのは 1 回だけ。最初の表示を待たせないよう、部品は遅れて読み込む。
 // WebGL2 が無い環境（古い端末・テストの jsdom）では何も描かず、地の色（--rc-sidebar）のまま
-const Dithering = lazy(() => import('@paper-design/shaders-react').then((m) => ({ default: m.Dithering })))
+// 塊の取得に失敗したら（オフライン・公開し直した後の古い塊）、例外にせず何も描かない部品にする。
+// Suspense は読み込み中しか受け止めないので、ここで受けないと飾りの失敗で画面全体が消える
+const Nothing: (props: DitheringProps) => ReactNode = () => null
+// テストから読み込みの失敗を確かめるため export する
+export const loadDithering = () =>
+  import('@paper-design/shaders-react').then(
+    (m) => ({ default: m.Dithering as (props: DitheringProps) => ReactNode }),
+    () => ({ default: Nothing }),
+  )
+const Dithering = lazy(loadDithering)
 
 // 判定はページで 1 回だけ。判定に使った文脈はすぐ解放する（ブラウザの文脈の数には上限があり、
 // 超えると古い物から消える。Frame の再描画のたびに作ると、ディザ本体の文脈が消されうる）

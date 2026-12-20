@@ -11,6 +11,8 @@ vi.mock('@paper-design/shaders-react', () => ({
 
 afterEach(() => {
   cleanup()
+  document.documentElement.style.removeProperty('--rc-sidebar')
+  document.documentElement.style.removeProperty('--rc-sidebar-dither')
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   vi.resetModules()
@@ -62,4 +64,14 @@ test('描き直しを重ねても、判定の文脈は 1 回だけ作って解�
   render(<SidebarDither />)
   expect(getContext).toHaveBeenCalledTimes(1)
   expect(loseContext).toHaveBeenCalledTimes(1)
+})
+
+test('部品の読み込みに失敗しても（オフライン・古い版の塊）、例外にせず「何も描かない部品」にする', async () => {
+  vi.doMock('@paper-design/shaders-react', () => {
+    throw new Error('塊を取れなかった')
+  })
+  const { loadDithering } = await import('./SidebarDither.tsx')
+  const loaded = await loadDithering()
+  const view = render(<loaded.default colorBack="#000000" colorFront="#000000" />)
+  expect(view.container.innerHTML).toBe('')
 })
