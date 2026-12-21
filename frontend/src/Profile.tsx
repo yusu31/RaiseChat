@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { updateProfile, uploadAvatar, type Me } from './api.ts'
 import Avatar from './Avatar.tsx'
+import AvatarCropDialog from './AvatarCropDialog.tsx'
 import { stripMetadata } from './stripMetadata.ts'
 
 const MAX_AVATAR_BYTES = 10 * 1024 * 1024
@@ -16,6 +17,8 @@ function Profile({ me, onChange }: Props) {
   const [sending, setSending] = useState(false)
   // 画像の URL は変わらないので、差し替えたら番号を変えて読み直させる
   const [version, setVersion] = useState(0)
+  // 範囲を決めている画像（GIF 以外）
+  const [picked, setPicked] = useState<File>()
 
   async function send(action: () => Promise<Me>) {
     setSending(true)
@@ -38,23 +41,44 @@ function Profile({ me, onChange }: Props) {
     void send(() => updateProfile(displayName, statusText))
   }
 
-  async function handleFile(event: ChangeEvent<HTMLInputElement>) {
+  const checkSize = (target: File) => {
+    if (target.size > MAX_AVATAR_BYTES) throw new Error('ファイルは 10MB までです')
+  }
+
+  async function upload(file: File, prepare: (file: File) => Promise<File>) {
+    const ok = await send(async () => {
+      checkSize(file)
+      const ready = await prepare(file)
+      // 描き直すと大きくなることがある
+      checkSize(ready)
+      return uploadAvatar(ready)
+    })
+    if (ok) setVersion((v) => v + 1)
+  }
+
+  function handleFile(event: ChangeEvent<HTMLInputElement>) {
     const input = event.target
     const file = input.files?.[0]
-    if (!file) return
-    const checkSize = (target: File) => {
-      if (target.size > MAX_AVATAR_BYTES) throw new Error('ファイルは 10MB までです')
-    }
-    const upload = async () => {
-      checkSize(file)
-      const clean = await stripMetadata(file)
-      // 描き直すと大きくなることがある
-      checkSize(clean)
-      return uploadAvatar(clean)
-    }
-    if (await send(upload)) setVersion((v) => v + 1)
     // 同じファイルをもう一度選べるようにする
     input.value = ''
+    if (!file) return
+    if (file.size > MAX_AVATAR_BYTES) {
+      setSaved(false)
+      setError('ファイルは 10MB までです')
+      return
+    }
+    // GIF は描き直すと動かなくなるので、切り抜かずに送る
+    if (file.type === 'image/gif') void upload(file, stripMetadata)
+    else {
+      setError('')
+      setPicked(file)
+    }
+  }
+
+  function handleCropped(cropped: File) {
+    setPicked(undefined)
+    // 切り抜きで描き直しているので、付帯情報はもう落ちている
+    void upload(cropped, (file) => Promise.resolve(file))
   }
 
   return (
@@ -73,7 +97,7 @@ function Profile({ me, onChange }: Props) {
             type="file"
             accept=".jpg,.jpeg,.png,.webp,.gif"
             disabled={sending}
-            onChange={(e) => void handleFile(e)}
+            onChange={handleFile}
           />
         </label>
         <label className="field">
@@ -97,6 +121,7 @@ function Profile({ me, onChange }: Props) {
           {saved && <p role="status">保存しました</p>}
         </div>
       </form>
+      {picked && <AvatarCropDialog file={picked} onDone={handleCropped} onClose={() => setPicked(undefined)} />}
     </main>
   )
 }
