@@ -139,10 +139,11 @@ test('左の一覧に、アバターを設定した相手は画像、してい�
 
 const many = (count: number): Dm[] =>
   Array.from({ length: count }, (_, i) => ({ channelId: 100 + i, loginId: `u${i}`, displayName: `相手${i}`, hasAvatar: false, left: false }))
+// 名前の欄だけを読む（未読の数の札は含めない）
 const dmNames = () =>
   side()
     .getAllByRole('link')
-    .map((a) => a.textContent ?? '')
+    .map((a) => a.querySelector('.label')?.textContent ?? '')
     .filter((name) => name.startsWith('相手'))
 
 test('DM が 6 人以上なら、上の 5 人だけを出して残りを畳み、開くと全員、閉じると 5 人に戻る', async () => {
@@ -168,6 +169,7 @@ test('畳んだ中でも、未読がある相手と、今開いている相手�
   unread = [{ channelId: 106, unread: 2, mentions: 0 }]
   open('/w/1/c/105')
   await screen.findByRole('link', { name: /相手6/ })
-  expect(dmNames()).toEqual(['相手0', '相手1', '相手2', '相手3', '相手4', '相手5', '相手62'])
+  expect(dmNames()).toEqual(['相手0', '相手1', '相手2', '相手3', '相手4', '相手5', '相手6'])
+  expect(side().getByRole('link', { name: /相手6/ }).querySelector('.badge')?.textContent).toBe('2')
   expect(side().getByRole('button', { name: 'ほか 1 人を表示' })).toBeTruthy()
 })
