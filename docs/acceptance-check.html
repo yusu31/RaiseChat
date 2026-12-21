@@ -107,7 +107,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(R))}catch(e){}};
 const VIEWS=[['func','機能はあるか'],['content','内容は十分か'],['screen','画面はこれでいいか']];
 const LABEL={ok:'OK',ng:'NG',hold:'保留'};const KINDS=['種類','不具合','要望','感想・好み','わからない'];
 function count(){const v=SCENES.flatMap(s=>VIEWS.map(([k])=>((R[s.no]||{})[k])));const n=k=>v.filter(x=>x===k).length;
-document.getElementById('count').textContent=`11 場面 × 3 つの見方　OK ${n('ok')}　NG ${n('ng')}　保留 ${n('hold')}　未確認 ${v.filter(x=>!x).length}`}
+document.getElementById('count').textContent=`${SCENES.length} 場面 × 3 つの見方　OK ${n('ok')}　NG ${n('ng')}　保留 ${n('hold')}　未確認 ${v.filter(x=>!x).length}`}
 for(const s of SCENES){const r=R[s.no]||(R[s.no]={});const card=el('section',list);card.className='scene';
 const head=el('div',card);head.className='head';el('b',head,`場面 ${s.no}　${s.title}`);el('span',head,s.why).className='why';
 const body=el('div',card);body.className='body';el('div',body,`使う窓: ${s.win}　／　${s.ac}`).className='meta';
