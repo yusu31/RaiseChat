@@ -156,3 +156,11 @@ test('許可の返事を待つ間は、どこで選ぶかを伝える', async ()
   fireEvent.click(await screen.findByRole('button', { name: '通知を許可' }))
   expect(await screen.findByText(/アドレス欄の近くに出る確認/)).toBeTruthy()
 })
+
+test('許可を求められなかったときは、帯を残してもう一度押せる', async () => {
+  FakeNotification.requestPermission.mockImplementationOnce(() => Promise.reject(new Error('使えない')))
+  open()
+  fireEvent.click(await screen.findByRole('button', { name: '通知を許可' }))
+  await vi.waitFor(() => expect(screen.getByRole('button', { name: '通知を許可' }).hasAttribute('disabled')).toBe(false))
+  expect(screen.getByText('メンションをブラウザの通知で受け取れます')).toBeTruthy()
+})

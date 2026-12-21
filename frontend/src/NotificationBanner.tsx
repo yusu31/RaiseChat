@@ -2,17 +2,35 @@ import { useState } from 'react'
 
 const CLOSED = 'raisechat-notification-guide-closed'
 
+// 保存場所が使えないブラウザ（設定で止めているなど）でも、帯のせいで画面を落とさない
+const wasClosed = () => {
+  try {
+    return localStorage.getItem(CLOSED) !== null
+  } catch {
+    return false
+  }
+}
+const remember = () => {
+  try {
+    localStorage.setItem(CLOSED, '1')
+  } catch {
+    // 覚えられなくても、今の画面では閉じる
+  }
+}
+
 type Props = { permission?: NotificationPermission; onChange: (permission: NotificationPermission) => void }
 
 /** ブラウザ通知の帯。許可を求める前・返事を待つ間・ブロックされたときで、次にすることを伝える（ADR-0004） */
 function NotificationBanner({ permission, onChange }: Props) {
   const [asking, setAsking] = useState(false)
-  const [closed, setClosed] = useState(() => localStorage.getItem(CLOSED) !== null)
+  const [closed, setClosed] = useState(wasClosed)
 
   async function ask() {
     setAsking(true)
     try {
       onChange(await Notification.requestPermission())
+    } catch {
+      // 求められなかったときは、帯を残してもう一度押せるようにする
     } finally {
       setAsking(false)
     }
@@ -44,7 +62,7 @@ function NotificationBanner({ permission, onChange }: Props) {
           className="btn ghost sm"
           aria-label="案内を閉じる"
           onClick={() => {
-            localStorage.setItem(CLOSED, '1')
+            remember()
             setClosed(true)
           }}
         >
