@@ -42,6 +42,7 @@ Phase 2・3 で選んでいなかったため、見た目の作り直しの前�
 |---|---|---|---|---|
 | UI 部品 | shadcn/ui（CLI `shadcn`）＋ Base UI（`@base-ui/react`） | 4.24.1・1.10.0 | 部品のソースが手元にコピーされ、見た目をトークンで変えられる。ダイアログ・メニュー・ツールチップのキーボード操作と focus の扱いが入っている（今は自作）。FitLog で同じ組み合わせ（style `base-nova`）を使った | 比較済み（下の却下案） |
 | スタイル | Tailwind CSS（`tailwindcss`・`@tailwindcss/vite`） | 4.3.5 | shadcn/ui の前提。トークン（`@theme`）の外の値を使うと目立つので、CI で直書きを見つけやすい | 比較済み（下の却下案） |
+| アバターの切り抜き（#130） | react-easy-crop（MIT） | 6.2.5（版を固定） | 受け入れ確認で本人が「切り抜き・移動を必ず」。ドラッグ・2 本指・ホイールの拡大と、矢印キーでの移動（`keyboardStep`）がそろう。範囲は画素で返るので、描き直しは自前の `cropImage.ts` | 比較済み（react-image-crop＝四角を引く方式で拡大が無い／react-avatar-editor＝キーボードで動かせない／cropperjs v2＝Web Components で組み込みが重い／自作＝2 本指の拡大まで作ると大きい） |
 | アイコン | lucide-react | 1.94.0 | shadcn/ui の既定。線の太さがそろった 1 つの部品で、今の絵文字（📎 など）を置き換える。FitLog で使った | 比較済み（下の却下案） |
 | クラス名の結合 | cn（shadcn/ui の公式）・class-variance-authority | 0.5.2・0.7.1 | shadcn/ui の CLI が部品と一緒に入れる。`cn` は clsx＋tailwind-merge の 2 つを 1 つにした物（出典: npm の maintainer が shadcn、リポジトリ github.com/shadcn-ui/cn、README「It replaces tailwind-merge and clsx」。2026-12-18 確認。Node 22 以上が要る＝手元・CI とも 24）。動きは `src/lib/utils.test.ts` で確かめる | 比較なし（CLI が選ぶ。clsx＋tailwind-merge は役目が重なるので外した） |
 | 書体 | Noto Sans JP（`@fontsource-variable/noto-sans-jp`。OFL-1.1） | 5.3.2 | 日本語と英数字が 1 つの書体でそろう。自分の配信で読み込み、文字の範囲ごとに分けて配られる。今は `M PLUS Rounded 1c` を指定しているが読み込んでいない | 比較済み（[design-system.md](design-system.md) §2 の却下案） |

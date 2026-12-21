@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { useState } from 'react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -10,6 +10,19 @@ vi.mock('./stripMetadata.ts', () => ({
   stripMetadata: (file: File) => Promise.resolve(new File(['clean'], file.name, { type: file.type })),
 }))
 
+// 切り抜きの部品は jsdom で動かないので、範囲を決め終えた知らせだけを出す代役にする。描くことは cropImage.test.ts で確かめる
+const AREA = { x: 10, y: 20, width: 300, height: 300 }
+vi.mock('react-easy-crop', () => ({
+  default: ({ onCropComplete }: { onCropComplete: (area: unknown, pixels: unknown) => void }) => (
+    <button type="button" onClick={() => onCropComplete({}, AREA)}>
+      範囲を決める（代役）
+    </button>
+  ),
+}))
+const cropped = vi.fn<(file: File, area: unknown) => Promise<File>>((file) =>
+  Promise.resolve(new File(['cropped'], file.name, { type: file.type })))
+vi.mock('./cropImage.ts', () => ({ cropImage: (file: File, area: unknown) => cropped(file, area) }))
+
 type Call = { method: string; path: string; body: unknown; type: string | null }
 let calls: Call[] = []
 let failWith: { status: number; detail: string } | null = null
@@ -17,6 +30,10 @@ let failWith: { status: number; detail: string } | null = null
 const me: Me = { loginId: 'yamada', displayName: '山田', statusText: null, hasAvatar: false }
 
 beforeEach(() => {
+  cropped.mockClear()
+  // jsdom には画像を開く URL を作る機能が無い
+  URL.createObjectURL = () => 'blob:picked'
+  URL.revokeObjectURL = () => {}
   calls = []
   failWith = null
   document.cookie = 'XSRF-TOKEN=token-1'
@@ -79,14 +96,22 @@ test('保存に失敗したら理由を出し、成功の表示は出さない',
   expect(screen.queryByRole('status')).toBeNull()
 })
 
-test('画像を選ぶと multipart で送り、画像が表示される', async () => {
+test('画像を選ぶと切り抜きの窓が開き、決めた範囲の画像を multipart で送って表示する', async () => {
   open()
-  choose(new File(['x'], 'a.png', { type: 'image/png' }))
+  const file = new File(['x'], 'a.png', { type: 'image/png' })
+  choose(file)
+  const dialog = await screen.findByRole('dialog', { name: '画像の範囲を決める' })
+  expect(within(dialog).getByRole('slider', { name: '拡大' })).toBeTruthy()
+  expect(calls).toEqual([])
+  fireEvent.click(within(dialog).getByRole('button', { name: '範囲を決める（代役）' }))
+  fireEvent.click(within(dialog).getByRole('button', { name: 'この範囲で使う' }))
   const image = await screen.findByRole('img', { name: '自分のアバター' })
   expect(image.getAttribute('src')).toMatch(/^\/api\/users\/yamada\/avatar\?v=/)
   expect(calls[0].method).toBe('PUT')
   expect(calls[0].body).toBeInstanceOf(FormData)
-  expect(await ((calls[0].body as FormData).get('file') as File).text()).toBe('clean')
+  expect(cropped).toHaveBeenCalledWith(file, AREA)
+  expect(await ((calls[0].body as FormData).get('file') as File).text()).toBe('cropped')
+  expect(screen.queryByRole('dialog')).toBeNull()
   // 区切りの文字列はブラウザが付けるので、こちらでは指定しない
   expect(calls[0].type).toBeNull()
 })
@@ -105,4 +130,22 @@ test('保存の表示はボタンの下に取ってある場所に出し、ボ�
   expect(slot?.className).toBe('form-result')
   fireEvent.click(button)
   expect(slot?.contains(await screen.findByRole('status'))).toBe(true)
+})
+
+test('切り抜きをやめたら送らず、同じ画像をもう一度選べる', async () => {
+  open()
+  choose(new File(['x'], 'a.png', { type: 'image/png' }))
+  const dialog = await screen.findByRole('dialog', { name: '画像の範囲を決める' })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'やめる' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(calls).toEqual([])
+  expect(screen.getByLabelText<HTMLInputElement>(/画像を選ぶ/).value).toBe('')
+})
+
+test('GIF は動きを残すため、切り抜かずにそのまま送る', async () => {
+  open()
+  choose(new File(['x'], 'a.gif', { type: 'image/gif' }))
+  await waitFor(() => expect(calls).toHaveLength(1))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(cropped).not.toHaveBeenCalled()
 })

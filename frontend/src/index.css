@@ -506,6 +506,21 @@ dialog {
   color: var(--rc-text);
   box-shadow: var(--shadow-dialog);
 }
+/* アバターの切り抜き: 部品は親の大きさいっぱいに広がる */
+.crop-area {
+  position: relative;
+  height: min(300px, 60vw);
+  margin-top: 12px;
+  background: var(--rc-sidebar);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.field.zoom input {
+  padding: 0;
+  border: 0;
+  background: none;
+  accent-color: var(--rc-brand);
+}
 dialog::backdrop {
   background: var(--rc-backdrop);
 }
