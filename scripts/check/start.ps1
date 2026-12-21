@@ -10,6 +10,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$rootQ = $root.Replace("'", "''")  # 別の窓に渡す文字列の中で ' を壊さないため
 Set-Location $root
 
 function Say($text) { Write-Host "[RaiseChat] $text" }
@@ -71,14 +72,14 @@ try {
     # 3. API（Spring Boot）。別の窓で動かす（閉じると止まる）
     if (-not (Test-Port 8080)) {
         Say 'API を別の窓で起動します（初回は数分かかります）'
-        $cmd = "`$Host.UI.RawUI.WindowTitle = 'RaiseChat API 8080 (close to stop)'; Set-Location '$root\backend'; .\gradlew.bat bootRun"
+        $cmd = "`$Host.UI.RawUI.WindowTitle = 'RaiseChat API 8080 (close to stop)'; Set-Location '$rootQ\backend'; .\gradlew.bat bootRun"
         Start-Process powershell -ArgumentList '-NoExit', '-NoProfile', '-Command', $cmd | Out-Null
     }
 
     # 4. 画面（Vite）。別の窓で動かす（閉じると止まる）
     if (-not (Test-Port 5173)) {
         Say '画面を別の窓で起動します'
-        $cmd = "`$Host.UI.RawUI.WindowTitle = 'RaiseChat web 5173 (close to stop)'; Set-Location '$root\frontend'; if (-not (Test-Path node_modules)) { npm ci }; npm run dev"
+        $cmd = "`$Host.UI.RawUI.WindowTitle = 'RaiseChat web 5173 (close to stop)'; Set-Location '$rootQ\frontend'; if (-not (Test-Path node_modules)) { npm ci }; npm run dev"
         Start-Process powershell -ArgumentList '-NoExit', '-NoProfile', '-Command', $cmd | Out-Null
     }
 
