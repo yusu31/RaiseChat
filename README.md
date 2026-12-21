@@ -69,6 +69,8 @@ docker compose up -d              # DB
 
 ブラウザで http://localhost:5173 を開く（動作確認は Chromium 系。Safari は http の手元では Cookie が付かない可能性があり、未確認）。
 
+Windows で受け入れ確認をするときは、リポジトリ直下の `受け入れ確認を始める.cmd` をダブルクリックすると、上の起動とブラウザの窓の準備を一度に行う（詳しくは docs/delivery.md §4）。
+
 外部への公開の手順と注意は Phase 10 でまとめる。
 
 ### 環境変数
