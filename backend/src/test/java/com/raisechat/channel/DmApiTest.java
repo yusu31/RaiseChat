@@ -1,6 +1,7 @@
 package com.raisechat.channel;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -120,6 +121,15 @@ class DmApiTest {
 
 	private void kick(String loginId) throws Exception {
 		send(delete("/api/workspaces/{ws}/members/{loginId}", ws, loginId), owner).andExpect(status().isNoContent());
+	}
+
+	@Test
+	void 一覧は最後の投稿が新しい順で投稿が無ければ新しく作った順() throws Exception {
+		long withSuzuki = dm();
+		start(sato, "owner").andExpect(status().isCreated());
+		dms(sato).andExpect(jsonPath("$[*].loginId").value(contains("owner", "suzuki")));
+		said(suzuki, withSuzuki, "こんにちは");
+		dms(sato).andExpect(jsonPath("$[*].loginId").value(contains("suzuki", "owner")));
 	}
 
 	@Test

@@ -132,7 +132,7 @@ flowchart LR
 | 18 | DELETE | `/api/channels/{channelId}/membership` | — | 204（退出） | 400（非公開は退出できない）・404 | AC-24・A-12 |
 | 19 | POST | `/api/channels/{channelId}/members` | `{loginId}` | 201 | 400（公開チャンネル）・403・404・409 | AC-25・AC-26・A-13 |
 | 20 | GET | `/api/channels/{channelId}/members` | — | 200 | 403・404 | メンションの候補・非公開の招待の候補（prototype/v3） |
-| 21 | GET | `/api/workspaces/{wsId}/dms` | — | 200 自分の DM の一覧（相手・相手が退出済みか） | 404 | AC-48・AC-55 |
+| 21 | GET | `/api/workspaces/{wsId}/dms` | — | 200 自分の DM の一覧（相手・相手が退出済みか）。最後の投稿（返信を含む）が新しい順、投稿が無ければ新しく作った順（#132） | 404 | AC-48・AC-55 |
 | 22 | POST | `/api/workspaces/{wsId}/dms` | `{loginId}` | 200（既にあればそれ）・201（新しく作った） | 400（自分）・404 | AC-48・A-18 |
 | 23 | GET | `/api/channels/{channelId}/messages?before=` | — | 200 親のメッセージ 50 件（返信の数・リアクション・添付・編集済み付き） | 403・404 | AC-27・AC-31・AC-47・A-14。チャンネルと DM で共通 |
 | 24 | POST | `/api/channels/{channelId}/messages` | JSON `{body, parentId?}` または multipart（`body` と `files`） | 201 | 400（空・4,000 文字超え・返信への返信・添付が 5 つを超える）・403・404・413・415 | AC-27〜29・AC-35・AC-37・AC-46・A-15 |

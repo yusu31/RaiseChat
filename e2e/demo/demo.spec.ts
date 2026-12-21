@@ -103,7 +103,9 @@ test('デモ', async ({ browser }) => {
   await pause(owner, 2500)
 
   await caption('9. ダイレクトメッセージを送る')
-  await owner.getByRole('button', { name: memberId }).first().click()
+  await owner.getByRole('button', { name: '＋ DM を始める' }).click()
+  await owner.getByRole('dialog').getByLabel('相手').selectOption(memberId)
+  await owner.getByRole('dialog').getByRole('button', { name: '始める' }).click()
   await expect(owner.locator('textarea')).toBeVisible()
   await owner.locator('textarea').fill('あとで少し相談させてください')
   await pause(owner, 800)

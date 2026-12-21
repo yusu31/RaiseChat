@@ -42,9 +42,11 @@ const post: Message = {
 const dm = (left: boolean): Dm => ({ channelId: 20, loginId: 'sato', displayName: '佐藤', hasAvatar: false, left })
 
 let suzukiAvatar = false
+let unread: { channelId: number; unread: number; mentions: number }[] = []
 
 beforeEach(() => {
   suzukiAvatar = false
+  unread = []
   dms = []
   sent = []
   document.cookie = 'XSRF-TOKEN=token-1'
@@ -52,7 +54,7 @@ beforeEach(() => {
     const method = init.method ?? 'GET'
     const reply = (status: number, data?: unknown) =>
       Promise.resolve(new Response(data ? JSON.stringify(data) : null, { status }))
-    if (path.endsWith('/unread')) return Promise.resolve(new Response('[]'))
+    if (path.endsWith('/unread')) return reply(200, unread)
     if (path.endsWith('/read')) return Promise.resolve(new Response(null, { status: 204 }))
     if (path === '/api/me') return reply(200, me)
     if (path === '/api/workspaces') return reply(200, [{ id: 1, name: '開発チーム', isOwner: true }])
@@ -82,11 +84,16 @@ const open = (path: string) =>
   )
 const side = () => within(screen.getByRole('complementary'))
 
-test('左の一覧に自分以外が出て、選ぶと DM を始めて開く。DM はチャンネルとして購読しない', async () => {
+test('まだ話していない相手は一覧に出さず、「DM を始める」の窓から選んで始める。DM はチャンネルとして購読しない', async () => {
   open('/w/1/c/10')
   await screen.findByRole('heading', { name: '# 雑談' })
-  expect(side().queryByRole('button', { name: '山田' })).toBeNull()
-  fireEvent.click(side().getByRole('button', { name: '鈴木' }))
+  expect(side().queryByRole('button', { name: '鈴木' })).toBeNull()
+  fireEvent.click(side().getByRole('button', { name: '＋ DM を始める' }))
+  const dialog = screen.getByRole('dialog', { name: 'DM を始める' })
+  // 自分は選べない
+  expect(within(dialog).queryByRole('option', { name: /山田/ })).toBeNull()
+  fireEvent.change(within(dialog).getByLabelText('相手'), { target: { value: 'suzuki' } })
+  fireEvent.click(within(dialog).getByRole('button', { name: '始める' }))
   await screen.findByRole('heading', { name: 'DM: 鈴木' })
   expect(sent).toEqual(['POST /api/workspaces/1/dms {"loginId":"suzuki"}'])
   expect(subscribed).toEqual([10])
@@ -121,12 +128,48 @@ test('相手が退出した知らせで、開いている DM が読むだけに�
 })
 
 test('左の一覧に、アバターを設定した相手は画像、していない相手は頭文字を出す', async () => {
-  dms = [dm(true)]
-  suzukiAvatar = true
+  dms = [{ channelId: 30, loginId: 'suzuki', displayName: '鈴木', hasAvatar: true, left: false }, dm(true)]
   open('/w/1/c/10')
-  const suzuki = await screen.findByRole('button', { name: '鈴木' })
+  const suzuki = await screen.findByRole('link', { name: '鈴木' })
   expect(suzuki.querySelector('img')?.getAttribute('src')).toBe('/api/users/suzuki/avatar')
   const sato = screen.getByRole('link', { name: '佐藤（退出済み）' })
   expect(sato.querySelector('img')).toBeNull()
   expect(sato.querySelector('[data-initial="佐"]')).toBeTruthy()
+})
+
+const many = (count: number): Dm[] =>
+  Array.from({ length: count }, (_, i) => ({ channelId: 100 + i, loginId: `u${i}`, displayName: `相手${i}`, hasAvatar: false, left: false }))
+// 名前の欄だけを読む（未読の数の札は含めない）
+const dmNames = () =>
+  side()
+    .getAllByRole('link')
+    .map((a) => a.querySelector('.label')?.textContent ?? '')
+    .filter((name) => name.startsWith('相手'))
+
+test('DM が 6 人以上なら、上の 5 人だけを出して残りを畳み、開くと全員、閉じると 5 人に戻る', async () => {
+  dms = many(7)
+  open('/w/1/c/10')
+  await screen.findByRole('link', { name: '相手0' })
+  expect(dmNames()).toEqual(['相手0', '相手1', '相手2', '相手3', '相手4'])
+  fireEvent.click(side().getByRole('button', { name: 'ほか 2 人を表示' }))
+  expect(dmNames()).toHaveLength(7)
+  fireEvent.click(side().getByRole('button', { name: '少なく表示' }))
+  expect(dmNames()).toHaveLength(5)
+})
+
+test('ちょうど 5 人なら畳まない', async () => {
+  dms = many(5)
+  open('/w/1/c/10')
+  await screen.findByRole('link', { name: '相手4' })
+  expect(side().queryByRole('button', { name: /ほか/ })).toBeNull()
+})
+
+test('畳んだ中でも、未読がある相手と、今開いている相手は出す', async () => {
+  dms = many(8)
+  unread = [{ channelId: 106, unread: 2, mentions: 0 }]
+  open('/w/1/c/105')
+  await screen.findByRole('link', { name: /相手6/ })
+  expect(dmNames()).toEqual(['相手0', '相手1', '相手2', '相手3', '相手4', '相手5', '相手6'])
+  expect(side().getByRole('link', { name: /相手6/ }).querySelector('.badge')?.textContent).toBe('2')
+  expect(side().getByRole('button', { name: 'ほか 1 人を表示' })).toBeTruthy()
 })
