@@ -90,7 +90,7 @@
 - 映っていないもの: ログインし直し・プロフィール・非公開チャンネル・編集と削除・ブラウザ通知
 
 ### 4. 本人が触る手順（5分）
-画面と仕組みの説明は [guide.html](guide.html)。確かめる表は、本人用の詳しい表 [acceptance-check.html](acceptance-check.html)（AC ごと）と、知人に 15 分触ってもらう表 [scenario-check.html](scenario-check.html)（感想欄つき）。どれもブラウザでファイルを開く。Windows では、リポジトリ直下の「受け入れ確認を始める.cmd」（説明資料・確認表・確認に使う3つの窓）と「知人に触ってもらう.cmd」（シナリオ表・2つの窓）をダブルクリックすると、DB・API・画面を起動してから開く（中身は `scripts/check/start.ps1`。動いているサーバーはそのまま使い、別のポートでは起動しない）。
+画面と仕組みの説明は [guide.html](guide.html)。確かめる表は、本人用の表 [acceptance-check.html](acceptance-check.html)（v0.2.0 から 11 の場面 × 3 つの見方＝機能はあるか／内容は十分か／画面はこれでいいか。AC ごとの 67 項目は付録。2026-12-21 に 12/18 の指摘「多すぎる・見た目と構造の確認が無い」を受けて作り直した）と、知人に 15 分触ってもらう表 [scenario-check.html](scenario-check.html)（感想欄つき）。どれもブラウザでファイルを開く。Windows では、リポジトリ直下の「受け入れ確認を始める.cmd」（説明資料・確認表・確認に使う3つの窓）と「知人に触ってもらう.cmd」（シナリオ表・2つの窓）をダブルクリックすると、DB・API・画面を起動してから開く（中身は `scripts/check/start.ps1`。動いているサーバーはそのまま使い、別のポートでは起動しない）。
 
 1. 起動: Docker を起動して、リポジトリの直下で `docker compose up -d`。`backend/` で `sh ./gradlew bootRun`、別の端末の `frontend/` で `npm run dev`。http://localhost:5173 を開く
 2. 利用者 A（ふつうの窓）と利用者 B（シークレットの窓）を登録する。A でワークスペースと公開チャンネルを作り、メンバー一覧から B の ID を招待する
