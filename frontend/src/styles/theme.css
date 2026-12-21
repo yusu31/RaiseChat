@@ -36,6 +36,10 @@
   --rc-input-border: #456f87;
   /* メンションの地: brand を地に 16% 重ねた色（文字は --rc-accent で 8.9:1） */
   --rc-mention-bg: #152d3a;
+  /* コード: 本文・メンション（青）と見分けるための緑（oklch の色相 165°）。枠は地に 3:1 以上 */
+  --rc-code-bg: #0c2128;
+  --rc-code-text: #93e4bf;
+  --rc-code-border: #456f87;
   /* ダイアログの後ろの幕 */
   --rc-backdrop: rgba(0, 0, 0, 0.6);
   --rc-avatar-1: #0f3a50;

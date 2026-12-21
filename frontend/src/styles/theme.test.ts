@@ -61,6 +61,9 @@ test.each([
   ['メンションの地の上の本文が 4.5 以上', () => contrast(v('text'), v('mention-bg')), 4.5],
   ['補助の文字（時刻・編集済み）が地・面・hover の行に 4.5 以上', () => Math.min(...grounds().map((g) => contrast(v('text-muted'), g))), 4.5],
   ['リンクの色が地に 4.5 以上', () => Math.min(...grounds().map((g) => contrast(v('accent'), g))), 4.5],
+  ['コードの文字がコードの地に 4.5 以上', () => contrast(v('code-text'), v('code-bg')), 4.5],
+  ['コードブロックの本文がコードの地に 4.5 以上', () => contrast(v('text'), v('code-bg')), 4.5],
+  ['コードの枠が地に 3 以上', () => Math.min(...grounds().map((g) => contrast(v('code-border'), g))), 3],
   ['ボタンの面が地に 3 以上', () => contrast(v('brand'), v('bg')), 3],
 ] as const)('%s', (_, ratio, min) => {
   expect(ratio()).toBeGreaterThanOrEqual(min)

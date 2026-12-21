@@ -95,7 +95,10 @@ test('最初の参加チャンネルを開き、左の一覧には参加して�
   expect(side().getByRole('link', { name: '🔒 秘密' })).toBeTruthy()
   expect(side().queryByRole('link', { name: '# お知らせ' })).toBeNull()
   fireEvent.click(side().getByRole('link', { name: '🔒 秘密' }))
-  expect(await heading('🔒 秘密')).toBeTruthy()
+  const title = await heading('🔒 秘密')
+  // 目に見える記号は線のアイコン。文字の 🔒 は読み上げだけ
+  expect(title.querySelector('svg')).toBeTruthy()
+  expect(title.querySelector('.sr-only')?.textContent).toBe('🔒')
 })
 
 test('公開チャンネルを探して参加し、開いて退出できる', async () => {
@@ -130,7 +133,7 @@ test('削除は確かめてから送る', async () => {
   await heading('# 雑談')
   fireEvent.click(screen.getByRole('button', { name: 'チャンネルを削除' }))
   expect(sent).toEqual([])
-  const dialog = screen.getByRole('dialog', { name: '# 雑談 を削除しますか' })
+  const dialog = screen.getByRole('dialog', { name: '「雑談」を削除しますか' })
   fireEvent.click(within(dialog).getByRole('button', { name: '削除する' }))
   expect(await heading('🔒 秘密')).toBeTruthy()
   expect(sent).toEqual(['DELETE /api/channels/10'])
@@ -143,7 +146,7 @@ test('上の操作の退出と削除は枠だけにし、塗りの危険色は�
   const remove = screen.getByRole('button', { name: 'チャンネルを削除' })
   expect(remove.className).toContain('ghost')
   fireEvent.click(remove)
-  const dialog = screen.getByRole('dialog', { name: '# 雑談 を削除しますか' })
+  const dialog = screen.getByRole('dialog', { name: '「雑談」を削除しますか' })
   expect(within(dialog).getByRole('button', { name: '削除する' }).className).not.toContain('ghost')
   expect(within(dialog).getByRole('button', { name: 'やめる' }).className).toContain('ghost')
 })

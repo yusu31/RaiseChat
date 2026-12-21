@@ -97,3 +97,17 @@ test('ログアウトすると、ログイン画面に戻る', async () => {
   expect(await screen.findByRole('button', { name: 'ログイン' })).toBeTruthy()
   expect(posts()).toEqual(['/api/auth/logout'])
 })
+
+test.each(['/login', '/register'])('%s でパスワードの表示を切り替えられる。送信はしない', async (path) => {
+  open(path)
+  const input = await screen.findByLabelText<HTMLInputElement>(/パスワード/)
+  expect(input.type).toBe('password')
+  const toggle = screen.getByRole('button', { name: '入力した文字を表示' })
+  expect(toggle.getAttribute('aria-pressed')).toBe('false')
+  fireEvent.click(toggle)
+  expect(input.type).toBe('text')
+  expect(toggle.getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(toggle)
+  expect(input.type).toBe('password')
+  expect(posts()).toEqual([])
+})

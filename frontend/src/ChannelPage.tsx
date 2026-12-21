@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import {
-  channelLabel,
   deleteChannel,
   inviteToChannel,
   leaveChannel,
@@ -73,7 +72,7 @@ function DeleteDialog({ channel, onDone, onClose }: { channel: Channel; onDone: 
   const { error, sending, submit } = useSubmit(() => deleteChannel(channel.id), onDone)
 
   return (
-    <Dialog title={`${channelLabel(channel)} を削除しますか`} onClose={onClose}>
+    <Dialog title={`「${channel.name}」を削除しますか`} onClose={onClose}>
       <form onSubmit={submit}>
         <p>このチャンネルは誰の一覧にも出なくなります。</p>
         <FormFoot error={error} sending={sending} label="削除する" danger onClose={onClose} />

@@ -49,7 +49,7 @@ test('デモ', async ({ browser }) => {
   await expect(owner.getByRole('link', { name: /連絡/ })).toBeVisible()
 
   await caption('3. ユーザーID を指定してメンバーを招待する')
-  await owner.getByRole('link', { name: 'メンバー一覧' }).click()
+  await owner.getByRole('link', { name: 'メンバー', exact: true }).click()
   await owner.getByRole('button', { name: '招待する' }).click()
   await owner.getByRole('dialog').getByLabel('相手のユーザーID').fill(memberId)
   await pause(owner, 800)
@@ -111,7 +111,7 @@ test('デモ', async ({ browser }) => {
   await pause(owner, 2000)
 
   await caption('10. メンバーを退出させる（相手は見られなくなる）')
-  await owner.getByRole('link', { name: 'メンバー一覧' }).click()
+  await owner.getByRole('link', { name: 'メンバー', exact: true }).click()
   await owner.getByRole('button', { name: '退出させる' }).click()
   await pause(owner)
   await owner.getByRole('dialog').getByRole('button', { name: '退出させる' }).click()

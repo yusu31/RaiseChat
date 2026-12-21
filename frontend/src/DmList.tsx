@@ -18,10 +18,13 @@ function DmList({ workspaceId, loginId, members, dms, unread, mentions }: Props)
   const [error, setError] = useState('')
   const navigate = useNavigate()
   const link = (channelId: number) => `/w/${workspaceId}/c/${channelId}`
-  // 名前の前の小さな頭文字（飾り）。CSS の ::before で描くので、文字の中身と読み上げの名前は名前だけ
-  const mark = (loginId?: string, displayName?: string) => (
-    <span className="mini-avatar" data-tone={toneOf(loginId)} data-initial={Array.from(displayName ?? '')[0]} aria-hidden />
-  )
+  // 名前の前の小さなアバター（飾り）。未設定なら頭文字で、CSS の ::before で描くので、文字の中身と読み上げの名前は名前だけ
+  const mark = ({ loginId, displayName, hasAvatar }: Pick<Member, 'loginId' | 'displayName' | 'hasAvatar'>) =>
+    hasAvatar ? (
+      <img className="mini-avatar" src={`/api/users/${loginId}/avatar`} alt="" aria-hidden />
+    ) : (
+      <span className="mini-avatar" data-tone={toneOf(loginId)} data-initial={Array.from(displayName ?? '')[0]} aria-hidden />
+    )
   const badge = (channelId: number) => (
     <Badge count={unread.find((u) => u.channelId === channelId)} mentions={mentions} />
   )
@@ -38,20 +41,20 @@ function DmList({ workspaceId, loginId, members, dms, unread, mentions }: Props)
 
   return (
     <>
-      <h2>ダイレクトメッセージ</h2>
+      <h2>DM</h2>
       {members
         .filter((m) => m.loginId !== loginId)
         .map((m) => {
           const dm = dms.find((d) => d.loginId === m.loginId)
           return dm ? (
             <NavLink key={m.loginId} className="item" to={link(dm.channelId)}>
-              {mark(m.loginId, m.displayName)}
+              {mark(m)}
               <span className="label">{m.displayName}</span>
               {badge(dm.channelId)}
             </NavLink>
           ) : (
             <button key={m.loginId} type="button" className="item" onClick={() => void start(m.loginId)}>
-              {mark(m.loginId, m.displayName)}
+              {mark(m)}
               <span className="label">{m.displayName}</span>
             </button>
           )
@@ -60,7 +63,7 @@ function DmList({ workspaceId, loginId, members, dms, unread, mentions }: Props)
         .filter((d) => d.left)
         .map((d) => (
           <NavLink key={d.loginId} className="item" to={link(d.channelId)}>
-            {mark(d.loginId, d.displayName)}
+            {mark(d)}
             <span className="label">{d.displayName}（退出済み）</span>
             {badge(d.channelId)}
           </NavLink>

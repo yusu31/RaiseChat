@@ -65,7 +65,7 @@ const row = async (loginId: string) => (await screen.findByText(`@${loginId}`)).
 
 test('左の一覧から開くと、表示名・ステータス・役割が出る', async () => {
   open('/w/1')
-  fireEvent.click(await screen.findByRole('link', { name: 'メンバー一覧' }))
+  fireEvent.click(await screen.findByRole('link', { name: 'メンバー' }))
   const sato = await row('sato')
   expect(sato.textContent).toContain('佐藤')
   expect(sato.textContent).toContain('作業中')
@@ -126,7 +126,7 @@ test('入れなくなっていたら、理由を出して入れる場所へ移�
   open('/w/1')
   await screen.findByRole('heading', { name: '開発チーム' })
   lost = true
-  fireEvent.click(screen.getByRole('link', { name: 'メンバー一覧' }))
+  fireEvent.click(screen.getByRole('link', { name: 'メンバー' }))
   expect((await screen.findByRole('status')).textContent).toBe('この場所は見られなくなりました')
   expect(screen.getByRole('heading', { name: 'まだワークスペースがありません' })).toBeTruthy()
 })

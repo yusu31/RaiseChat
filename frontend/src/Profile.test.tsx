@@ -97,3 +97,12 @@ test('10MB を超える画像は、送らずに理由を出す', async () => {
   await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('ファイルは 10MB までです'))
   expect(calls).toEqual([])
 })
+
+test('保存の表示はボタンの下に取ってある場所に出し、ボタンを動かさない', async () => {
+  open()
+  const button = screen.getByRole('button', { name: '保存する' })
+  const slot = button.nextElementSibling
+  expect(slot?.className).toBe('form-result')
+  fireEvent.click(button)
+  expect(slot?.contains(await screen.findByRole('status'))).toBe(true)
+})

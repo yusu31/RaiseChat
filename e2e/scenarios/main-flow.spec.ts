@@ -15,7 +15,7 @@ test('登録から招待・参加・リアルタイムの投稿・返信・検�
   await owner.getByRole('dialog').getByRole('button', { name: '追加' }).click()
   await expect(owner.getByRole('link', { name: /お知らせ/ })).toBeVisible()
 
-  await owner.getByRole('link', { name: 'メンバー一覧' }).click()
+  await owner.getByRole('link', { name: 'メンバー', exact: true }).click()
   await owner.getByRole('button', { name: '招待する' }).click()
   await owner.getByRole('dialog').getByLabel('相手のユーザーID').fill(memberId)
   await owner.getByRole('dialog').getByRole('button', { name: '招待' }).click()

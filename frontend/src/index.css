@@ -113,6 +113,34 @@ p {
   border-radius: var(--radius-sm);
   background: var(--rc-surface);
 }
+/* パスワード: 右端の目のボタンで表示を切り替える */
+.secret {
+  position: relative;
+}
+.secret input {
+  padding-right: 44px;
+}
+.secret button {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--rc-text-muted);
+  cursor: pointer;
+}
+.secret button:hover {
+  color: var(--rc-text);
+}
+/* 保存の結果の場所。1 行分を先に取っておく */
+.form-result {
+  min-height: 1.75em;
+}
+.form-result p {
+  margin: 0;
+}
 
 /* ボタン: 塗りは面用の色（brand）。危険な操作は danger */
 .btn {
@@ -123,7 +151,10 @@ p {
   padding: 7px 16px;
   font-weight: 700;
   cursor: pointer;
-  transition: filter var(--duration-fast) var(--ease-standard);
+  /* 送っている間の薄さは少し遅らせる。すぐ終わる保存で、ちらつかせない */
+  transition:
+    filter var(--duration-fast) var(--ease-standard),
+    opacity var(--duration-fast) var(--ease-standard) 150ms;
 }
 .btn:hover:not(:disabled) {
   filter: brightness(1.12);
@@ -279,6 +310,9 @@ p.sub {
   font-size: 11px;
   font-weight: 700;
 }
+img.mini-avatar {
+  object-fit: cover;
+}
 .mini-avatar::before {
   content: attr(data-initial);
 }
@@ -369,6 +403,13 @@ p.sub {
   font-weight: 600;
   margin: 0;
   overflow-wrap: anywhere;
+}
+/* 見出しと検索の結果のチャンネルの記号 */
+.main header h1 .icon,
+.hit-meta b .icon {
+  display: inline-block;
+  vertical-align: -0.15em;
+  margin-right: 2px;
 }
 .menu {
   display: none;
@@ -842,19 +883,21 @@ textarea {
 }
 .body code {
   font-family: var(--font-mono);
-  background: var(--rc-surface);
-  border: 1px solid var(--rc-border);
+  background: var(--rc-code-bg);
+  color: var(--rc-code-text);
+  border: 1px solid var(--rc-code-border);
   border-radius: 2px;
   padding: 0 4px;
 }
 .body pre {
-  background: var(--rc-sidebar);
-  border: 1px solid var(--rc-border);
+  background: var(--rc-code-bg);
+  border: 1px solid var(--rc-code-border);
   border-radius: var(--radius-sm);
   padding: 8px;
   overflow-x: auto;
 }
 .body pre code {
+  color: inherit;
   padding: 0;
   border: 0;
   background: none;
