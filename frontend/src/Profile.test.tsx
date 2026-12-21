@@ -149,3 +149,15 @@ test('GIF は動きを残すため、切り抜かずにそのまま送る', asyn
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(cropped).not.toHaveBeenCalled()
 })
+
+test('切り抜きに失敗したら、窓の中に理由を出し、送らずにもう一度押せる', async () => {
+  cropped.mockRejectedValueOnce(new Error('画像を読み込めませんでした'))
+  open()
+  choose(new File(['x'], 'a.png', { type: 'image/png' }))
+  const dialog = await screen.findByRole('dialog', { name: '画像の範囲を決める' })
+  fireEvent.click(within(dialog).getByRole('button', { name: '範囲を決める（代役）' }))
+  fireEvent.click(within(dialog).getByRole('button', { name: 'この範囲で使う' }))
+  expect((await within(dialog).findByRole('alert')).textContent).toBe('画像を読み込めませんでした')
+  expect(calls).toEqual([])
+  expect(within(dialog).getByRole('button', { name: 'この範囲で使う' }).hasAttribute('disabled')).toBe(false)
+})
