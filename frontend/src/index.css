@@ -367,6 +367,12 @@ img.mini-avatar {
   overflow-wrap: anywhere;
   transition: background-color var(--duration-fast) var(--ease-standard);
 }
+/* DM の「ほか N 人を表示」: 行より一段控えめに */
+.item.more {
+  color: var(--rc-sidebar-text-muted);
+  font-size: 13px;
+  padding-left: 36px;
+}
 .item .label {
   flex: 1;
   min-width: 0;
