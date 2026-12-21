@@ -44,6 +44,7 @@ const post = {
 }
 
 beforeEach(() => {
+  localStorage.clear()
   reads = []
   notified.length = 0
   permission = 'default'
@@ -127,4 +128,39 @@ test('許可するまでは通知せずメンションの数を出し、許可�
   expect(link(/開発/).textContent).toBe('# 開発3')
   act(() => emit(mention))
   expect(notified.map((n) => n.title)).toEqual(['佐藤さんがあなたをメンションしました #開発'])
+})
+
+test('許可を求めてブロックされたら、直し方を出す。閉じたら次に開いても出さない', async () => {
+  FakeNotification.requestPermission.mockImplementationOnce(() => Promise.resolve((permission = 'denied')))
+  open()
+  fireEvent.click(await screen.findByRole('button', { name: '通知を許可' }))
+  expect(await screen.findByText(/通知がブロックされています/)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: '通知を許可' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: '案内を閉じる' }))
+  expect(screen.queryByText(/通知がブロックされています/)).toBeNull()
+  cleanup()
+  open()
+  await vi.waitFor(() => expect(link(/開発/)).toBeTruthy())
+  expect(screen.queryByText(/通知がブロックされています/)).toBeNull()
+})
+
+test('前からブロックされているときも、直し方を出す', async () => {
+  permission = 'denied'
+  open()
+  expect(await screen.findByText(/通知がブロックされています/)).toBeTruthy()
+})
+
+test('許可の返事を待つ間は、どこで選ぶかを伝える', async () => {
+  FakeNotification.requestPermission.mockImplementationOnce(() => new Promise(() => {}))
+  open()
+  fireEvent.click(await screen.findByRole('button', { name: '通知を許可' }))
+  expect(await screen.findByText(/アドレス欄の近くに出る確認/)).toBeTruthy()
+})
+
+test('許可を求められなかったときは、帯を残してもう一度押せる', async () => {
+  FakeNotification.requestPermission.mockImplementationOnce(() => Promise.reject(new Error('使えない')))
+  open()
+  fireEvent.click(await screen.findByRole('button', { name: '通知を許可' }))
+  await vi.waitFor(() => expect(screen.getByRole('button', { name: '通知を許可' }).hasAttribute('disabled')).toBe(false))
+  expect(screen.getByText('メンションをブラウザの通知で受け取れます')).toBeTruthy()
 })

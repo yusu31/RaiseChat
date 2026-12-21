@@ -84,15 +84,18 @@ function Profile({ me, onChange }: Props) {
           ステータス <small>100 文字まで。空にすると消えます</small>
           <input value={statusText} onChange={(e) => setStatusText(e.target.value)} />
         </label>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        {saved && <p role="status">保存しました</p>}
         <button className="btn" disabled={sending}>
           保存する
         </button>
+        {/* 結果はボタンの下に場所を取っておく。上に出すと、押した瞬間にボタンが動く */}
+        <div className="form-result">
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          {saved && <p role="status">保存しました</p>}
+        </div>
       </form>
     </main>
   )

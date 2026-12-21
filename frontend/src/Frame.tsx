@@ -1,10 +1,8 @@
-import { Compass, Hash, Lock, LogOut, Menu, Plus, UserRound, Users } from 'lucide-react'
+import { Compass, LogOut, Menu, Plus, UserRound, Users } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useMatch, useNavigate, useParams } from 'react-router'
 import {
   ApiError,
-  channelLabel,
-  channelSymbol,
   listChannels,
   listDms,
   listMembers,
@@ -20,6 +18,7 @@ import {
 } from './api.ts'
 import Badge from './Badge.tsx'
 import Browse from './Browse.tsx'
+import ChannelName from './ChannelName.tsx'
 import ChannelPage from './ChannelPage.tsx'
 import CreateChannelDialog from './CreateChannelDialog.tsx'
 import CreateWorkspaceDialog from './CreateWorkspaceDialog.tsx'
@@ -27,6 +26,7 @@ import DmList from './DmList.tsx'
 import Members from './Members.tsx'
 import Messages, { type Listen } from './Messages.tsx'
 import Profile from './Profile.tsx'
+import NotificationBanner from './NotificationBanner.tsx'
 import { ReadContext } from './read.ts'
 import SearchBox from './SearchBox.tsx'
 import SearchPage from './SearchPage.tsx'
@@ -205,7 +205,7 @@ function Frame({ me, onChange, onLogout }: Props) {
     void navigate(`/w/${workspace.id}`)
   }
 
-  const page = (title: string, children: ReactNode) => (
+  const page = (title: ReactNode, children: ReactNode) => (
     <>
       <header>
         <button
@@ -219,18 +219,7 @@ function Frame({ me, onChange, onLogout }: Props) {
         <h1>{title}</h1>
         {currentWorkspace && <SearchBox key={currentWorkspace.id} workspaceId={currentWorkspace.id} />}
       </header>
-      {permission === 'default' && (
-        <p className="banner">
-          <span>メンションをブラウザの通知で受け取れます</span>
-          <button
-            type="button"
-            className="btn ghost sm"
-            onClick={() => void Notification.requestPermission().then(setPermission)}
-          >
-            通知を許可
-          </button>
-        </p>
-      )}
+      <NotificationBanner permission={permission} onChange={setPermission} />
       {notice && (
         <p className="banner" role="status">
           {notice}
@@ -264,10 +253,7 @@ function Frame({ me, onChange, onLogout }: Props) {
             <h2>チャンネル</h2>
             {list?.map((c) => (
               <NavLink key={c.id} className="item" to={`/w/${current}/c/${c.id}`}>
-                {c.kind === 'PRIVATE' ? <Lock aria-hidden className="icon" /> : <Hash aria-hidden className="icon" />}
-                {/* 文字と読み上げの名前は今までどおり「# 名前」「🔒 名前」（channelLabel）。記号はアイコンが見せるので、文字の記号は見えなくする */}
-                <span className="sr-only">{channelSymbol(c)}</span>{' '}
-                <span className="label">{c.name}</span>
+                <ChannelName channel={c} />
                 <Badge count={counts.find((u) => u.channelId === c.id)} mentions={showMentions} />
               </NavLink>
             ))}
@@ -295,7 +281,7 @@ function Frame({ me, onChange, onLogout }: Props) {
             <h2>ワークスペース</h2>
             <Link className="item" to={`/w/${current}/members`}>
               <Users aria-hidden className="icon" />
-              メンバー一覧
+              メンバー
             </Link>
           </>
         )}
@@ -434,7 +420,7 @@ function Frame({ me, onChange, onLogout }: Props) {
 
 type PageProps = {
   workspaces: Workspace[]
-  render: (title: string, children: ReactNode) => ReactNode
+  render: (title: ReactNode, children: ReactNode) => ReactNode
   children: (workspace: Workspace) => ReactNode
 }
 
@@ -485,7 +471,7 @@ function ChannelRoute({ workspaces, channels, dms, fresh, render, loginId, liste
     return render(workspace.name, <p>読み込み中…</p>)
   }
   return render(
-    channelLabel(channel),
+    <ChannelName channel={channel} />,
     <ChannelPage
       key={channel.id}
       workspaceId={workspace.id}

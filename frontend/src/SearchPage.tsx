@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { channelLabel, searchMessages, type Hit } from './api.ts'
+import { searchMessages, type Hit } from './api.ts'
+import ChannelName from './ChannelName.tsx'
 import MessageBody from './MessageBody.tsx'
 import { formatTime } from './time.ts'
 
 const place = (hit: Hit) =>
-  hit.channelKind === 'DM'
-    ? `DM: ${hit.dmPartner}`
-    : channelLabel({ id: hit.channelId, name: hit.channelName ?? '', kind: hit.channelKind })
+  hit.channelKind === 'DM' ? (
+    `DM: ${hit.dmPartner}`
+  ) : (
+    <ChannelName channel={{ name: hit.channelName ?? '', kind: hit.channelKind }} />
+  )
 
 /** 返信は親の場所を開いて、スレッドも開く */
 const link = (workspaceId: number, hit: Hit) =>

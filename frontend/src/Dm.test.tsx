@@ -41,7 +41,10 @@ const post: Message = {
 
 const dm = (left: boolean): Dm => ({ channelId: 20, loginId: 'sato', displayName: '佐藤', hasAvatar: false, left })
 
+let suzukiAvatar = false
+
 beforeEach(() => {
+  suzukiAvatar = false
   dms = []
   sent = []
   document.cookie = 'XSRF-TOKEN=token-1'
@@ -54,7 +57,7 @@ beforeEach(() => {
     if (path === '/api/me') return reply(200, me)
     if (path === '/api/workspaces') return reply(200, [{ id: 1, name: '開発チーム', isOwner: true }])
     if (path === '/api/workspaces/1/channels') return reply(200, [{ id: 10, name: '雑談', kind: 'PUBLIC' }])
-    if (path === '/api/workspaces/1/members') return reply(200, [member('yamada', '山田'), member('suzuki', '鈴木')])
+    if (path === '/api/workspaces/1/members') return reply(200, [member('yamada', '山田'), { ...member('suzuki', '鈴木'), hasAvatar: suzukiAvatar }])
     if (path === '/api/workspaces/1/dms') {
       if (method === 'GET') return reply(200, dms)
       sent.push(`${method} ${path} ${init.body as string}`)
@@ -115,4 +118,15 @@ test('相手が退出した知らせで、開いている DM が読むだけに�
   act(() => emit({ type: 'MEMBERSHIP_CHANGED' }))
   await screen.findByText(/過去のやりとりは読めますが、送れません/)
   expect(screen.queryByLabelText('メッセージ')).toBeNull()
+})
+
+test('左の一覧に、アバターを設定した相手は画像、していない相手は頭文字を出す', async () => {
+  dms = [dm(true)]
+  suzukiAvatar = true
+  open('/w/1/c/10')
+  const suzuki = await screen.findByRole('button', { name: '鈴木' })
+  expect(suzuki.querySelector('img')?.getAttribute('src')).toBe('/api/users/suzuki/avatar')
+  const sato = screen.getByRole('link', { name: '佐藤（退出済み）' })
+  expect(sato.querySelector('img')).toBeNull()
+  expect(sato.querySelector('[data-initial="佐"]')).toBeTruthy()
 })

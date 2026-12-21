@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { login, register, type Me } from './api.ts'
+import PasswordField from './PasswordField.tsx'
 
 type Props = { mode: 'login' | 'register'; onLogin: (me: Me) => void }
 
@@ -39,16 +40,13 @@ function AuthForm({ mode, onLogin }: Props) {
             onChange={(e) => setLoginId(e.target.value)}
           />
         </label>
-        <label className="field">
-          パスワード {isRegister && <small>15〜64 文字</small>}
-          <input
-            type="password"
-            autoComplete={isRegister ? 'new-password' : 'current-password'}
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </label>
+        <PasswordField
+          label={<>パスワード {isRegister && <small>15〜64 文字</small>}</>}
+          autoComplete={isRegister ? 'new-password' : 'current-password'}
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
         {error && (
           <p className="error" role="alert">
             {error}
