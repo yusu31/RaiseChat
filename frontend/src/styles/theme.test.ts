@@ -45,7 +45,6 @@ test.each([
   ['未読のバッジの数字', () => contrast(v('sidebar-badge-text'), v('sidebar-badge')), 4.5],
   ['未読のバッジと地', () => worst(v('sidebar-badge'), sides()), 3],
   ['選択の目印', () => Math.min(...sides().map((g) => contrast(v('sidebar-focus'), onGround(v('sidebar-selected'), g)))), 3],
-  ['アバターの文字', () => Math.min(...[1, 2, 3, 4, 5, 6].map((i) => contrast(v('avatar-text'), v(`avatar-${i}`)))), 4.5],
 ] as const)('%s が基準を満たす', (_, ratio, min) => {
   expect(ratio()).toBeGreaterThanOrEqual(min)
 })

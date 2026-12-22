@@ -223,25 +223,61 @@ p.sub {
   height: 72px;
   border-radius: var(--radius-sm);
   object-fit: cover;
-  background: var(--rc-avatar-1);
-  color: var(--rc-avatar-text);
   font-size: 28px;
   font-weight: 700;
 }
-.avatar[data-tone='2'] {
-  background: var(--rc-avatar-2);
+/* 未設定のアバター（燐光・#136）。色（--glow）は人ごとで、avatarFace.ts が決める */
+.avatar.face {
+  position: relative;
+  display: block;
+  flex: none;
+  border-radius: 50%;
+  container-type: size;
+  background: radial-gradient(circle at 50% 60%, color-mix(in oklab, var(--glow) 32%, transparent), transparent 70%);
 }
-.avatar[data-tone='3'] {
-  background: var(--rc-avatar-3);
+.face-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  filter: drop-shadow(0 0 12cqw color-mix(in oklab, var(--glow) 55%, transparent));
 }
-.avatar[data-tone='4'] {
-  background: var(--rc-avatar-4);
+.face-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
-.avatar[data-tone='5'] {
-  background: var(--rc-avatar-5);
+.face-art [data-dicebear-component='head'] {
+  transition: transform 0.12s ease-out;
 }
-.avatar[data-tone='6'] {
-  background: var(--rc-avatar-6);
+/* 右下の頭文字 */
+.avatar.face::after {
+  content: attr(data-initial);
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  min-width: 50cqw;
+  height: 50cqw;
+  border: 1.5px solid var(--rc-surface);
+  border-radius: 999px;
+  background: var(--rc-bg);
+  color: var(--rc-text);
+  font-size: 30cqw;
+  line-height: 1;
+}
+/* プロフィールは大きく出して、頭文字は見本の比率（約 3 割）。指で触れて顔を向かせるので、そこはスクロールに取られない */
+.profile-head .avatar.face {
+  width: 96px;
+  height: 96px;
+  touch-action: none;
+}
+.profile-head .avatar.face::after {
+  min-width: 32cqw;
+  height: 32cqw;
+  font-size: 17cqw;
 }
 .error {
   color: var(--rc-danger);
@@ -298,38 +334,17 @@ p.sub {
 .item[aria-current='page'] .icon {
   color: var(--rc-sidebar-focus);
 }
-.mini-avatar {
-  display: grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
+.mini {
+  display: flex;
   flex: none;
-  border-radius: 2px;
-  background: var(--rc-avatar-1);
-  color: var(--rc-avatar-text);
-  font-size: 11px;
-  font-weight: 700;
 }
-img.mini-avatar {
-  object-fit: cover;
+.mini .avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
 }
-.mini-avatar::before {
-  content: attr(data-initial);
-}
-.mini-avatar[data-tone='2'] {
-  background: var(--rc-avatar-2);
-}
-.mini-avatar[data-tone='3'] {
-  background: var(--rc-avatar-3);
-}
-.mini-avatar[data-tone='4'] {
-  background: var(--rc-avatar-4);
-}
-.mini-avatar[data-tone='5'] {
-  background: var(--rc-avatar-5);
-}
-.mini-avatar[data-tone='6'] {
-  background: var(--rc-avatar-6);
+.mini .avatar.face {
+  border-radius: 50%;
 }
 .side select {
   background: var(--rc-sidebar-hover);

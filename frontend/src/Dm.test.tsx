@@ -133,7 +133,7 @@ test('左の一覧に、アバターを設定した相手は画像、してい�
   const suzuki = await screen.findByRole('link', { name: '鈴木' })
   expect(suzuki.querySelector('img')?.getAttribute('src')).toBe('/api/users/suzuki/avatar')
   const sato = screen.getByRole('link', { name: '佐藤（退出済み）' })
-  expect(sato.querySelector('img')).toBeNull()
+  expect(sato.querySelector('img')?.getAttribute('src')?.startsWith('data:image/svg+xml')).toBe(true)
   expect(sato.querySelector('[data-initial="佐"]')).toBeTruthy()
 })
 

@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App.tsx'
-import { toneOf } from './Avatar.tsx'
+import { toneOf } from './avatarFace.ts'
 import type { Message } from './api.ts'
 import type { RealtimeEvent } from './realtime.ts'
 
