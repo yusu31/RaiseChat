@@ -1,12 +1,5 @@
-/**
- * 人ごとのアバターの地の番号（1〜6。theme.css の --rc-avatar-1〜6）。ログイン ID で決めるので、どの画面でも同じ人は同じ色。
- * 飾りなので、値が欠けていても画面を落とさない（欠けたら 1 色目）
- */
-export function toneOf(loginId: string | undefined): number {
-  let h = 0
-  for (const c of loginId ?? '') h = (h * 31 + c.codePointAt(0)!) >>> 0
-  return (h % 6) + 1
-}
+import type { CSSProperties } from 'react'
+import { faceUri, glowOf, toneOf } from './avatarFace.ts'
 
 type Props = {
   loginId: string
@@ -18,7 +11,7 @@ type Props = {
   decorative?: boolean
 }
 
-/** アバター。未設定なら、表示名の 1 文字目を既定の画像にする（AC-09）。地の色は人ごと（data-tone を index.css が読む） */
+/** アバター。未設定なら、人ごとの絵と表示名の 1 文字目を出す（AC-09・#136） */
 function Avatar({ loginId, displayName, hasAvatar, alt, version, decorative = false }: Props) {
   return hasAvatar ? (
     <img
@@ -29,11 +22,13 @@ function Avatar({ loginId, displayName, hasAvatar, alt, version, decorative = fa
     />
   ) : (
     <span
-      className="avatar"
+      className="avatar face"
       data-tone={toneOf(loginId)}
+      style={{ '--glow': glowOf(loginId) } as CSSProperties}
+      data-initial={Array.from(displayName)[0]}
       {...(decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': '既定のアバター' })}
     >
-      {Array.from(displayName)[0]}
+      <img className="face-art" src={faceUri(loginId)} alt="" />
     </span>
   )
 }

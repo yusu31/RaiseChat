@@ -42,13 +42,6 @@
   --rc-code-border: #456f87;
   /* ダイアログの後ろの幕 */
   --rc-backdrop: rgba(0, 0, 0, 0.6);
-  --rc-avatar-1: #0f3a50;
-  --rc-avatar-2: #2c3254;
-  --rc-avatar-3: #003e3e;
-  --rc-avatar-4: #412b4a;
-  --rc-avatar-5: #183e27;
-  --rc-avatar-6: #4d2837;
-  --rc-avatar-text: #d0edff;
   --rc-sidebar: #01060a;
   --rc-sidebar-top: #01060a;
   /* サイドバーのディザの明るい点（12h のシェーダーの colorFront。SidebarDither.tsx が読む） */

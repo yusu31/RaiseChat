@@ -3,6 +3,7 @@ import { updateProfile, uploadAvatar, type Me } from './api.ts'
 import Avatar from './Avatar.tsx'
 import AvatarCropDialog from './AvatarCropDialog.tsx'
 import { stripMetadata } from './stripMetadata.ts'
+import TrackingFace from './TrackingFace.tsx'
 
 const MAX_AVATAR_BYTES = 10 * 1024 * 1024
 
@@ -85,7 +86,11 @@ function Profile({ me, onChange }: Props) {
     <main className="page">
       <form className="card" onSubmit={handleSubmit}>
         <div className="profile-head">
-          <Avatar {...me} alt="自分のアバター" version={version} />
+          {me.hasAvatar ? (
+            <Avatar {...me} alt="自分のアバター" version={version} />
+          ) : (
+            <TrackingFace loginId={me.loginId} displayName={me.displayName} />
+          )}
           <div>
             <b>{me.displayName}</b>
             <p className="sub mono">@{me.loginId}</p>

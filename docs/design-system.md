@@ -33,7 +33,7 @@
 | `mention-bg` | #152D3A | 自分へのメンションの地（brand を地に 16%） |
 | `backdrop` | rgba(0,0,0,.6) | ダイアログと狭い幅のメニューの後ろの幕 |
 | `code-bg` / `code-text` / `code-border` | #0C2128・#93E4BF・#456F87 | コードとコードブロック。メンションの青と見分けるため、文中のコードの文字だけ緑（受け入れ確認の指摘・#128） |
-| `avatar-1`〜`6` / `avatar-text` | #0F3A50・#2C3254・#003E3E・#412B4A・#183E27・#4D2837 / #D0EDFF | 既定のアバターの地（ログイン ID で決まる。`toneOf`） |
+| 未設定のアバター（#136「燐光」） | #69CAFF・#93E4BF・#F9C46B・#F597B6・#B9A7FF・#8ED5FE | 生き物と光の色。ログイン ID で決まる（`frontend/src/avatarFace.ts`。画像のデータの中に書くので CSS の変数にしない）。右下の頭文字は `text` / `bg` |
 | `sidebar` / `sidebar-dither` | #01060A / #001421 | サイドバーの地 ／ ディザの明るい点 |
 | `sidebar-text` / `sidebar-text-muted` | #D0EDFF / #8DB1C6 | サイドバーの文字 ／ 見出し・アイコン |
 | `sidebar-hover` / `sidebar-selected` | rgba(255,255,255,.05) / .09 | サイドバーの行 |

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { toneOf } from './Avatar.tsx'
+import { toneOf } from './avatarFace.ts'
 
 // 人ごとのアバターの色（#108）。いつも 1〜6 で、同じ人は同じ色。値が欠けても落ちない
 

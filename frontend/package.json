@@ -13,6 +13,8 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
+    "@dicebear/core": "11.2.1",
+    "@dicebear/styles": "11.2.1",
     "@fontsource-variable/noto-sans-jp": "^5.3.2",
     "@fontsource/ibm-plex-mono": "5.3.2",
     "@fontsource/zen-kaku-gothic-new": "5.3.2",

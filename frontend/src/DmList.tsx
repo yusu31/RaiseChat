@@ -2,7 +2,7 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, useMatch, useNavigate } from 'react-router'
 import { startDm, type Dm, type Member, type Unread } from './api.ts'
-import { toneOf } from './Avatar.tsx'
+import Avatar from './Avatar.tsx'
 import Badge from './Badge.tsx'
 import Dialog from './Dialog.tsx'
 import FormFoot from './FormFoot.tsx'
@@ -20,13 +20,12 @@ type Props = {
   mentions: boolean
 }
 
-/** 名前の前の小さなアバター（飾り）。未設定なら頭文字で、CSS の ::before で描くので、文字の中身と読み上げの名前は名前だけ */
-const mark = ({ loginId, displayName, hasAvatar }: Pick<Member, 'loginId' | 'displayName' | 'hasAvatar'>) =>
-  hasAvatar ? (
-    <img className="mini-avatar" src={`/api/users/${loginId}/avatar`} alt="" aria-hidden />
-  ) : (
-    <span className="mini-avatar" data-tone={toneOf(loginId)} data-initial={Array.from(displayName ?? '')[0]} aria-hidden />
-  )
+/** 名前の前の小さなアバター（飾り）。頭文字は CSS の ::after で描くので、読み上げの名前は名前だけ */
+const mark = ({ loginId, displayName, hasAvatar }: Pick<Member, 'loginId' | 'displayName' | 'hasAvatar'>) => (
+  <span className="mini" aria-hidden>
+    <Avatar loginId={loginId} displayName={displayName ?? ''} hasAvatar={hasAvatar} alt="" decorative />
+  </span>
+)
 
 /**
  * 左の一覧の DM。話したことのある相手（退出した相手との過去の DM を含む）を、サーバーが返す最近話した順に出す。

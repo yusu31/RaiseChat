@@ -26,6 +26,8 @@
 | cn（shadcn/ui の公式。クラス名の結合） | 0.5.2 | MIT | 可 | 導入したパッケージの package.json の license | 2026-12-18 |
 | class-variance-authority | 0.7.1 | Apache-2.0 | 可 | 導入したパッケージの package.json の license | 2026-12-18 |
 | react-easy-crop | 6.2.5 | MIT | 可 | 導入したパッケージの package.json の license（依存の normalize-wheel も MIT） | 2026-12-22 |
+| @dicebear/core | 11.2.1 | MIT | 可 | 導入したパッケージの package.json の license | 2026-12-23 |
+| @dicebear/styles（使うのは thumbs だけ） | 11.2.1 | thumbs は CC0 1.0 | 可 | 定義ファイル thumbs.json の meta.license | 2026-12-23 |
 | lucide-react | 1.94.0 | ISC | 可 | 導入したパッケージの package.json の license | 2026-12-18 |
 | @fontsource-variable/noto-sans-jp（書体 Noto Sans JP） | 5.3.2 | OFL-1.1（書体の再配布・埋め込み可。書体だけを売るのは不可） | 可 | 導入したパッケージの package.json の license | 2026-12-18 |
 | remark-gfm | 4.0.1 | MIT | 可 | 導入したパッケージの package.json の license | 2026-12-17 |
