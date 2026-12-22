@@ -119,8 +119,9 @@ flowchart LR
 | 5 | PATCH | `/api/me/profile` | `{displayName?, statusText?}` | 200 | 400（1〜30 文字・100 文字まで） | AC-08・AC-10・A-02 |
 | 6 | PUT | `/api/me/avatar` | 画像 1 つ（multipart） | 200 | 400・413・415 | AC-09・A-02 |
 | 7 | GET | `/api/users/{loginId}/avatar` | — | 200 画像 | 404（**自分と同じワークスペースに 1 つも入っていない**・未設定。未設定のときは画面が既定の画像を出す） | AC-09・A-03 |
-| 8 | GET | `/api/workspaces` | — | 200 自分が入っている一覧（自分がオーナーか付き） | — | AC-14・A-05 |
-| 9 | POST | `/api/workspaces` | `{name}`（1〜30 文字） | 201 | 400 | AC-12・A-04 |
+| 8 | GET | `/api/workspaces` | — | 200 自分が入っている一覧（自分がオーナーか・絵・色付き） | — | AC-14・A-05 |
+| 9 | POST | `/api/workspaces` | `{name}`（1〜30 文字）・省略可 `{icon, color}` | 201 | 400 | AC-12・A-04 |
+| 9b | PATCH | `/api/workspaces/{wsId}` | `{icon, color}`（icon は英小文字・数字・ハイフンの 1〜40 文字、color は 5 色のどれか） | 200 変えた後のワークスペース | 400・403（メンバー）・404（外の人） | AC-14b |
 | 10 | GET | `/api/workspaces/{wsId}/members` | — | 200 `[{loginId, displayName, statusText, hasAvatar, role}]` | 404 | AC-08・AC-10・A-05 |
 | 11 | POST | `/api/workspaces/{wsId}/members` | `{loginId}` | 201 | 403・404（その ID の人はいない）・409（すでにメンバー） | AC-15〜17・A-06 |
 | 12 | DELETE | `/api/workspaces/{wsId}/members/{loginId}` | — | 204 | 400（自分）・403・404 | AC-18・AC-19・A-07 |

@@ -1,4 +1,4 @@
-import { Compass, LogOut, Menu, Plus, UserRound, Users } from 'lucide-react'
+import { Compass, LogOut, Menu, Palette, Plus, UserRound, Users } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useMatch, useNavigate, useParams } from 'react-router'
 import {
@@ -22,6 +22,8 @@ import ChannelName from './ChannelName.tsx'
 import ChannelPage from './ChannelPage.tsx'
 import CreateChannelDialog from './CreateChannelDialog.tsx'
 import CreateWorkspaceDialog from './CreateWorkspaceDialog.tsx'
+import StyleWorkspaceDialog from './StyleWorkspaceDialog.tsx'
+import WorkspaceLamp from './WorkspaceLamp.tsx'
 import DmList from './DmList.tsx'
 import Members from './Members.tsx'
 import Messages, { type Listen } from './Messages.tsx'
@@ -57,6 +59,7 @@ function Frame({ me, onChange, onLogout }: Props) {
   const [workspaces, setWorkspaces] = useState<Workspace[]>()
   const [error, setError] = useState('')
   const [creating, setCreating] = useState(false)
+  const [styling, setStyling] = useState(false)
   const [addingChannel, setAddingChannel] = useState(false)
   // いつ（どの画面を開いたとき）取った一覧かを覚えて、古い一覧で「無い」と決めないようにする
   const [channels, setChannels] = useState<{
@@ -233,6 +236,8 @@ function Frame({ me, onChange, onLogout }: Props) {
     <div className={menuAt === location.key ? 'app nav' : 'app'}>
       <SidebarDither />
       <aside className="side">
+        <div className="wsrow">
+        {currentWorkspace && <WorkspaceLamp icon={currentWorkspace.icon} color={currentWorkspace.color} />}
         <select
           aria-label="ワークスペース"
           value={workspaces.some((w) => String(w.id) === current) ? current : ''}
@@ -248,6 +253,7 @@ function Frame({ me, onChange, onLogout }: Props) {
           ))}
           <option value="new">＋ ワークスペースを作る</option>
         </select>
+        </div>
         {currentWorkspace && (
           <>
             <h2>チャンネル</h2>
@@ -283,6 +289,12 @@ function Frame({ me, onChange, onLogout }: Props) {
               <Users aria-hidden className="icon" />
               メンバー
             </Link>
+            {currentWorkspace.isOwner && (
+              <button type="button" className="item" onClick={() => setStyling(true)}>
+                <Palette aria-hidden className="icon" />
+                絵と色を変える
+              </button>
+            )}
           </>
         )}
         <h2>自分</h2>
@@ -411,6 +423,17 @@ function Frame({ me, onChange, onLogout }: Props) {
             void navigate(`/w/${currentWorkspace.id}/c/${channel.id}`)
           }}
           onClose={() => setAddingChannel(false)}
+        />
+      )}
+      {styling && currentWorkspace && (
+        <StyleWorkspaceDialog
+          key={currentWorkspace.id}
+          workspace={currentWorkspace}
+          onSaved={(saved) => {
+            setWorkspaces((list) => list?.map((w) => (w.id === saved.id ? saved : w)))
+            setStyling(false)
+          }}
+          onClose={() => setStyling(false)}
         />
       )}
       {creating && <CreateWorkspaceDialog onCreated={handleCreated} onClose={() => setCreating(false)} />}

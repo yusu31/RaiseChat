@@ -7,19 +7,33 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Options;
 import org.apache.ibatis.annotations.Options.FlushCachePolicy;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 @Mapper
 interface WorkspaceMapper {
 
-	@Select("INSERT INTO workspaces (name, owner_id) VALUES (#{name}, #{ownerId}) RETURNING id")
+	@Select("""
+			INSERT INTO workspaces (name, owner_id, icon, color) VALUES (#{name}, #{ownerId}, #{icon}, #{color})
+			RETURNING id""")
 	@Options(flushCache = FlushCachePolicy.TRUE)
-	long insert(String name, long ownerId);
+	long insert(String name, long ownerId, String icon, String color);
+
+	@Update("UPDATE workspaces SET icon = #{icon}, color = #{color} WHERE id = #{workspaceId}")
+	void updateStyle(long workspaceId, String icon, String color);
+
+	@Select("""
+			SELECT w.id, w.name, w.owner_id = m.user_id, w.icon, w.color
+			FROM workspace_members m JOIN workspaces w ON w.id = m.workspace_id
+			WHERE m.workspace_id = #{workspaceId} AND m.user_id = #{userId}
+			""")
+	@Options(flushCache = FlushCachePolicy.TRUE, useCache = false)
+	Workspace findOne(long workspaceId, long userId);
 
 	@Insert("INSERT INTO workspace_members (workspace_id, user_id) VALUES (#{workspaceId}, #{userId})")
 	void addMember(long workspaceId, long userId);
 
 	@Select("""
-			SELECT w.id, w.name, w.owner_id = m.user_id
+			SELECT w.id, w.name, w.owner_id = m.user_id, w.icon, w.color
 			FROM workspace_members m JOIN workspaces w ON w.id = m.workspace_id
 			WHERE m.user_id = #{userId}
 			ORDER BY w.id

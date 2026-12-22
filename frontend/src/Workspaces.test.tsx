@@ -6,13 +6,16 @@ import App from './App.tsx'
 vi.mock('./realtime.ts', () => ({ connectRealtime: () => ({ setChannels: () => {}, close: () => {} }) }))
 
 const me = { loginId: 'yamada', displayName: '山田', statusText: '会議中', hasAvatar: false }
-let workspaces: { id: number; name: string; isOwner: boolean }[] = []
+type Ws = { id: number; name: string; isOwner: boolean; icon?: string; color?: string }
+let workspaces: Ws[] = []
+let patched: { path: string; body: unknown }[] = []
 let posted: unknown[] = []
 let failWith: string | null = null
 
 beforeEach(() => {
   workspaces = []
   posted = []
+  patched = []
   failWith = null
   document.cookie = 'XSRF-TOKEN=token-1'
   vi.stubGlobal('fetch', (path: string, init: RequestInit = {}) => {
@@ -25,6 +28,14 @@ beforeEach(() => {
       const created = { id: 9, name: body.name, isOwner: true }
       workspaces = [...workspaces, created]
       return reply(201, created)
+    }
+    if (init.method === 'PATCH' && /^\/api\/workspaces\/\d+$/.test(path)) {
+      const body = JSON.parse(init.body as string) as { icon: string; color: string }
+      patched.push({ path, body })
+      if (failWith) return reply(400, { errors: [{ message: failWith }] })
+      const id = Number(path.split('/').pop())
+      workspaces = workspaces.map((w) => (w.id === id ? { ...w, ...body } : w))
+      return reply(200, workspaces.find((w) => w.id === id))
     }
     if (path.endsWith('/channels')) return reply(200, [])
     return reply(200, workspaces)
@@ -102,4 +113,59 @@ test('狭い幅で開いたメニューは、外側を押すと閉じる', async
   fireEvent.click(await screen.findByRole('button', { name: 'メニュー' }))
   fireEvent.click(screen.getByRole('button', { name: 'メニューを閉じる' }))
   expect(screen.queryByRole('button', { name: 'メニューを閉じる' })).toBeNull()
+})
+
+const lampColor = () => (document.querySelector('.wsrow .lamp') as HTMLElement).style.getPropertyValue('--c')
+
+test('オーナーにだけ「絵と色を変える」が出る', async () => {
+  workspaces = [
+    { id: 1, name: '開発チーム', isOwner: true },
+    { id: 2, name: '勉強会', isOwner: false },
+  ]
+  open('/w/2')
+  expect(await screen.findByRole('heading', { name: '勉強会' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: '絵と色を変える' })).toBeNull()
+  fireEvent.change(await select(), { target: { value: '1' } })
+  expect(await screen.findByRole('button', { name: '絵と色を変える' })).toBeTruthy()
+})
+
+test('札で種類を切り替え、絵と色を選んで保存すると左の顔が変わる', async () => {
+  workspaces = [{ id: 1, name: '開発チーム', isOwner: true }]
+  open('/')
+  expect(await screen.findByRole('heading', { name: '開発チーム' })).toBeTruthy()
+  expect(lampColor()).toBe('#69caff')
+  fireEvent.click(screen.getByRole('button', { name: '絵と色を変える' }))
+  const dialog = screen.getByRole('dialog')
+  expect(within(dialog).getByRole('button', { name: '開発' })).toBeTruthy()
+  fireEvent.click(within(dialog).getByRole('tab', { name: '趣味' }))
+  expect(within(dialog).queryByRole('button', { name: '開発' })).toBeNull()
+  fireEvent.click(within(dialog).getByRole('button', { name: '音楽' }))
+  fireEvent.click(within(dialog).getByRole('button', { name: '桜' }))
+  expect(within(dialog).getByRole('button', { name: '音楽' }).getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(within(dialog).getByRole('button', { name: '保存する' }))
+  await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(patched).toEqual([{ path: '/api/workspaces/1', body: { icon: 'music', color: 'sakura' } }])
+  expect(lampColor()).toBe('#f597b6')
+})
+
+test('やめると何も送らず、保存に失敗したら窓の中に理由を出す', async () => {
+  workspaces = [{ id: 1, name: '開発チーム', isOwner: true }]
+  open('/')
+  fireEvent.click(await screen.findByRole('button', { name: '絵と色を変える' }))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'やめる' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(patched).toEqual([])
+
+  failWith = 'オーナーだけができる操作です'
+  fireEvent.click(screen.getByRole('button', { name: '絵と色を変える' }))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '保存する' }))
+  expect((await within(screen.getByRole('dialog')).findByRole('alert')).textContent).toBe(failWith)
+  expect(lampColor()).toBe('#69caff')
+})
+
+test('知らない絵の名前でも既定の絵で出て、画面は壊れない', async () => {
+  workspaces = [{ id: 1, name: '開発チーム', isOwner: true, icon: 'no-such-icon', color: 'unknown' }]
+  open('/')
+  expect(await screen.findByRole('heading', { name: '開発チーム' })).toBeTruthy()
+  expect(lampColor()).toBe('#69caff')
 })
