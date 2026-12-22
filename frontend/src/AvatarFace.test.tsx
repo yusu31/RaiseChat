@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { act } from 'react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import Avatar from './Avatar.tsx'
-import { lookOffset } from './avatarFace.ts'
+import { faceSvg, lookOffset } from './avatarFace.ts'
 import TrackingFace from './TrackingFace.tsx'
 
 // 未設定のアバターの絵（燐光・#136）と、プロフィールだけの目の追従
@@ -98,4 +98,9 @@ test('「動きを減らす」設定では動かさない', () => {
   const { head, rest } = face()
   pointer('pointermove', 'mouse')
   expect(head()).toBe(rest)
+})
+
+// プロフィールはこの文字列を HTML として差し込むので、ID の文字がそのまま混ざらないことを守る
+test('ログイン ID に記号があっても、絵の中にそのまま出ない', () => {
+  expect(faceSvg('"><img src=x onerror=alert(1)>')).not.toMatch(/onerror|<img/)
 })
