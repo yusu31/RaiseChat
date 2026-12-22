@@ -823,6 +823,64 @@ textarea {
 .chip:active:not(:disabled) {
   transform: scale(0.94);
 }
+/* 何も無い画面の線の絵と、小さな動き（C の ③・#138） */
+.picto {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  margin: 0 auto 12px;
+  border: 1px solid color-mix(in oklab, var(--rc-accent) 25%, transparent);
+  border-radius: 24px;
+  color: var(--rc-accent);
+  background: radial-gradient(circle at 50% 40%, color-mix(in oklab, var(--rc-accent) 18%, transparent), transparent 70%);
+  animation: float 4s var(--ease-standard) infinite;
+}
+.picto svg {
+  width: 40px;
+  height: 40px;
+  stroke-width: 1.5;
+}
+@keyframes float {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+.msg.fresh {
+  animation: rise 0.16s var(--ease-standard) both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.chip.pop {
+  animation: pop 0.3s var(--ease-standard);
+}
+@keyframes pop {
+  40% {
+    transform: scale(1.18);
+  }
+}
+.composer-foot .btn .icon {
+  transition: transform 0.2s var(--ease-standard);
+}
+.composer-foot .btn:active .icon {
+  transform: translateX(5px) rotate(-12deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .picto,
+  .msg.fresh,
+  .chip.pop {
+    animation: none;
+  }
+  .composer-foot .btn .icon,
+  .composer-foot .btn:active .icon {
+    transition: none;
+    transform: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .msg,
   .acts {

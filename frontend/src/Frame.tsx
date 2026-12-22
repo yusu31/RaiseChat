@@ -1,6 +1,7 @@
-import { Compass, LogOut, Menu, Palette, Plus, UserRound, Users } from 'lucide-react'
+import { Compass, LayoutGrid, LogOut, Menu, MessagesSquare, Palette, Plus, UserRound, Users } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useMatch, useNavigate, useParams } from 'react-router'
+import EmptyState from './EmptyState.tsx'
 import {
   ApiError,
   listChannels,
@@ -325,16 +326,21 @@ function Frame({ me, onChange, onLogout }: Props) {
                     return <Navigate to={`/w/${workspace.id}/c/${list[0].id}`} replace state={location.state as unknown} />
                   }
                   return (
-                    <div className="empty">
-                      <p>チャンネルはまだありません</p>
-                      {workspace.isOwner ? (
-                        <button type="button" className="btn" onClick={() => setAddingChannel(true)}>
-                          チャンネルを追加
-                        </button>
-                      ) : (
-                        <Link to={`/w/${workspace.id}/browse`}>公開チャンネルを探す</Link>
-                      )}
-                    </div>
+                    <EmptyState
+                      icon={MessagesSquare}
+                      title="チャンネルはまだありません"
+                      action={
+                        workspace.isOwner ? (
+                          <button type="button" className="btn" onClick={() => setAddingChannel(true)}>
+                            チャンネルを追加
+                          </button>
+                        ) : (
+                          <Link to={`/w/${workspace.id}/browse`}>公開チャンネルを探す</Link>
+                        )
+                      }
+                    >
+                      チャンネルは話題ごとの部屋です
+                    </EmptyState>
                   )
                 }}
               </WorkspacePage>
@@ -400,13 +406,17 @@ function Frame({ me, onChange, onLogout }: Props) {
               ) : (
                 page(
                   'RaiseChat',
-                  <div className="empty">
-                    <h2>まだワークスペースがありません</h2>
-                    <p>作るか、オーナーに招待してもらってください</p>
-                    <button type="button" className="btn" onClick={() => setCreating(true)}>
-                      ワークスペースを作る
-                    </button>
-                  </div>,
+                  <EmptyState
+                    icon={LayoutGrid}
+                    title="まだワークスペースがありません"
+                    action={
+                      <button type="button" className="btn" onClick={() => setCreating(true)}>
+                        ワークスペースを作る
+                      </button>
+                    }
+                  >
+                    作るか、オーナーに招待してもらってください
+                  </EmptyState>,
                 )
               )
             }
