@@ -1,4 +1,6 @@
+import { SearchX } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import EmptyState from './EmptyState.tsx'
 import { Link, useSearchParams } from 'react-router'
 import { searchMessages, type Hit } from './api.ts'
 import ChannelName from './ChannelName.tsx'
@@ -47,10 +49,9 @@ function SearchPage({ workspaceId }: { workspaceId: number }) {
     )
   if (result.hits.length === 0)
     return (
-      <div className="empty">
-        <p>見つかりませんでした</p>
-        <p>参加しているチャンネルと自分の DM だけを探します</p>
-      </div>
+      <EmptyState icon={SearchX} title="見つかりませんでした">
+        参加しているチャンネルと自分の DM だけを探します
+      </EmptyState>
     )
 
   return (

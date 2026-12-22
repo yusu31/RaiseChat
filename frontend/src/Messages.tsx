@@ -1,7 +1,9 @@
+import { MessageSquare } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { listAround, listMessages, type Message } from './api.ts'
 import Composer from './Composer.tsx'
+import EmptyState from './EmptyState.tsx'
 import MessageItem from './MessageItem.tsx'
 import { applyEvent, merge, replay } from './messageList.ts'
 import { useMarkRead } from './read.ts'
@@ -34,6 +36,9 @@ function Messages({ channelId, loginId, listen, readOnly = false }: Props) {
   // 読み込みの途中に届いたこのチャンネルの知らせ。読み込んでいないときは null
   const arrived = useRef<RealtimeEvent[] | null>(null)
   const end = useRef<HTMLDivElement>(null)
+  // 開いた時にあった投稿の最後の番号。これより後の投稿だけを、下から入る動きにする（前を読み込んだ分は番号が小さい）
+  const opened = `${channelId}:${around ?? ''}`
+  const [baseline, setBaseline] = useState<{ key: string; max: number }>()
   const lastId = messages?.at(-1)?.id
   const parent = messages?.find((m) => String(m.id) === params.get('thread'))
 
@@ -48,6 +53,9 @@ function Messages({ channelId, loginId, listen, readOnly = false }: Props) {
         gapNow.current = around !== undefined && page.filter((m) => m.id > around).length > HALF
         // 後ろを読み切っていないときは新着を足さない（間が抜けるため）
         setMessages(replay(merge([], page), arrived.current, (m) => m.parentId === null && !gapNow.current))
+        const key = `${channelId}:${around ?? ''}`
+        // 取り直し（つなぎ直し）では変えない。切れていた間に届いた分も新着
+        setBaseline((b) => (b?.key === key ? b : { key, max: Math.max(0, ...page.map((m) => m.id)) }))
         arrived.current = null
         setHasMore(around ? page.filter((m) => m.id <= around).length === HALF : page.length === PAGE)
         setGap(gapNow.current)
@@ -133,9 +141,9 @@ function Messages({ channelId, loginId, listen, readOnly = false }: Props) {
             </button>
           )}
           {messages?.length === 0 && (
-            <div className="empty">
-              <p>まだメッセージがありません</p>
-            </div>
+            <EmptyState icon={MessageSquare} title="まだメッセージがありません">
+              {!readOnly && '下の入力欄から、最初のひとことを送れます'}
+            </EmptyState>
           )}
           <ul className="rows">
             {messages?.map((message) => (
@@ -147,6 +155,7 @@ function Messages({ channelId, loginId, listen, readOnly = false }: Props) {
                 onRemoved={remove}
                 readOnly={readOnly}
                 hit={message.id === around}
+                fresh={baseline?.key === opened && message.id > baseline.max}
                 onReply={readOnly && !message.replyCount ? undefined : () => setThread(message.id)}
               />
             ))}

@@ -1,4 +1,6 @@
+import { Compass } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import EmptyState from './EmptyState.tsx'
 import { ApiError, joinChannel, leaveChannel, listPublicChannels, type PublicChannel } from './api.ts'
 
 type Props = { workspaceId: number; onChanged: () => void; onLost: () => void }
@@ -36,10 +38,9 @@ function Browse({ workspaceId, onChanged, onLost }: Props) {
         </p>
       )}
       {channels?.length === 0 && (
-        <div className="empty">
-          <p>公開チャンネルはありません</p>
-          <p>オーナーが追加すると、ここに出ます</p>
-        </div>
+        <EmptyState icon={Compass} title="公開チャンネルはありません">
+          オーナーが追加すると、ここに出ます
+        </EmptyState>
       )}
       <ul className="rows">
         {channels?.map((channel) => (

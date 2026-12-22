@@ -19,16 +19,20 @@ type Props = {
   readOnly?: boolean
   /** 検索の結果から移ってきた投稿 */
   hit?: boolean
+  /** 開いた後に届いた投稿（下から入る） */
+  fresh?: boolean
   onChanged: (message: Message) => void
   onRemoved: (id: number) => void
   /** スレッドの中では渡さない（返信への返信は作れない） */
   onReply?: () => void
 }
 
-function MessageItem({ message, loginId, readOnly = false, hit = false, onChanged, onRemoved, onReply }: Props) {
+function MessageItem({ message, loginId, readOnly = false, hit = false, fresh = false, onChanged, onRemoved, onReply }: Props) {
   const [draft, setDraft] = useState<string>()
   const [removing, setRemoving] = useState(false)
   const [failed, setFailed] = useState('')
+  // 自分で付けた絵文字。数が届いて出た時に 1 回だけ弾ませる
+  const [popped, setPopped] = useState('')
   const mine = message.author.loginId === loginId
   const { error, sending, submit } = useSubmit(
     () => editMessage(message.id, draft ?? ''),
@@ -41,6 +45,7 @@ function MessageItem({ message, loginId, readOnly = false, hit = false, onChange
   // 数は配信で届く。失敗したときだけ理由を出す
   async function toggle(emoji: string, on: boolean) {
     setFailed('')
+    setPopped(on ? emoji : '')
     try {
       await setReaction(message.id, emoji, on)
     } catch (e) {
@@ -55,7 +60,8 @@ function MessageItem({ message, loginId, readOnly = false, hit = false, onChange
       <button
         key={emoji}
         type="button"
-        className="chip"
+        className={popped === emoji && pressed ? 'chip pop' : 'chip'}
+        onAnimationEnd={() => setPopped('')}
         aria-pressed={pressed}
         disabled={readOnly}
         onClick={() => void toggle(emoji, !pressed)}
@@ -69,7 +75,7 @@ function MessageItem({ message, loginId, readOnly = false, hit = false, onChange
 
   // 12h の形: 枠の無い行。付いたリアクションと返信の数は本文の下、まだ付いていない絵文字と操作は行の右上（hover・focus で出る）
   return (
-    <li className={hit ? 'msg hit' : 'msg'}>
+    <li className={['msg', hit && 'hit', fresh && 'fresh'].filter(Boolean).join(' ')}>
       <Avatar
         loginId={message.author.loginId}
         displayName={message.author.displayName}

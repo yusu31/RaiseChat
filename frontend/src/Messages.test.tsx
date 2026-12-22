@@ -387,3 +387,48 @@ test('返信・編集・削除・添付は名前つきのアイコン。送信�
   expect(screen.getByLabelText('ファイルを添付').closest('label')!.querySelector('svg')).toBeTruthy()
   expect(screen.getByRole('button', { name: '送信' }).textContent).toBe('送信')
 })
+
+// 0 件の画面と小さな動き（C の ③）
+test('投稿が無いチャンネルは、見出しと次にすることを出す。届いた 1 通目は動いて入る', async () => {
+  stored = []
+  open()
+  expect(await screen.findByRole('heading', { name: 'まだメッセージがありません' })).toBeTruthy()
+  expect(screen.getByText('下の入力欄から、最初のひとことを送れます')).toBeTruthy()
+  act(() => emit({ type: 'MESSAGE_CREATED', channelId: 10, messageId: 1, message: message(1, 'sato', '1通目') }))
+  expect((await item('1通目')).classList.contains('fresh')).toBe(true)
+})
+
+test('開いた時にある投稿と、前を読み込んだ投稿は動かさない。後から届いた投稿だけ動く', async () => {
+  stored = Array.from({ length: 52 }, (_, i) => message(i + 1, 'sato', `m${i + 1}`))
+  open()
+  await item('m52')
+  fireEvent.click(screen.getByRole('button', { name: '前のメッセージを読み込む' }))
+  await item('m1')
+  act(() => emit({ type: 'MESSAGE_CREATED', channelId: 10, messageId: 53, message: message(53, 'sato', '届いた') }))
+  expect((await item('届いた')).classList.contains('fresh')).toBe(true)
+  expect(document.querySelectorAll('.msg.fresh')).toHaveLength(1)
+})
+
+test('自分で付けたリアクションだけが 1 回弾む', async () => {
+  stored = [{ ...message(1, 'sato', '投稿'), reactions: [{ emoji: '👍', users: ['yamada'] }] }]
+  open()
+  expect(within(await item('投稿')).getByRole('button', { name: '👍 1' }).classList.contains('pop')).toBe(false)
+  fireEvent.click(within(await item('投稿')).getByRole('button', { name: '🎉' }))
+  act(() =>
+    emit({
+      type: 'REACTIONS_CHANGED',
+      channelId: 10,
+      messageId: 1,
+      reactions: [
+        { emoji: '👍', users: ['yamada', 'sato'] },
+        { emoji: '🎉', users: ['yamada'] },
+      ],
+    }),
+  )
+  const added = screen.getByRole('button', { name: '🎉 1' })
+  expect(added.classList.contains('pop')).toBe(true)
+  expect(screen.getByRole('button', { name: '👍 2' }).classList.contains('pop')).toBe(false)
+  // jsdom には AnimationEvent が無く、React は webkit の名前で待つ
+  fireEvent(added, new Event('webkitAnimationEnd', { bubbles: true }))
+  expect(added.classList.contains('pop')).toBe(false)
+})
