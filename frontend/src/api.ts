@@ -73,13 +73,16 @@ export const uploadAvatar = async (file: File): Promise<Me> => {
   return (await (await request('PUT', '/api/me/avatar', form)).json()) as Me
 }
 
-export type Workspace = { id: number; name: string; isOwner: boolean }
+export type Workspace = { id: number; name: string; isOwner: boolean; icon: string; color: string }
 
 export const listWorkspaces = async (): Promise<Workspace[]> =>
   (await (await request('GET', '/api/workspaces')).json()) as Workspace[]
 
 export const createWorkspace = async (name: string): Promise<Workspace> =>
   (await (await request('POST', '/api/workspaces', { name })).json()) as Workspace
+
+export const restyleWorkspace = async (workspaceId: number, icon: string, color: string): Promise<Workspace> =>
+  (await (await request('PATCH', `/api/workspaces/${workspaceId}`, { icon, color })).json()) as Workspace
 
 export type Member = {
   loginId: string

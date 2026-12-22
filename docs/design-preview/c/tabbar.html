@@ -1,0 +1,262 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>液体のタブバー（見本）</title>
+<link rel="stylesheet" href="../../../frontend/node_modules/@fontsource/zen-kaku-gothic-new/400.css">
+<link rel="stylesheet" href="../../../frontend/node_modules/@fontsource/zen-kaku-gothic-new/700.css">
+<link rel="stylesheet" href="../../../frontend/node_modules/@fontsource/ibm-plex-mono/400.css">
+<style>
+:root{--bg:#050f15;--sf:#0a1820;--tx:#d9effd;--mu:#96b6ca;--bd:#192e3a;--br:#69caff}
+*{box-sizing:border-box}body{margin:0;background:#02080c;color:var(--tx);font:15px/22px 'Zen Kaku Gothic New',system-ui,sans-serif;padding:28px}
+h1{font:700 24px/32px 'IBM Plex Mono','Zen Kaku Gothic New',monospace;margin:0 0 4px}.lead{color:var(--mu);font-size:13px;margin:4px 0 14px;max-width:900px}
+.ctl{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:16px;font-size:13px;color:var(--mu)}.ctl label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}.cap{color:var(--mu);font-size:12px;margin:0 0 6px}
+.phone{position:relative;width:390px;height:780px;border-radius:36px;overflow:hidden;background:#05090d;border:1px solid #1b2a33;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.bg{position:absolute;inset:0;width:100%;height:100%;transition:opacity .4s}.nobg .bg{opacity:0}
+.phone[data-app="1"] .bg{opacity:.55}.phone[data-app="1"].nobg .bg{opacity:0}
+.app{position:absolute;inset:0;padding:18px 16px 120px;display:flex;flex-direction:column;gap:6px}
+.app header{display:flex;gap:8px;align-items:center;font-size:17px;padding:8px 4px 12px;border-bottom:1px solid var(--bd);margin-bottom:6px}.hi{width:18px;height:18px;fill:none;stroke:#69caff;stroke-width:2;stroke-linecap:round}
+.m{display:flex;gap:10px;padding:6px 4px;background:rgba(5,15,21,.72);border-radius:8px}.av{width:34px;height:34px;border-radius:7px;background:#2c3254;display:grid;place-items:center;font-weight:700;flex:none}.m p{margin:0}.m time{color:var(--mu);font:12px 'IBM Plex Mono'}
+.composer{margin-top:auto;border:1px solid #456f87;border-radius:10px;padding:12px;color:var(--mu);background:rgba(10,24,32,.9)}
+.bar{position:absolute;left:18px;right:18px;bottom:22px;height:76px;border-radius:999px;display:flex;justify-content:space-around;align-items:center;padding:0 8px;
+  background:rgba(6,12,16,.55);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);
+  border:1px solid rgba(214,232,245,.22);box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 10px 30px rgba(0,0,0,.45)}
+.goo{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.tab{position:relative;width:56px;height:56px;border:0;background:none;padding:0;display:grid;place-items:center;cursor:pointer;border-radius:50%;-webkit-tap-highlight-color:transparent}
+.tab:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+.ico{width:30px;height:30px;overflow:visible;position:relative}
+.ico .line{fill:none;stroke:#e8f2f8;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:stroke .3s}
+.ico .solid{fill:var(--c);stroke:var(--c);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tab[aria-current] .ico .line{stroke:var(--c)}
+.halo{position:absolute;inset:0;pointer-events:none}
+.halo i{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:var(--c);opacity:0;transform:rotate(var(--a)) translateY(0) scale(.4)}
+.tab.burst .halo i{animation:halo .9s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes halo{0%{opacity:0;transform:rotate(var(--a)) translateY(-10px) scale(.4)}25%{opacity:var(--o)}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(var(--r) * -1)) scale(1)}}
+.tab.tap .ico{animation:tap .28s ease}@keyframes tap{50%{transform:scale(.9)}}
+.notes{color:var(--mu);font-size:13px;max-width:900px}.notes b{color:var(--tx)}
+table{border-collapse:collapse;font-size:13px;margin:10px 0;max-width:900px}th,td{border:1px solid var(--bd);padding:5px 8px;text-align:left}th{color:var(--mu);font-weight:400;background:var(--sf)}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs><symbol id="g-hash" viewBox="0 0 24 24"><line x1="4" x2="20" y1="9" y2="9" />
+  <line x1="4" x2="20" y1="15" y2="15" />
+  <line x1="10" x2="8" y1="3" y2="21" />
+  <line x1="16" x2="14" y1="3" y2="21" /></symbol><symbol id="g-message-circle" viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" /></symbol><symbol id="g-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" />
+  <circle cx="11" cy="11" r="8" /></symbol><symbol id="g-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+  <path d="M16 3.128a4 4 0 0 1 0 7.744" />
+  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+  <circle cx="9" cy="7" r="4" /></symbol><symbol id="g-user-round" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5" />
+  <path d="M20 21a8 8 0 0 0-16 0" /></symbol><symbol id="g-bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0" />
+  <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></symbol><symbol id="g-paperclip" viewBox="0 0 24 24"><path d="m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551" /></symbol><symbol id="g-smile" viewBox="0 0 24 24"><path d="M15 10V9" />
+  <path d="M16.472 15a6 6 0 0 1-8.943 0" />
+  <path d="M9 10V9" />
+  <circle cx="12" cy="12" r="10" /></symbol><symbol id="g-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+  <circle cx="9" cy="9" r="2" />
+  <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></symbol><symbol id="g-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
+  <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" /></symbol><symbol id="g-at-sign" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" />
+  <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" /></symbol><symbol id="g-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+  <path d="M7 11V7a5 5 0 0 1 10 0v4" /></symbol><symbol id="g-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" />
+  <path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" /></symbol><symbol id="g-send" viewBox="0 0 24 24"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z" />
+  <path d="M20.7 3.3 9.34 14.66" /></symbol><symbol id="g-pin" viewBox="0 0 24 24"><path d="M12 17v5" />
+  <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" /></symbol><symbol id="g-calendar" viewBox="0 0 24 24"><path d="M8 2v3" />
+  <path d="M16 2v3" />
+  <rect x="3" y="3" width="18" height="18" rx="2" />
+  <path d="M3 9h18" /></symbol><symbol id="g-link" viewBox="0 0 24 24"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13" />
+  <path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11" />
+  <path d="m9 15 6-6" /></symbol><symbol id="g-star" viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" /></symbol><symbol id="g-heart" viewBox="0 0 24 24"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" /></symbol><symbol id="g-mic" viewBox="0 0 24 24"><path d="M12 19v3" />
+  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+  <rect x="9" y="2" width="6" height="13" rx="3" /></symbol><symbol id="g-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></symbol><symbol id="g-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6" />
+  <path d="m8 6-6 6 6 6" /></symbol><symbol id="g-coffee" viewBox="0 0 24 24"><path d="M10 2v2" />
+  <path d="M14 2v2" />
+  <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" />
+  <path d="M6 2v2" /></symbol><symbol id="g-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" />
+  <path d="M20 2v4" />
+  <path d="M22 4h-4" />
+  <circle cx="4" cy="20" r="2" /></symbol><symbol id="t-channels" viewBox="0 0 24 24"><line x1="4" x2="20" y1="9" y2="9" />
+  <line x1="4" x2="20" y1="15" y2="15" />
+  <line x1="10" x2="8" y1="3" y2="21" />
+  <line x1="16" x2="14" y1="3" y2="21" /></symbol><symbol id="t-dm" viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" /></symbol><symbol id="t-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" />
+  <circle cx="11" cy="11" r="8" /></symbol><symbol id="t-members" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+  <path d="M16 3.128a4 4 0 0 1 0 7.744" />
+  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+  <circle cx="9" cy="7" r="4" /></symbol><symbol id="t-me" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5" />
+  <path d="M20 21a8 8 0 0 0-16 0" /></symbol>
+<filter id="goo" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="b"/><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9"/></filter></defs></svg>
+<h1>液体のタブバー（見本）</h1>
+<p class="lead">SNS の投稿の観察の仕様から自作（素材・コードは使っていない）。RaiseChat のスマホ幅に置いたら、の見本。タブを押すと、前の色がしずくに縮んで弧を描いて飛び、着いた絵を下から満たし、点の輪が広がり、背景の格子に色がにじむ。<b>押して試せる</b>（矢印キーでも動く）。</p>
+<div class="ctl">
+  <label><input type="checkbox" id="bgOn" checked> 背景の格子</label>
+  <label><input type="checkbox" id="calm"> 動きを減らす（設定の代わり）</label>
+  <label>速さ <input type="range" id="speed" min="500" max="1100" step="50" value="760"> <span id="sv">760ms</span></label>
+</div>
+<div class="row">
+  <div><p class="cap">A: 演出だけ（投稿の見た目に近い）</p><div class="phone" id="pa" data-app="0">
+  <svg class="bg" viewBox="0 0 390 780" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <radialGradient id="pa-glow" gradientUnits="userSpaceOnUse" cx="78" cy="720" r="430">
+        <stop offset="0" stop-color="#69caff" stop-opacity="1" class="s0"/>
+        <stop offset=".3" stop-color="#69caff" stop-opacity=".7" class="s1"/>
+        <stop offset="1" stop-color="#69caff" stop-opacity=".05" class="s2"/>
+      </radialGradient>
+      <mask id="pa-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="390" height="780">
+        <g fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#g-hash" x="14.9" y="14.9" width="26" height="26"/><use href="#g-smile" x="70.6" y="14.9" width="26" height="26"/><use href="#g-pin" x="126.3" y="14.9" width="26" height="26"/><use href="#g-code" x="182.0" y="14.9" width="26" height="26"/><use href="#g-user-round" x="237.7" y="14.9" width="26" height="26"/><use href="#g-lock" x="293.4" y="14.9" width="26" height="26"/><use href="#g-heart" x="349.1" y="14.9" width="26" height="26"/><use href="#g-search" x="14.9" y="70.6" width="26" height="26"/><use href="#g-file-text" x="70.6" y="70.6" width="26" height="26"/><use href="#g-link" x="126.3" y="70.6" width="26" height="26"/><use href="#g-sparkles" x="182.0" y="70.6" width="26" height="26"/><use href="#g-paperclip" x="237.7" y="70.6" width="26" height="26"/><use href="#g-send" x="293.4" y="70.6" width="26" height="26"/><use href="#g-folder" x="349.1" y="70.6" width="26" height="26"/><use href="#g-user-round" x="14.9" y="126.3" width="26" height="26"/><use href="#g-lock" x="70.6" y="126.3" width="26" height="26"/><use href="#g-heart" x="126.3" y="126.3" width="26" height="26"/><use href="#g-message-circle" x="182.0" y="126.3" width="26" height="26"/><use href="#g-image" x="237.7" y="126.3" width="26" height="26"/><use href="#g-calendar" x="293.4" y="126.3" width="26" height="26"/><use href="#g-coffee" x="349.1" y="126.3" width="26" height="26"/><use href="#g-paperclip" x="14.9" y="182.0" width="26" height="26"/><use href="#g-send" x="70.6" y="182.0" width="26" height="26"/><use href="#g-folder" x="126.3" y="182.0" width="26" height="26"/><use href="#g-users" x="182.0" y="182.0" width="26" height="26"/><use href="#g-at-sign" x="237.7" y="182.0" width="26" height="26"/><use href="#g-star" x="293.4" y="182.0" width="26" height="26"/><use href="#g-hash" x="349.1" y="182.0" width="26" height="26"/><use href="#g-image" x="14.9" y="237.7" width="26" height="26"/><use href="#g-calendar" x="70.6" y="237.7" width="26" height="26"/><use href="#g-coffee" x="126.3" y="237.7" width="26" height="26"/><use href="#g-bell" x="182.0" y="237.7" width="26" height="26"/><use href="#g-compass" x="237.7" y="237.7" width="26" height="26"/><use href="#g-mic" x="293.4" y="237.7" width="26" height="26"/><use href="#g-search" x="349.1" y="237.7" width="26" height="26"/><use href="#g-at-sign" x="14.9" y="293.4" width="26" height="26"/><use href="#g-star" x="70.6" y="293.4" width="26" height="26"/><use href="#g-hash" x="126.3" y="293.4" width="26" height="26"/><use href="#g-smile" x="182.0" y="293.4" width="26" height="26"/><use href="#g-pin" x="237.7" y="293.4" width="26" height="26"/><use href="#g-code" x="293.4" y="293.4" width="26" height="26"/><use href="#g-user-round" x="349.1" y="293.4" width="26" height="26"/><use href="#g-compass" x="14.9" y="349.1" width="26" height="26"/><use href="#g-mic" x="70.6" y="349.1" width="26" height="26"/><use href="#g-search" x="126.3" y="349.1" width="26" height="26"/><use href="#g-file-text" x="182.0" y="349.1" width="26" height="26"/><use href="#g-link" x="237.7" y="349.1" width="26" height="26"/><use href="#g-sparkles" x="293.4" y="349.1" width="26" height="26"/><use href="#g-paperclip" x="349.1" y="349.1" width="26" height="26"/><use href="#g-pin" x="14.9" y="404.9" width="26" height="26"/><use href="#g-code" x="70.6" y="404.9" width="26" height="26"/><use href="#g-user-round" x="126.3" y="404.9" width="26" height="26"/><use href="#g-lock" x="182.0" y="404.9" width="26" height="26"/><use href="#g-heart" x="237.7" y="404.9" width="26" height="26"/><use href="#g-message-circle" x="293.4" y="404.9" width="26" height="26"/><use href="#g-image" x="349.1" y="404.9" width="26" height="26"/><use href="#g-link" x="14.9" y="460.6" width="26" height="26"/><use href="#g-sparkles" x="70.6" y="460.6" width="26" height="26"/><use href="#g-paperclip" x="126.3" y="460.6" width="26" height="26"/><use href="#g-send" x="182.0" y="460.6" width="26" height="26"/><use href="#g-folder" x="237.7" y="460.6" width="26" height="26"/><use href="#g-users" x="293.4" y="460.6" width="26" height="26"/><use href="#g-at-sign" x="349.1" y="460.6" width="26" height="26"/><use href="#g-heart" x="14.9" y="516.3" width="26" height="26"/><use href="#g-message-circle" x="70.6" y="516.3" width="26" height="26"/><use href="#g-image" x="126.3" y="516.3" width="26" height="26"/><use href="#g-calendar" x="182.0" y="516.3" width="26" height="26"/><use href="#g-coffee" x="237.7" y="516.3" width="26" height="26"/><use href="#g-bell" x="293.4" y="516.3" width="26" height="26"/><use href="#g-compass" x="349.1" y="516.3" width="26" height="26"/><use href="#g-folder" x="14.9" y="572.0" width="26" height="26"/><use href="#g-users" x="70.6" y="572.0" width="26" height="26"/><use href="#g-at-sign" x="126.3" y="572.0" width="26" height="26"/><use href="#g-star" x="182.0" y="572.0" width="26" height="26"/><use href="#g-hash" x="237.7" y="572.0" width="26" height="26"/><use href="#g-smile" x="293.4" y="572.0" width="26" height="26"/><use href="#g-pin" x="349.1" y="572.0" width="26" height="26"/><use href="#g-coffee" x="14.9" y="627.7" width="26" height="26"/><use href="#g-bell" x="70.6" y="627.7" width="26" height="26"/><use href="#g-compass" x="126.3" y="627.7" width="26" height="26"/><use href="#g-mic" x="182.0" y="627.7" width="26" height="26"/><use href="#g-search" x="237.7" y="627.7" width="26" height="26"/><use href="#g-file-text" x="293.4" y="627.7" width="26" height="26"/><use href="#g-link" x="349.1" y="627.7" width="26" height="26"/><use href="#g-hash" x="14.9" y="683.4" width="26" height="26"/><use href="#g-smile" x="70.6" y="683.4" width="26" height="26"/><use href="#g-pin" x="126.3" y="683.4" width="26" height="26"/><use href="#g-code" x="182.0" y="683.4" width="26" height="26"/><use href="#g-user-round" x="237.7" y="683.4" width="26" height="26"/><use href="#g-lock" x="293.4" y="683.4" width="26" height="26"/><use href="#g-heart" x="349.1" y="683.4" width="26" height="26"/><use href="#g-search" x="14.9" y="739.1" width="26" height="26"/><use href="#g-file-text" x="70.6" y="739.1" width="26" height="26"/><use href="#g-link" x="126.3" y="739.1" width="26" height="26"/><use href="#g-sparkles" x="182.0" y="739.1" width="26" height="26"/><use href="#g-paperclip" x="237.7" y="739.1" width="26" height="26"/><use href="#g-send" x="293.4" y="739.1" width="26" height="26"/><use href="#g-folder" x="349.1" y="739.1" width="26" height="26"/></g>
+      </mask>
+    </defs>
+    <g mask="url(#pa-mask)"><rect width="390" height="780" fill="#10242f"/><rect class="glowrect" width="390" height="780" fill="url(#pa-glow)"/></g>
+  </svg>
+  
+  <nav class="bar" aria-label="画面の切り替え">
+    <svg class="goo" aria-hidden="true"><g filter="url(#goo)"><circle class="blob" r="0"/><circle class="tail" r="0"/></g></svg>
+    <button class="tab" data-i="0" aria-label="チャンネル" aria-current="page" style="--c:#69caff">
+      <span class="halo" aria-hidden="true"><i style="--a:0deg;--r:27px;--o:0.9"></i><i style="--a:22.5deg;--r:34px;--o:0.45"></i><i style="--a:45deg;--r:27px;--o:0.9"></i><i style="--a:67.5deg;--r:34px;--o:0.45"></i><i style="--a:90deg;--r:27px;--o:0.9"></i><i style="--a:112.5deg;--r:34px;--o:0.45"></i><i style="--a:135deg;--r:27px;--o:0.9"></i><i style="--a:157.5deg;--r:34px;--o:0.45"></i><i style="--a:180deg;--r:27px;--o:0.9"></i><i style="--a:202.5deg;--r:34px;--o:0.45"></i><i style="--a:225deg;--r:27px;--o:0.9"></i><i style="--a:247.5deg;--r:34px;--o:0.45"></i><i style="--a:270deg;--r:27px;--o:0.9"></i><i style="--a:292.5deg;--r:34px;--o:0.45"></i><i style="--a:315deg;--r:27px;--o:0.9"></i><i style="--a:337.5deg;--r:34px;--o:0.45"></i></span>
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+        <defs><clipPath id="pa-clip-0"><rect class="fillrect" x="-2" y="-2" width="28" height="28"/></clipPath></defs>
+        <use href="#t-channels" class="line"/>
+        <g clip-path="url(#pa-clip-0)"><use href="#t-channels" class="solid"/></g>
+      </svg></button><button class="tab" data-i="1" aria-label="DM"  style="--c:#b9a7ff">
+      <span class="halo" aria-hidden="true"><i style="--a:0deg;--r:27px;--o:0.9"></i><i style="--a:22.5deg;--r:34px;--o:0.45"></i><i style="--a:45deg;--r:27px;--o:0.9"></i><i style="--a:67.5deg;--r:34px;--o:0.45"></i><i style="--a:90deg;--r:27px;--o:0.9"></i><i style="--a:112.5deg;--r:34px;--o:0.45"></i><i style="--a:135deg;--r:27px;--o:0.9"></i><i style="--a:157.5deg;--r:34px;--o:0.45"></i><i style="--a:180deg;--r:27px;--o:0.9"></i><i style="--a:202.5deg;--r:34px;--o:0.45"></i><i style="--a:225deg;--r:27px;--o:0.9"></i><i style="--a:247.5deg;--r:34px;--o:0.45"></i><i style="--a:270deg;--r:27px;--o:0.9"></i><i style="--a:292.5deg;--r:34px;--o:0.45"></i><i style="--a:315deg;--r:27px;--o:0.9"></i><i style="--a:337.5deg;--r:34px;--o:0.45"></i></span>
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+        <defs><clipPath id="pa-clip-1"><rect class="fillrect" x="-2" y="26" width="28" height="28"/></clipPath></defs>
+        <use href="#t-dm" class="line"/>
+        <g clip-path="url(#pa-clip-1)"><use href="#t-dm" class="solid"/></g>
+      </svg></button><button class="tab" data-i="2" aria-label="検索"  style="--c:#f9c46b">
+      <span class="halo" aria-hidden="true"><i style="--a:0deg;--r:27px;--o:0.9"></i><i style="--a:22.5deg;--r:34px;--o:0.45"></i><i style="--a:45deg;--r:27px;--o:0.9"></i><i style="--a:67.5deg;--r:34px;--o:0.45"></i><i style="--a:90deg;--r:27px;--o:0.9"></i><i style="--a:112.5deg;--r:34px;--o:0.45"></i><i style="--a:135deg;--r:27px;--o:0.9"></i><i style="--a:157.5deg;--r:34px;--o:0.45"></i><i style="--a:180deg;--r:27px;--o:0.9"></i><i style="--a:202.5deg;--r:34px;--o:0.45"></i><i style="--a:225deg;--r:27px;--o:0.9"></i><i style="--a:247.5deg;--r:34px;--o:0.45"></i><i style="--a:270deg;--r:27px;--o:0.9"></i><i style="--a:292.5deg;--r:34px;--o:0.45"></i><i style="--a:315deg;--r:27px;--o:0.9"></i><i style="--a:337.5deg;--r:34px;--o:0.45"></i></span>
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+        <defs><clipPath id="pa-clip-2"><rect class="fillrect" x="-2" y="26" width="28" height="28"/></clipPath></defs>
+        <use href="#t-search" class="line"/>
+        <g clip-path="url(#pa-clip-2)"><use href="#t-search" class="solid"/></g>
+      </svg></button><button class="tab" data-i="3" aria-label="メンバー"  style="--c:#f597b6">
+      <span class="halo" aria-hidden="true"><i style="--a:0deg;--r:27px;--o:0.9"></i><i style="--a:22.5deg;--r:34px;--o:0.45"></i><i style="--a:45deg;--r:27px;--o:0.9"></i><i style="--a:67.5deg;--r:34px;--o:0.45"></i><i style="--a:90deg;--r:27px;--o:0.9"></i><i style="--a:112.5deg;--r:34px;--o:0.45"></i><i style="--a:135deg;--r:27px;--o:0.9"></i><i style="--a:157.5deg;--r:34px;--o:0.45"></i><i style="--a:180deg;--r:27px;--o:0.9"></i><i style="--a:202.5deg;--r:34px;--o:0.45"></i><i style="--a:225deg;--r:27px;--o:0.9"></i><i style="--a:247.5deg;--r:34px;--o:0.45"></i><i style="--a:270deg;--r:27px;--o:0.9"></i><i style="--a:292.5deg;--r:34px;--o:0.45"></i><i style="--a:315deg;--r:27px;--o:0.9"></i><i style="--a:337.5deg;--r:34px;--o:0.45"></i></span>
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+        <defs><clipPath id="pa-clip-3"><rect class="fillrect" x="-2" y="26" width="28" height="28"/></clipPath></defs>
+        <use href="#t-members" class="line"/>
+        <g clip-path="url(#pa-clip-3)"><use href="#t-members" class="solid"/></g>
+      </svg></button><button class="tab" data-i="4" aria-label="自分"  style="--c:#93e4bf">
+      <span class="halo" aria-hidden="true"><i style="--a:0deg;--r:27px;--o:0.9"></i><i style="--a:22.5deg;--r:34px;--o:0.45"></i><i style="--a:45deg;--r:27px;--o:0.9"></i><i style="--a:67.5deg;--r:34px;--o:0.45"></i><i style="--a:90deg;--r:27px;--o:0.9"></i><i style="--a:112.5deg;--r:34px;--o:0.45"></i><i style="--a:135deg;--r:27px;--o:0.9"></i><i style="--a:157.5deg;--r:34px;--o:0.45"></i><i style="--a:180deg;--r:27px;--o:0.9"></i><i style="--a:202.5deg;--r:34px;--o:0.45"></i><i style="--a:225deg;--r:27px;--o:0.9"></i><i style="--a:247.5deg;--r:34px;--o:0.45"></i><i style="--a:270deg;--r:27px;--o:0.9"></i><i style="--a:292.5deg;--r:34px;--o:0.45"></i><i style="--a:315deg;--r:27px;--o:0.9"></i><i style="--a:337.5deg;--r:34px;--o:0.45"></i></span>
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+        <defs><clipPath id="pa-clip-4"><rect class="fillrect" x="-2" y="26" width="28" height="28"/></clipPath></defs>
+        <use href="#t-me" class="line"/>
+        <g clip-path="url(#pa-clip-4)"><use href="#t-me" class="solid"/></g>
+      </svg></button>
+  </nav></div></div>
+  <div><p class="cap">B: RaiseChat のチャンネルの画面に置いた場合（格子は薄く）</p><div class="phone" id="pb" data-app="1">
+  <svg class="bg" viewBox="0 0 390 780" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <radialGradient id="pb-glow" gradientUnits="userSpaceOnUse" cx="78" cy="720" r="430">
+        <stop offset="0" stop-color="#69caff" stop-opacity="1" class="s0"/>
+        <stop offset=".3" stop-color="#69caff" stop-opacity=".7" class="s1"/>
+        <stop offset="1" stop-color="#69caff" stop-opacity=".05" class="s2"/>
+      </radialGradient>
+      <mask id="pb-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="390" height="780">
+        <g fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#g-hash" x="14.9" y="14.9" width="26" height="26"/><use href="#g-smile" x="70.6" y="14.9" width="26" height="26"/><use href="#g-pin" x="126.3" y="14.9" width="26" height="26"/><use href="#g-code" x="182.0" y="14.9" width="26" height="26"/><use href="#g-user-round" x="237.7" y="14.9" width="26" height="26"/><use href="#g-lock" x="293.4" y="14.9" width="26" height="26"/><use href="#g-heart" x="349.1" y="14.9" width="26" height="26"/><use href="#g-search" x="14.9" y="70.6" width="26" height="26"/><use href="#g-file-text" x="70.6" y="70.6" width="26" height="26"/><use href="#g-link" x="126.3" y="70.6" width="26" height="26"/><use href="#g-sparkles" x="182.0" y="70.6" width="26" height="26"/><use href="#g-paperclip" x="237.7" y="70.6" width="26" height="26"/><use href="#g-send" x="293.4" y="70.6" width="26" height="26"/><use href="#g-folder" x="349.1" y="70.6" width="26" height="26"/><use href="#g-user-round" x="14.9" y="126.3" width="26" height="26"/><use href="#g-lock" x="70.6" y="126.3" width="26" height="26"/><use href="#g-heart" x="126.3" y="126.3" width="26" height="26"/><use href="#g-message-circle" x="182.0" y="126.3" width="26" height="26"/><use href="#g-image" x="237.7" y="126.3" width="26" height="26"/><use href="#g-calendar" x="293.4" y="126.3" width="26" height="26"/><use href="#g-coffee" x="349.1" y="126.3" width="26" height="26"/><use href="#g-paperclip" x="14.9" y="182.0" width="26" height="26"/><use href="#g-send" x="70.6" y="182.0" width="26" height="26"/><use href="#g-folder" x="126.3" y="182.0" width="26" height="26"/><use href="#g-users" x="182.0" y="182.0" width="26" height="26"/><use href="#g-at-sign" x="237.7" y="182.0" width="26" height="26"/><use href="#g-star" x="293.4" y="182.0" width="26" height="26"/><use href="#g-hash" x="349.1" y="182.0" width="26" height="26"/><use href="#g-image" x="14.9" y="237.7" width="26" height="26"/><use href="#g-calendar" x="70.6" y="237.7" width="26" height="26"/><use href="#g-coffee" x="126.3" y="237.7" width="26" height="26"/><use href="#g-bell" x="182.0" y="237.7" width="26" height="26"/><use href="#g-compass" x="237.7" y="237.7" width="26" height="26"/><use href="#g-mic" x="293.4" y="237.7" width="26" height="26"/><use href="#g-search" x="349.1" y="237.7" width="26" height="26"/><use href="#g-at-sign" x="14.9" y="293.4" width="26" height="26"/><use href="#g-star" x="70.6" y="293.4" width="26" height="26"/><use href="#g-hash" x="126.3" y="293.4" width="26" height="26"/><use href="#g-smile" x="182.0" y="293.4" width="26" height="26"/><use href="#g-pin" x="237.7" y="293.4" width="26" height="26"/><use href="#g-code" x="293.4" y="293.4" width="26" height="26"/><use href="#g-user-round" x="349.1" y="293.4" width="26" height="26"/><use href="#g-compass" x="14.9" y="349.1" width="26" height="26"/><use href="#g-mic" x="70.6" y="349.1" width="26" height="26"/><use href="#g-search" x="126.3" y="349.1" width="26" height="26"/><use href="#g-file-text" x="182.0" y="349.1" width="26" height="26"/><use href="#g-link" x="237.7" y="349.1" width="26" height="26"/><use href="#g-sparkles" x="293.4" y="349.1" width="26" height="26"/><use href="#g-paperclip" x="349.1" y="349.1" width="26" height="26"/><use href="#g-pin" x="14.9" y="404.9" width="26" height="26"/><use href="#g-code" x="70.6" y="404.9" width="26" height="26"/><use href="#g-user-round" x="126.3" y="404.9" width="26" height="26"/><use href="#g-lock" x="182.0" y="404.9" width="26" height="26"/><use href="#g-heart" x="237.7" y="404.9" width="26" height="26"/><use href="#g-message-circle" x="293.4" y="404.9" width="26" height="26"/><use href="#g-image" x="349.1" y="404.9" width="26" height="26"/><use href="#g-link" x="14.9" y="460.6" width="26" height="26"/><use href="#g-sparkles" x="70.6" y="460.6" width="26" height="26"/><use href="#g-paperclip" x="126.3" y="460.6" width="26" height="26"/><use href="#g-send" x="182.0" y="460.6" width="26" height="26"/><use href="#g-folder" x="237.7" y="460.6" width="26" height="26"/><use href="#g-users" x="293.4" y="460.6" width="26" height="26"/><use href="#g-at-sign" x="349.1" y="460.6" width="26" height="26"/><use href="#g-heart" x="14.9" y="516.3" width="26" height="26"/><use href="#g-message-circle" x="70.6" y="516.3" width="26" height="26"/><use href="#g-image" x="126.3" y="516.3" width="26" height="26"/><use href="#g-calendar" x="182.0" y="516.3" width="26" height="26"/><use href="#g-coffee" x="237.7" y="516.3" width="26" height="26"/><use href="#g-bell" x="293.4" y="516.3" width="26" height="26"/><use href="#g-compass" x="349.1" y="516.3" width="26" height="26"/><use href="#g-folder" x="14.9" y="572.0" width="26" height="26"/><use href="#g-users" x="70.6" y="572.0" width="26" height="26"/><use href="#g-at-sign" x="126.3" y="572.0" width="26" height="26"/><use href="#g-star" x="182.0" y="572.0" width="26" height="26"/><use href="#g-hash" x="237.7" y="572.0" width="26" height="26"/><use href="#g-smile" x="293.4" y="572.0" width="26" height="26"/><use href="#g-pin" x="349.1" y="572.0" width="26" height="26"/><use href="#g-coffee" x="14.9" y="627.7" width="26" height="26"/><use href="#g-bell" x="70.6" y="627.7" width="26" height="26"/><use href="#g-compass" x="126.3" y="627.7" width="26" height="26"/><use href="#g-mic" x="182.0" y="627.7" width="26" height="26"/><use href="#g-search" x="237.7" y="627.7" width="26" height="26"/><use href="#g-file-text" x="293.4" y="627.7" width="26" height="26"/><use href="#g-link" x="349.1" y="627.7" width="26" height="26"/><use href="#g-hash" x="14.9" y="683.4" width="26" height="26"/><use href="#g-smile" x="70.6" y="683.4" width="26" height="26"/><use href="#g-pin" x="126.3" y="683.4" width="26" height="26"/><use href="#g-code" x="182.0" y="683.4" width="26" height="26"/><use href="#g-user-round" x="237.7" y="683.4" width="26" height="26"/><use href="#g-lock" x="293.4" y="683.4" width="26" height="26"/><use href="#g-heart" x="349.1" y="683.4" width="26" height="26"/><use href="#g-search" x="14.9" y="739.1" width="26" height="26"/><use href="#g-file-text" x="70.6" y="739.1" width="26" height="26"/><use href="#g-link" x="126.3" y="739.1" width="26" height="26"/><use href="#g-sparkles" x="182.0" y="739.1" width="26" height="26"/><use href="#g-paperclip" x="237.7" y="739.1" width="26" height="26"/><use href="#g-send" x="293.4" y="739.1" width="26" height="26"/><use href="#g-folder" x="349.1" y="739.1" width="26" height="26"/></g>
+      </mask>
+    </defs>
+    <g mask="url(#pb-mask)"><rect width="390" height="780" fill="#10242f"/><rect class="glowrect" width="390" height="780" fill="url(#pb-glow)"/></g>
+  </svg>
+  <div class="app"><header><svg class="hi" viewBox="0 0 24 24"><use href="#t-channels"/></svg><b>連絡</b></header>
+    <div class="m"><span class="av">佐</span><div><b>佐藤</b> <time>5:18</time><p>今日の連絡は #連絡 にまとめます</p></div></div><div class="m"><span class="av">鈴</span><div><b>鈴木</b> <time>5:20</time><p>了解です。資料はあとで上げます</p></div></div><div class="m"><span class="av">田</span><div><b>田中</b> <time>5:21</time><p>確認しました 👍</p></div></div><div class="m"><span class="av">鈴</span><div><b>鈴木</b> <time>5:31</time><p>明日の練習は 7 時からです</p></div></div>
+    <div class="composer">メッセージを書く</div></div>
+  <nav class="bar" aria-label="画面の切り替え">
+    <svg class="goo" aria-hidden="true"><g filter="url(#goo)"><circle class="blob" r="0"/><circle class="tail" r="0"/></g></svg>
+    <button class="tab" data-i="0" aria-label="チャンネル" aria-current="page" style="--c:#69caff">
+      <span class="halo" aria-hidden="true"><i style="--a:0deg;--r:27px;--o:0.9"></i><i style="--a:22.5deg;--r:34px;--o:0.45"></i><i style="--a:45deg;--r:27px;--o:0.9"></i><i style="--a:67.5deg;--r:34px;--o:0.45"></i><i style="--a:90deg;--r:27px;--o:0.9"></i><i style="--a:112.5deg;--r:34px;--o:0.45"></i><i style="--a:135deg;--r:27px;--o:0.9"></i><i style="--a:157.5deg;--r:34px;--o:0.45"></i><i style="--a:180deg;--r:27px;--o:0.9"></i><i style="--a:202.5deg;--r:34px;--o:0.45"></i><i style="--a:225deg;--r:27px;--o:0.9"></i><i style="--a:247.5deg;--r:34px;--o:0.45"></i><i style="--a:270deg;--r:27px;--o:0.9"></i><i style="--a:292.5deg;--r:34px;--o:0.45"></i><i style="--a:315deg;--r:27px;--o:0.9"></i><i style="--a:337.5deg;--r:34px;--o:0.45"></i></span>
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+        <defs><clipPath id="pb-clip-0"><rect class="fillrect" x="-2" y="-2" width="28" height="28"/></clipPath></defs>
+        <use href="#t-channels" class="line"/>
+        <g clip-path="url(#pb-clip-0)"><use href="#t-channels" class="solid"/></g>
+      </svg></button><button class="tab" data-i="1" aria-label="DM"  style="--c:#b9a7ff">
+      <span class="halo" aria-hidden="true"><i style="--a:0deg;--r:27px;--o:0.9"></i><i style="--a:22.5deg;--r:34px;--o:0.45"></i><i style="--a:45deg;--r:27px;--o:0.9"></i><i style="--a:67.5deg;--r:34px;--o:0.45"></i><i style="--a:90deg;--r:27px;--o:0.9"></i><i style="--a:112.5deg;--r:34px;--o:0.45"></i><i style="--a:135deg;--r:27px;--o:0.9"></i><i style="--a:157.5deg;--r:34px;--o:0.45"></i><i style="--a:180deg;--r:27px;--o:0.9"></i><i style="--a:202.5deg;--r:34px;--o:0.45"></i><i style="--a:225deg;--r:27px;--o:0.9"></i><i style="--a:247.5deg;--r:34px;--o:0.45"></i><i style="--a:270deg;--r:27px;--o:0.9"></i><i style="--a:292.5deg;--r:34px;--o:0.45"></i><i style="--a:315deg;--r:27px;--o:0.9"></i><i style="--a:337.5deg;--r:34px;--o:0.45"></i></span>
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+        <defs><clipPath id="pb-clip-1"><rect class="fillrect" x="-2" y="26" width="28" height="28"/></clipPath></defs>
+        <use href="#t-dm" class="line"/>
+        <g clip-path="url(#pb-clip-1)"><use href="#t-dm" class="solid"/></g>
+      </svg></button><button class="tab" data-i="2" aria-label="検索"  style="--c:#f9c46b">
+      <span class="halo" aria-hidden="true"><i style="--a:0deg;--r:27px;--o:0.9"></i><i style="--a:22.5deg;--r:34px;--o:0.45"></i><i style="--a:45deg;--r:27px;--o:0.9"></i><i style="--a:67.5deg;--r:34px;--o:0.45"></i><i style="--a:90deg;--r:27px;--o:0.9"></i><i style="--a:112.5deg;--r:34px;--o:0.45"></i><i style="--a:135deg;--r:27px;--o:0.9"></i><i style="--a:157.5deg;--r:34px;--o:0.45"></i><i style="--a:180deg;--r:27px;--o:0.9"></i><i style="--a:202.5deg;--r:34px;--o:0.45"></i><i style="--a:225deg;--r:27px;--o:0.9"></i><i style="--a:247.5deg;--r:34px;--o:0.45"></i><i style="--a:270deg;--r:27px;--o:0.9"></i><i style="--a:292.5deg;--r:34px;--o:0.45"></i><i style="--a:315deg;--r:27px;--o:0.9"></i><i style="--a:337.5deg;--r:34px;--o:0.45"></i></span>
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+        <defs><clipPath id="pb-clip-2"><rect class="fillrect" x="-2" y="26" width="28" height="28"/></clipPath></defs>
+        <use href="#t-search" class="line"/>
+        <g clip-path="url(#pb-clip-2)"><use href="#t-search" class="solid"/></g>
+      </svg></button><button class="tab" data-i="3" aria-label="メンバー"  style="--c:#f597b6">
+      <span class="halo" aria-hidden="true"><i style="--a:0deg;--r:27px;--o:0.9"></i><i style="--a:22.5deg;--r:34px;--o:0.45"></i><i style="--a:45deg;--r:27px;--o:0.9"></i><i style="--a:67.5deg;--r:34px;--o:0.45"></i><i style="--a:90deg;--r:27px;--o:0.9"></i><i style="--a:112.5deg;--r:34px;--o:0.45"></i><i style="--a:135deg;--r:27px;--o:0.9"></i><i style="--a:157.5deg;--r:34px;--o:0.45"></i><i style="--a:180deg;--r:27px;--o:0.9"></i><i style="--a:202.5deg;--r:34px;--o:0.45"></i><i style="--a:225deg;--r:27px;--o:0.9"></i><i style="--a:247.5deg;--r:34px;--o:0.45"></i><i style="--a:270deg;--r:27px;--o:0.9"></i><i style="--a:292.5deg;--r:34px;--o:0.45"></i><i style="--a:315deg;--r:27px;--o:0.9"></i><i style="--a:337.5deg;--r:34px;--o:0.45"></i></span>
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+        <defs><clipPath id="pb-clip-3"><rect class="fillrect" x="-2" y="26" width="28" height="28"/></clipPath></defs>
+        <use href="#t-members" class="line"/>
+        <g clip-path="url(#pb-clip-3)"><use href="#t-members" class="solid"/></g>
+      </svg></button><button class="tab" data-i="4" aria-label="自分"  style="--c:#93e4bf">
+      <span class="halo" aria-hidden="true"><i style="--a:0deg;--r:27px;--o:0.9"></i><i style="--a:22.5deg;--r:34px;--o:0.45"></i><i style="--a:45deg;--r:27px;--o:0.9"></i><i style="--a:67.5deg;--r:34px;--o:0.45"></i><i style="--a:90deg;--r:27px;--o:0.9"></i><i style="--a:112.5deg;--r:34px;--o:0.45"></i><i style="--a:135deg;--r:27px;--o:0.9"></i><i style="--a:157.5deg;--r:34px;--o:0.45"></i><i style="--a:180deg;--r:27px;--o:0.9"></i><i style="--a:202.5deg;--r:34px;--o:0.45"></i><i style="--a:225deg;--r:27px;--o:0.9"></i><i style="--a:247.5deg;--r:34px;--o:0.45"></i><i style="--a:270deg;--r:27px;--o:0.9"></i><i style="--a:292.5deg;--r:34px;--o:0.45"></i><i style="--a:315deg;--r:27px;--o:0.9"></i><i style="--a:337.5deg;--r:34px;--o:0.45"></i></span>
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+        <defs><clipPath id="pb-clip-4"><rect class="fillrect" x="-2" y="26" width="28" height="28"/></clipPath></defs>
+        <use href="#t-me" class="line"/>
+        <g clip-path="url(#pb-clip-4)"><use href="#t-me" class="solid"/></g>
+      </svg></button>
+  </nav></div></div>
+</div>
+<h2 style="font-size:16px;margin-top:28px">今の RaiseChat に入れるときの見通し</h2>
+<table><tr><th>点</th><th>見通し</th></tr>
+<tr><td>置き場所</td><td>今のスマホ幅は左上の ☰ で横からメニューを出す形。下のタブバーにするなら、スマホ幅だけ ☰ をタブバーに置き換える（PC 幅は今の左の一覧のまま）</td></tr>
+<tr><td>行き先</td><td>チャンネル・DM・検索・メンバー・自分の 5 つ。今の URL（/w/:id/c/:id など）と結び、戻る・進む・再読み込みでも正しいタブが光る</td></tr>
+<tr><td>色</td><td>5 色は②のワークスペースの色（空・藤・琥珀・桜・若葉）と同じ。作風（端末の燐光）の中で使える明るさの段</td></tr>
+<tr><td>部品</td><td>追加なし（SVG・素の JS・lucide）。React では useRef と requestAnimationFrame で同じ作り</td></tr>
+<tr><td>気になる所</td><td>格子の背景は、メッセージの文字の後ろでは読みにくくなる（B で確かめられる）。入れるなら格子はタブバーの周りだけ、または切り替えの瞬間だけ光らせる</td></tr></table>
+<script>
+const TABS=["#69caff","#b9a7ff","#f9c46b","#f597b6","#93e4bf"];
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const lerpC=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));const css=c=>'rgb('+c.join(',')+')';
+const calmQ=matchMedia('(prefers-reduced-motion: reduce)');
+let DUR=760;
+const easeInOut=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const springOut=t=>{const c1=1.4,c3=c1+1;return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2)}; // 少しだけ行き過ぎて戻る
+function setup(root){
+  const bar=root.querySelector('.bar'),tabs=[...root.querySelectorAll('.tab')],blob=root.querySelector('.blob'),tail=root.querySelector('.tail');
+  const g=root.querySelector('radialGradient'),stops=[...g.querySelectorAll('stop')],rects=tabs.map(t=>t.querySelector('.fillrect'));
+  let cur=0,raf=0,blobPos=null,glow={x:0,y:0,c:hex(TABS[0])};
+  const center=i=>{const b=bar.getBoundingClientRect(),r=tabs[i].getBoundingClientRect();return{x:r.left-b.left+r.width/2,y:r.top-b.top+r.height/2}};
+  const toPhone=i=>{const p=root.getBoundingClientRect(),r=tabs[i].getBoundingClientRect(),s=390/p.width;return{x:(r.left-p.left+r.width/2)*s,y:(r.top-p.top+r.height/2)*s}};
+  function paintGlow(x,y,c){g.setAttribute('cx',x);g.setAttribute('cy',y);stops.forEach(s=>s.setAttribute('stop-color',c));}
+  const p0=toPhone(0);glow.x=p0.x;glow.y=p0.y;paintGlow(p0.x,p0.y,TABS[0]);
+  function fill(i,v){rects[i].setAttribute('y',(26-28*v).toFixed(2))}
+  const calm=()=>calmQ.matches||document.getElementById('calm').checked;
+  function go(i){
+    if(i===cur){tabs[i].classList.remove('tap');void tabs[i].offsetWidth;tabs[i].classList.add('tap');return}
+    const from=cur;cur=i;
+    tabs.forEach((t,k)=>t.toggleAttribute('aria-current',k===i));tabs[i].setAttribute('aria-current','page');
+    cancelAnimationFrame(raf);
+    const target=toPhone(i),cTo=hex(TABS[i]);
+    if(calm()){rects.forEach((r,k)=>fill(k,k===i?1:0));blob.setAttribute('r',0);tail.setAttribute('r',0);glow={x:target.x,y:target.y,c:cTo};paintGlow(target.x,target.y,TABS[i]);return}
+    // 途中で押し直したときは、しずくの今の位置・色から出直す（古い動きは残さない）
+    const a=blobPos?{...blobPos}:{...center(from),c:hex(TABS[from])},b=center(i);
+    const fillStart=rects.map((r,k)=>(26-parseFloat(r.getAttribute('y')))/28);
+    const gFrom={...glow};
+    const dist=Math.abs(b.x-a.x),lift=26+dist*.22;
+    const t0=performance.now();tabs[i].classList.remove('burst');
+    function step(now){
+      const t=Math.min(1,(now-t0)/DUR);
+      // 0〜.22: 前の絵の色が抜けて、しずくに縮む
+      const drain=Math.min(1,t/.22);
+      rects.forEach((r,k)=>{if(k!==i)fill(k,fillStart[k]*(1-easeInOut(drain)))});
+      // .1〜.78: 弧を描いて飛ぶ
+      const ft=Math.max(0,Math.min(1,(t-.1)/.68)),e=easeInOut(ft);
+      const mx=(a.x+b.x)/2,my=Math.min(a.y,b.y)-lift;
+      const x=(1-e)*(1-e)*a.x+2*(1-e)*e*mx+e*e*b.x,y=(1-e)*(1-e)*a.y+2*(1-e)*e*my+e*e*b.y;
+      const rgb=lerpC(a.c,cTo,e),col=css(rgb);
+      let r=t<.22?17-8*drain:(t<.78?9+Math.sin(ft*Math.PI)*2:9+10*springOut(Math.min(1,(t-.78)/.22)));
+      if(t>.9)r*=Math.max(0,1-(t-.9)/.1);
+      blob.setAttribute('cx',x);blob.setAttribute('cy',y);blob.setAttribute('r',Math.max(0,r).toFixed(2));blob.setAttribute('fill',col);
+      const e2=easeInOut(Math.max(0,ft-.12)/.88),tx=(1-e2)*(1-e2)*a.x+2*(1-e2)*e2*mx+e2*e2*b.x,ty=(1-e2)*(1-e2)*a.y+2*(1-e2)*e2*my+e2*e2*b.y;
+      tail.setAttribute('cx',tx);tail.setAttribute('cy',ty);tail.setAttribute('r',(ft>0&&ft<1?6:0));tail.setAttribute('fill',col);
+      blobPos={x,y,c:rgb};
+      // .72〜1: 着いた絵を下から満たす
+      fill(i,Math.max(fillStart[i],springOut(Math.max(0,Math.min(1,(t-.72)/.28)))));
+      if(t>=.74&&!tabs[i].classList.contains('burst'))tabs[i].classList.add('burst');
+      // 背景のにじみも同じ速さで寄っていく
+      const gx=gFrom.x+(target.x-gFrom.x)*e,gy=gFrom.y+(target.y-gFrom.y)*e;glow={x:gx,y:gy,c:rgb};paintGlow(gx,gy,col);
+      if(t<1)raf=requestAnimationFrame(step);else{blobPos=null;blob.setAttribute('r',0);tail.setAttribute('r',0);glow.c=cTo}
+    }
+    raf=requestAnimationFrame(step);
+  }
+  tabs.forEach((t,k)=>t.addEventListener('click',()=>go(k)));
+  bar.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const n=(cur+(e.key==='ArrowRight'?1:4))%5;tabs[n].focus();go(n);e.preventDefault()}});
+  return go;
+}
+const goers=[setup(document.getElementById('pa')),setup(document.getElementById('pb'))];
+document.getElementById('bgOn').onchange=e=>document.querySelectorAll('.phone').forEach(p=>p.classList.toggle('nobg',!e.target.checked));
+document.getElementById('speed').oninput=e=>{DUR=+e.target.value;document.getElementById('sv').textContent=DUR+'ms'};
+</script></body></html>

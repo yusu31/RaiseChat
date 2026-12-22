@@ -64,6 +64,8 @@ erDiagram
 | id | bigint | ✕ | PK・identity | |
 | name | varchar(30) | ✕ | `CHECK (char_length(name) BETWEEN 1 AND 30)` | 名前（長さは prototype/v3 の入力欄と同じ。推測） |
 | owner_id | bigint | ✕ | FK → users.id | オーナー（AC-12・AC-13）。作った後は変えない |
+| icon | varchar(40) | ✕ | 既定 `messages-square`・`CHECK (icon ~ '^[a-z0-9]+(-[a-z0-9]+)*$')` | 絵の名前（lucide）。一覧は画面側が持つ（AC-14b・V7） |
+| color | varchar(10) | ✕ | 既定 `sky`・`CHECK (color IN ('sky','leaf','amber','sakura','wisteria'))` | 色（AC-14b・V7） |
 | created_at | timestamptz | ✕ | 既定 `now()` | |
 
 ### workspace_members

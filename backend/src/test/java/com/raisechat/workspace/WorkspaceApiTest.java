@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -115,6 +116,94 @@ class WorkspaceApiTest {
 				.andExpect(jsonPath("$[0].isOwner").value(true))
 				.andExpect(jsonPath("$[1].name").value("招かれた場"))
 				.andExpect(jsonPath("$[1].isOwner").value(false));
+	}
+
+	private ResultActions createStyled(String as, String body) throws Exception {
+		return mvc.perform(post("/api/workspaces").with(user(as)).with(csrf())
+				.contentType(MediaType.APPLICATION_JSON).content(body));
+	}
+
+	private ResultActions restyle(String as, long id, String body) throws Exception {
+		return mvc.perform(patch("/api/workspaces/" + id).with(user(as)).with(csrf())
+				.contentType(MediaType.APPLICATION_JSON).content(body));
+	}
+
+	private long insertWorkspace(String ownerId) {
+		return jdbc.queryForObject("INSERT INTO workspaces (name, owner_id) VALUES ('w', ?) RETURNING id", Long.class,
+				Long.parseLong(ownerId));
+	}
+
+	private String style(long id) {
+		return jdbc.queryForObject("SELECT icon || '/' || color FROM workspaces WHERE id = ?", String.class, id);
+	}
+
+	@Test
+	void 絵と色を送ると保存され_送らないと既定になる() throws Exception {
+		createStyled(me, "{\"name\":\"a\",\"icon\":\"guitar\",\"color\":\"sakura\"}")
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.icon").value("guitar"))
+				.andExpect(jsonPath("$.color").value("sakura"));
+		createStyled(me, "{\"name\":\"b\"}").andExpect(status().isCreated())
+				.andExpect(jsonPath("$.icon").value("messages-square"))
+				.andExpect(jsonPath("$.color").value("sky"));
+		list(me).andExpect(jsonPath("$[0].icon").value("guitar")).andExpect(jsonPath("$[1].color").value("sky"));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "sky", "leaf", "amber", "sakura", "wisteria" })
+	void 許す5色は更新できる(String color) throws Exception {
+		long id = insertWorkspace(me);
+		jdbc.update("INSERT INTO workspace_members (workspace_id, user_id) VALUES (?, ?)", id, Long.parseLong(me));
+		restyle(me, id, "{\"icon\":\"book-open\",\"color\":\"%s\"}".formatted(color)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.color").value(color));
+		assertThat(style(id)).isEqualTo("book-open/" + color);
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "red|guitar", "SKY|guitar", "sky|Guitar", "sky|gui tar", "sky|-a",
+			"sky|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" })
+	void 範囲外の絵と色は400で値が変わらない(String color, String icon) throws Exception {
+		long id = insertWorkspace(me);
+		jdbc.update("INSERT INTO workspace_members (workspace_id, user_id) VALUES (?, ?)", id, Long.parseLong(me));
+		String body = "{\"icon\":\"%s\",\"color\":\"%s\"}".formatted(icon, color);
+		restyle(me, id, body).andExpect(status().isBadRequest());
+		assertThat(style(id)).isEqualTo("messages-square/sky");
+		createStyled(me, "{\"name\":\"a\",\"icon\":\"%s\",\"color\":\"%s\"}".formatted(icon, color))
+				.andExpect(status().isBadRequest());
+		assertThat(count("workspaces")).isEqualTo(1);
+	}
+
+	@Test
+	void 上限ちょうど40文字の絵の名前は通る() throws Exception {
+		long id = insertWorkspace(me);
+		jdbc.update("INSERT INTO workspace_members (workspace_id, user_id) VALUES (?, ?)", id, Long.parseLong(me));
+		String forty = "a".repeat(40);
+		restyle(me, id, "{\"icon\":\"%s\",\"color\":\"sky\"}".formatted(forty)).andExpect(status().isOk());
+		assertThat(style(id)).isEqualTo(forty + "/sky");
+	}
+
+	@Test
+	void メンバーは403_外の人は404で値が変わらない() throws Exception {
+		long id = insertWorkspace(me);
+		jdbc.update("INSERT INTO workspace_members (workspace_id, user_id) VALUES (?, ?)", id, Long.parseLong(me));
+		jdbc.update("INSERT INTO workspace_members (workspace_id, user_id) VALUES (?, ?)", id, Long.parseLong(other));
+		String body = "{\"icon\":\"guitar\",\"color\":\"leaf\"}";
+		restyle(other, id, body).andExpect(status().isForbidden());
+		String outsider = insert("outsider");
+		restyle(outsider, id, body).andExpect(status().isNotFound());
+		assertThat(style(id)).isEqualTo("messages-square/sky");
+	}
+
+	@Test
+	void 更新は未ログインが401でCSRFなしが403() throws Exception {
+		long id = insertWorkspace(me);
+		jdbc.update("INSERT INTO workspace_members (workspace_id, user_id) VALUES (?, ?)", id, Long.parseLong(me));
+		String body = "{\"icon\":\"guitar\",\"color\":\"leaf\"}";
+		mvc.perform(patch("/api/workspaces/" + id).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
+				.andExpect(status().isUnauthorized());
+		mvc.perform(patch("/api/workspaces/" + id).with(user(me)).contentType(MediaType.APPLICATION_JSON)
+				.content(body)).andExpect(status().isForbidden());
+		assertThat(style(id)).isEqualTo("messages-square/sky");
 	}
 
 	@Test

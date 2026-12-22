@@ -1048,3 +1048,115 @@ textarea {
   background: var(--rc-danger);
   color: var(--rc-on-danger);
 }
+
+/* ワークスペースの顔（燐光のランプ）と絵・色の選び方。色は --c で受け取る */
+.wsrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+}
+.wsrow select {
+  flex: 1;
+  min-width: 0;
+}
+.lamp {
+  --c: var(--rc-brand);
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  color: var(--c);
+  border: 1px solid color-mix(in srgb, var(--c) 55%, transparent);
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--c) 35%, transparent);
+}
+.lamp svg {
+  width: 18px;
+  height: 18px;
+}
+.lamp.lg {
+  width: 48px;
+  height: 48px;
+}
+.lamp.lg svg {
+  width: 26px;
+  height: 26px;
+}
+.stylepick {
+  width: min(520px, 100%);
+}
+.stylepick .preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+  color: var(--rc-text);
+}
+.stylepick .cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.stylepick .cat {
+  padding: 4px 12px;
+  border: 1px solid var(--rc-border);
+  border-radius: 999px;
+  background: none;
+  color: var(--rc-text-muted);
+  cursor: pointer;
+}
+.stylepick .cat[aria-selected='true'] {
+  background: var(--rc-brand);
+  border-color: var(--rc-brand);
+  color: var(--rc-bg);
+  font-weight: 700;
+}
+.stylepick .picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+  gap: 8px;
+}
+.stylepick .pick {
+  display: grid;
+  place-items: center;
+  height: 48px;
+  border: 1px solid var(--rc-border);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--rc-text-muted);
+  cursor: pointer;
+}
+.stylepick .pick:hover {
+  color: var(--rc-text);
+  border-color: var(--rc-brand);
+}
+.stylepick .pick[aria-pressed='true'] {
+  color: var(--rc-brand);
+  border-color: var(--rc-brand);
+  background: color-mix(in srgb, var(--rc-brand) 14%, transparent);
+}
+.stylepick .dots {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}
+.stylepick .dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  outline: 1px solid var(--rc-border);
+  outline-offset: 2px;
+  cursor: pointer;
+}
+.stylepick .dot[aria-pressed='true'] {
+  border-color: var(--rc-bg);
+  outline: 2px solid var(--rc-text);
+}
+dialog:has(.stylepick) {
+  width: min(560px, 94vw);
+}
