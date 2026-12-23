@@ -302,7 +302,7 @@ function Frame({ me, onChange, onLogout }: Props) {
             {currentWorkspace.isOwner && (
               <button type="button" className="item" onClick={() => setStyling(true)}>
                 <Palette aria-hidden className="icon" />
-                絵と色を変える
+                アイコンを編集
               </button>
             )}
           </div>

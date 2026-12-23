@@ -131,16 +131,16 @@ test('狭い幅で切り替えても一覧は開いたままで、行き先を�
 
 const lampColor = () => (document.querySelector('.wsrow .lamp') as HTMLElement).style.getPropertyValue('--c')
 
-test('オーナーにだけ「絵と色を変える」が出る', async () => {
+test('オーナーにだけ「アイコンを編集」が出る', async () => {
   workspaces = [
     { id: 1, name: '開発チーム', isOwner: true },
     { id: 2, name: '勉強会', isOwner: false },
   ]
   open('/w/2')
   expect(await screen.findByRole('heading', { name: '勉強会' })).toBeTruthy()
-  expect(screen.queryByRole('button', { name: '絵と色を変える' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'アイコンを編集' })).toBeNull()
   fireEvent.change(await select(), { target: { value: '1' } })
-  expect(await screen.findByRole('button', { name: '絵と色を変える' })).toBeTruthy()
+  expect(await screen.findByRole('button', { name: 'アイコンを編集' })).toBeTruthy()
 })
 
 test('札で種類を切り替え、絵と色を選んで保存すると左の顔が変わる', async () => {
@@ -148,7 +148,7 @@ test('札で種類を切り替え、絵と色を選んで保存すると左の�
   open('/')
   expect(await screen.findByRole('heading', { name: '開発チーム' })).toBeTruthy()
   expect(lampColor()).toBe('#69caff')
-  fireEvent.click(screen.getByRole('button', { name: '絵と色を変える' }))
+  fireEvent.click(screen.getByRole('button', { name: 'アイコンを編集' }))
   const dialog = screen.getByRole('dialog')
   expect(within(dialog).getByRole('button', { name: '開発' })).toBeTruthy()
   fireEvent.click(within(dialog).getByRole('tab', { name: '趣味' }))
@@ -165,16 +165,34 @@ test('札で種類を切り替え、絵と色を選んで保存すると左の�
 test('やめると何も送らず、保存に失敗したら窓の中に理由を出す', async () => {
   workspaces = [{ id: 1, name: '開発チーム', isOwner: true }]
   open('/')
-  fireEvent.click(await screen.findByRole('button', { name: '絵と色を変える' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'アイコンを編集' }))
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'やめる' }))
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(patched).toEqual([])
 
   failWith = 'オーナーだけができる操作です'
-  fireEvent.click(screen.getByRole('button', { name: '絵と色を変える' }))
+  fireEvent.click(screen.getByRole('button', { name: 'アイコンを編集' }))
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '保存する' }))
   expect((await within(screen.getByRole('dialog')).findByRole('alert')).textContent).toBe(failWith)
   expect(lampColor()).toBe('#69caff')
+})
+
+test('どの種類も 12 個で、横にスクロールしても種類が移る', async () => {
+  workspaces = [{ id: 1, name: '開発チーム', isOwner: true }]
+  open('/')
+  fireEvent.click(await screen.findByRole('button', { name: 'アイコンを編集' }))
+  const dialog = screen.getByRole('dialog')
+  for (const tab of within(dialog).getAllByRole('tab')) {
+    fireEvent.click(tab)
+    const picks = within(dialog).getByRole('group', { name: `${tab.textContent}の絵` })
+    expect(within(picks).getAllByRole('button')).toHaveLength(12)
+  }
+  const pages = dialog.querySelector('.pages') as HTMLElement
+  Object.defineProperty(pages, 'clientWidth', { value: 400 })
+  pages.scrollLeft = 1200
+  fireEvent.scroll(pages)
+  expect(within(dialog).getByRole('tab', { name: '趣味' }).getAttribute('aria-selected')).toBe('true')
+  expect(within(dialog).getByRole('button', { name: '音楽' })).toBeTruthy()
 })
 
 test('知らない絵の名前でも既定の絵で出て、画面は壊れない', async () => {
