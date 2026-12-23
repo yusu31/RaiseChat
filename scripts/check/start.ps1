@@ -1,6 +1,6 @@
 ﻿# 受け入れ確認・知人の確認を、ダブルクリック1回で始めるための起動の仕組み（Windows）
 # 使い方: リポジトリ直下の .cmd をダブルクリックする（中でこのファイルを呼ぶ）
-#   -Mode accept   : 説明資料と確認表、確認に使う3つの窓（Chrome・Edge・Chrome のシークレット）を開く
+#   -Mode accept   : 確認表と、確認に使う2つの窓（Chrome・Edge のログイン画面）を開く
 #   -Mode scenario : 知人向けのシナリオ表と、2つの窓（Chrome の登録画面・Edge）を開く
 #   -NoOpen        : サーバーの起動と待ちだけ（ブラウザは開かない。試しに動かすとき用）
 # ポートは CLAUDE.md の表のとおり固定（5432・8080・5173）。使用中なら、動いているものをそのまま使う。
@@ -100,13 +100,12 @@ try {
     $app = 'http://localhost:5173'
 
     if ($Mode -eq 'accept') {
-        # 読む物（説明資料と確認表）を1つの窓のタブに
-        Start-Process $chrome -ArgumentList '--new-window', "$docs/guide.html", "$docs/acceptance-check.html"
+        # 確認表を1つの窓に、オーナー役（Chrome）とメンバー役（Edge）のログイン画面を開く
+        Start-Process $chrome -ArgumentList '--new-window', "$docs/acceptance-check.html"
         Start-Sleep -Milliseconds 800
-        Start-Process $chrome -ArgumentList '--new-window', "$app/register"     # A: ふつうの Chrome
-        Start-Process $edge -ArgumentList '--new-window', "$app/register"       # B: Edge（通知を確かめるのでシークレットにしない）
-        Start-Process $chrome -ArgumentList '--incognito', "$app/register"      # C: Chrome のシークレット
-        Say '開きました: 説明資料と確認表（タブ2つ）／A＝Chrome・B＝Edge・C＝Chrome のシークレット'
+        Start-Process $chrome -ArgumentList '--new-window', "$app/login"
+        Start-Process $edge -ArgumentList '--new-window', "$app/login"
+        Say '開きました: 確認表／オーナー＝Chrome・メンバー＝Edge（ID とパスワードは確認表の上）'
     } else {
         Start-Process $chrome -ArgumentList '--new-window', "$docs/scenario-check.html"
         Start-Sleep -Milliseconds 800
