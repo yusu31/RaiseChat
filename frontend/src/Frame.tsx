@@ -78,11 +78,13 @@ function Frame({ me, onChange, onLogout }: Props) {
   const listeners = useRef(new Set<(event: RealtimeEvent) => void>())
   // つながった直後は、一覧を取り直して購読してから、開いている画面に知らせる
   const connected = useRef(false)
-  // 開いた画面を覚えておき、移ったら左の一覧（狭い幅）を閉じる
+  // 開いた画面を覚えておき、移ったら左の一覧（狭い幅）を閉じる。
+  // ワークスペースを切り替えたときは、続けて行き先を選べるよう開いたままにする（switch:番号）
   const [menuAt, setMenuAt] = useState<string>()
   const location = useLocation()
   const navigate = useNavigate()
   const current = useMatch('/w/:wsId/*')?.params.wsId
+  const menuOpen = menuAt === location.key || (current !== undefined && menuAt === `switch:${current}`)
 
   const listen = useCallback<Listen>((listener) => {
     listeners.current.add(listener)
@@ -199,8 +201,9 @@ function Frame({ me, onChange, onLogout }: Props) {
   const fresh = list !== undefined && channels?.key === location.key
 
   function handleSwitch(value: string) {
-    if (value === 'new') setCreating(true)
-    else void navigate(`/w/${value}`)
+    if (value === 'new') return setCreating(true)
+    if (menuOpen) setMenuAt(`switch:${value}`)
+    void navigate(`/w/${value}`)
   }
 
   function handleCreated(workspace: Workspace) {
@@ -216,7 +219,7 @@ function Frame({ me, onChange, onLogout }: Props) {
           type="button"
           className="menu"
           aria-label="メニュー"
-          onClick={() => setMenuAt(menuAt === location.key ? undefined : location.key)}
+          onClick={() => setMenuAt(menuOpen ? undefined : location.key)}
         >
           <Menu aria-hidden className="icon" />
         </button>
@@ -234,9 +237,14 @@ function Frame({ me, onChange, onLogout }: Props) {
   )
 
   return (
-    <div className={menuAt === location.key ? 'app nav' : 'app'}>
+    <div className={menuOpen ? 'app nav' : 'app'}>
       <SidebarDither />
-      <aside className="side">
+      <aside
+        className="side"
+        onClick={(e) => {
+          if ((e.target as Element).closest('a')) setMenuAt(undefined)
+        }}
+      >
         <div className="wsrow">
         {currentWorkspace && <WorkspaceLamp icon={currentWorkspace.icon} color={currentWorkspace.color} />}
         <select
@@ -256,7 +264,8 @@ function Frame({ me, onChange, onLogout }: Props) {
         </select>
         </div>
         {currentWorkspace && (
-          <>
+          // key が変わると作り直され、中身が切り替わった動きが出る
+          <div className="wsbody" key={loaded?.workspaceId}>
             <h2>チャンネル</h2>
             {list?.map((c) => (
               <NavLink key={c.id} className="item" to={`/w/${current}/c/${c.id}`}>
@@ -296,7 +305,7 @@ function Frame({ me, onChange, onLogout }: Props) {
                 絵と色を変える
               </button>
             )}
-          </>
+          </div>
         )}
         <h2>自分</h2>
         <Link className="item" to="/profile">
@@ -309,7 +318,7 @@ function Frame({ me, onChange, onLogout }: Props) {
           ログアウト
         </button>
       </aside>
-      {menuAt === location.key && (
+      {menuOpen && (
         <button type="button" className="veil" aria-label="メニューを閉じる" onClick={() => setMenuAt(undefined)} />
       )}
       <div className="main">
@@ -430,6 +439,7 @@ function Frame({ me, onChange, onLogout }: Props) {
           workspaceId={currentWorkspace.id}
           onCreated={(channel) => {
             setAddingChannel(false)
+            setMenuAt(undefined)
             void navigate(`/w/${currentWorkspace.id}/c/${channel.id}`)
           }}
           onClose={() => setAddingChannel(false)}
