@@ -20,6 +20,8 @@ function Composer({ channelId, parentId, label, attachable = false, onSent }: Pr
   const [files, setFiles] = useState<File[]>([])
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
+  // 送れた回数。紙飛行機を作り直して、毎回はじめから飛ばす
+  const [flights, setFlights] = useState(0)
 
   // サーバーも確かめる。ここでは送る前に理由を出す
   function choose(event: ChangeEvent<HTMLInputElement>) {
@@ -47,6 +49,7 @@ function Composer({ channelId, parentId, label, attachable = false, onSent }: Pr
       onSent(await post())
       setBody('')
       setFiles([])
+      setFlights((n) => n + 1)
     } catch (e) {
       // 失敗したら入力した文と選んだファイルは消さない
       setError(e instanceof Error ? e.message : String(e))
@@ -107,7 +110,7 @@ function Composer({ channelId, parentId, label, attachable = false, onSent }: Pr
           </label>
         )}
         <button className="btn" disabled={sending}>
-          <SendHorizontal className="icon" aria-hidden />
+          <SendHorizontal key={flights} className={flights ? 'icon fly' : 'icon'} aria-hidden />
           送信
         </button>
       </div>

@@ -860,12 +860,17 @@ textarea {
   }
 }
 .msg.fresh {
-  animation: rise 0.16s var(--ease-standard) both;
+  animation: rise 0.45s var(--ease-standard) both;
 }
+/* 下から大きめに入り、差し色の地がゆっくり消える */
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(28px);
+  }
+  60% {
+    opacity: 1;
+    background: color-mix(in srgb, var(--rc-accent) 18%, transparent);
   }
 }
 .chip.pop {
@@ -882,11 +887,26 @@ textarea {
 .composer-foot .btn:active .icon {
   transform: translateX(5px) rotate(-12deg);
 }
+/* 送れたら右上へ飛んでいき、左下から戻る */
+.composer-foot .btn .icon.fly {
+  animation: fly 0.7s var(--ease-standard);
+}
+@keyframes fly {
+  45% {
+    opacity: 0;
+    transform: translate(48px, -28px) rotate(-20deg) scale(1.4);
+  }
+  46% {
+    opacity: 0;
+    transform: translate(-28px, 12px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .wsbody,
   .picto,
   .msg.fresh,
-  .chip.pop {
+  .chip.pop,
+  .composer-foot .btn .icon.fly {
     animation: none;
   }
   .composer-foot .btn .icon,

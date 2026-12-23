@@ -4,6 +4,9 @@ import { cropImage, type Area } from './cropImage.ts'
 import Dialog from './Dialog.tsx'
 import FormFoot from './FormFoot.tsx'
 
+/** 切り抜きの拡大の上限。部品の既定は 3 倍なので、部品にも渡す */
+const MAX_ZOOM = 10
+
 type Props = { file: File; onDone: (cropped: File) => void; onClose: () => void }
 
 /** アバターの範囲を決める窓。ドラッグ・矢印キーで動かし、つまみ・ホイール・2 本指で拡大する */
@@ -45,6 +48,7 @@ function AvatarCropDialog({ file, onDone, onClose }: Props) {
             image={url}
             crop={crop}
             zoom={zoom}
+            maxZoom={MAX_ZOOM}
             aspect={1}
             showGrid={false}
             keyboardStep={8}
@@ -58,7 +62,7 @@ function AvatarCropDialog({ file, onDone, onClose }: Props) {
           <input
             type="range"
             min={1}
-            max={3}
+            max={MAX_ZOOM}
             step={0.05}
             value={zoom}
             onChange={(e) => setZoom(Number(e.target.value))}

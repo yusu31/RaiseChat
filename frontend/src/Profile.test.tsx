@@ -101,7 +101,7 @@ test('画像を選ぶと切り抜きの窓が開き、決めた範囲の画像�
   const file = new File(['x'], 'a.png', { type: 'image/png' })
   choose(file)
   const dialog = await screen.findByRole('dialog', { name: '画像の範囲を決める' })
-  expect(within(dialog).getByRole('slider', { name: '拡大' })).toBeTruthy()
+  expect(within(dialog).getByRole('slider', { name: '拡大' }).getAttribute('max')).toBe('10')
   expect(calls).toEqual([])
   fireEvent.click(within(dialog).getByRole('button', { name: '範囲を決める（代役）' }))
   fireEvent.click(within(dialog).getByRole('button', { name: 'この範囲で使う' }))
