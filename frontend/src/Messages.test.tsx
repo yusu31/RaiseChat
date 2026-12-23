@@ -120,6 +120,22 @@ test('古い順に出て、HTML は文字のまま。自分の投稿にだけ編
   expect(subscribed).toEqual([10])
 })
 
+const plane = () => screen.getByRole('button', { name: '送信' }).querySelector('svg')!
+
+test('送れたときだけ紙飛行機が飛ぶ', async () => {
+  failWith = '送れません'
+  open()
+  await item('自分の投稿')
+  fireEvent.change(input(), { target: { value: 'はじめまして' } })
+  fireEvent.click(screen.getByRole('button', { name: '送信' }))
+  await screen.findByRole('alert')
+  expect(plane().classList.contains('fly')).toBe(false)
+  failWith = null
+  fireEvent.click(screen.getByRole('button', { name: '送信' }))
+  await item('はじめまして')
+  expect(plane().classList.contains('fly')).toBe(true)
+})
+
 test('送ると 1 件だけ増えて、入力欄が空になる', async () => {
   open()
   await item('自分の投稿')
