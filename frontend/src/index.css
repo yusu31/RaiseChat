@@ -321,6 +321,19 @@ p.sub {
   font-size: 14px;
   color: var(--rc-sidebar-text);
 }
+/* ワークスペースごとの中身。切り替わったら左から入る */
+.wsbody {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  animation: wsbody-in 0.24s ease-out;
+}
+@keyframes wsbody-in {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
 /* アイコン（lucide-react）。文字の高さにそろえ、色は文字より一段薄く */
 .icon {
   width: 16px;
@@ -870,6 +883,7 @@ textarea {
   transform: translateX(5px) rotate(-12deg);
 }
 @media (prefers-reduced-motion: reduce) {
+  .wsbody,
   .picto,
   .msg.fresh,
   .chip.pop {

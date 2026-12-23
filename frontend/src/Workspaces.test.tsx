@@ -115,6 +115,20 @@ test('狭い幅で開いたメニューは、外側を押すと閉じる', async
   expect(screen.queryByRole('button', { name: 'メニューを閉じる' })).toBeNull()
 })
 
+test('狭い幅で切り替えても一覧は開いたままで、行き先を押すと閉じる', async () => {
+  workspaces = [
+    { id: 1, name: '開発チーム', isOwner: true },
+    { id: 2, name: '勉強会', isOwner: false },
+  ]
+  open('/')
+  fireEvent.click(await screen.findByRole('button', { name: 'メニュー' }))
+  fireEvent.change(await select(), { target: { value: '2' } })
+  expect(await screen.findByRole('heading', { name: '勉強会' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'メニューを閉じる' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('link', { name: 'メンバー' }))
+  expect(screen.queryByRole('button', { name: 'メニューを閉じる' })).toBeNull()
+})
+
 const lampColor = () => (document.querySelector('.wsrow .lamp') as HTMLElement).style.getPropertyValue('--c')
 
 test('オーナーにだけ「絵と色を変える」が出る', async () => {
