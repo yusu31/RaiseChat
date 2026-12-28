@@ -567,6 +567,36 @@ dialog h2 {
 dialog p {
   color: var(--rc-text-muted);
 }
+/* DM の相手の候補（#143）。人数が多くても窓の高さは変えず、中で送る */
+.partners {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--rc-border);
+  border-radius: var(--radius-sm);
+  height: min(240px, 40vh);
+  align-content: start;
+  overflow-y: auto;
+}
+.partners label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.partners label:hover,
+.partners label:has(:checked) {
+  background: var(--rc-mention-bg);
+}
+.partners small,
+.handle {
+  color: var(--rc-text-muted);
+  font-weight: 400;
+}
+.handle {
+  font-size: 13px;
+}
 .foot {
   display: flex;
   gap: 8px;

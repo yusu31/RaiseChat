@@ -498,7 +498,9 @@ function ChannelRoute({ workspaces, channels, dms, fresh, render, loginId, liste
   const dm = dms?.find((d) => String(d.channelId) === channelId)
   if (dm) {
     return render(
-      `DM: ${dm.displayName}`,
+      <>
+        DM: {dm.displayName} <small className="handle">@{dm.loginId}</small>
+      </>,
       <div className="channel" key={dm.channelId}>
         {dm.left && (
           <p className="banner" role="status">

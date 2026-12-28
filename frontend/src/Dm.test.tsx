@@ -91,10 +91,10 @@ test('まだ話していない相手は一覧に出さず、「DM を始める�
   fireEvent.click(side().getByRole('button', { name: '＋ DM を始める' }))
   const dialog = screen.getByRole('dialog', { name: 'DM を始める' })
   // 自分は選べない
-  expect(within(dialog).queryByRole('option', { name: /山田/ })).toBeNull()
-  fireEvent.change(within(dialog).getByLabelText('相手'), { target: { value: 'suzuki' } })
+  expect(within(dialog).queryByRole('radio', { name: /山田/ })).toBeNull()
+  fireEvent.click(within(dialog).getByRole('radio', { name: /鈴木/ }))
   fireEvent.click(within(dialog).getByRole('button', { name: '始める' }))
-  await screen.findByRole('heading', { name: 'DM: 鈴木' })
+  await screen.findByRole('heading', { name: 'DM: 鈴木 @suzuki' })
   expect(sent).toEqual(['POST /api/workspaces/1/dms {"loginId":"suzuki"}'])
   expect(subscribed).toEqual([10])
   expect(screen.queryByRole('button', { name: 'チャンネルを削除' })).toBeNull()
@@ -172,4 +172,66 @@ test('畳んだ中でも、未読がある相手と、今開いている相手�
   expect(dmNames()).toEqual(['相手0', '相手1', '相手2', '相手3', '相手4', '相手5', '相手6'])
   expect(side().getByRole('link', { name: /相手6/ }).querySelector('.badge')?.textContent).toBe('2')
   expect(side().getByRole('button', { name: 'ほか 1 人を表示' })).toBeTruthy()
+})
+
+const openPicker = async () => {
+  open('/w/1/c/10')
+  await screen.findByRole('heading', { name: '# 雑談' })
+  fireEvent.click(side().getByRole('button', { name: '＋ DM を始める' }))
+  return within(screen.getByRole('dialog', { name: 'DM を始める' }))
+}
+const partnerIds = (dialog: ReturnType<typeof side>) =>
+  dialog.queryAllByRole<HTMLInputElement>('radio').map((r) => r.value)
+
+test.each([
+  ['名前の一部', '鈴', ['suzuki']],
+  ['ID の一部', 'uzu', ['suzuki']],
+  ['大文字・全角・@ 付き', ' ＠ＳＵＺＵ ', ['suzuki']],
+  ['空に戻す', '', ['suzuki']],
+])('相手を絞り込める（%s）', async (_, typed, expected) => {
+  const dialog = await openPicker()
+  fireEvent.change(dialog.getByRole('searchbox'), { target: { value: typed } })
+  expect(partnerIds(dialog)).toEqual(expected)
+})
+
+test('当てはまる相手がいなければ、そう出して、何も送らない', async () => {
+  const dialog = await openPicker()
+  fireEvent.change(dialog.getByRole('searchbox'), { target: { value: 'zzz' } })
+  expect(dialog.getByText('当てはまる相手がいません')).toBeTruthy()
+  expect(partnerIds(dialog)).toEqual([])
+  fireEvent.click(dialog.getByRole('button', { name: '始める' }))
+  expect(sent).toEqual([])
+})
+
+test('絞り込んで 1 人になったら、選ばなくてもそのまま始められる', async () => {
+  const dialog = await openPicker()
+  fireEvent.change(dialog.getByRole('searchbox'), { target: { value: 'suzuki' } })
+  fireEvent.click(dialog.getByRole('button', { name: '始める' }))
+  await screen.findByRole('heading', { name: 'DM: 鈴木 @suzuki' })
+  expect(sent).toEqual(['POST /api/workspaces/1/dms {"loginId":"suzuki"}'])
+})
+
+test('退出した相手との過去の DM も候補に出し、選ぶと API を呼ばずにその DM を開く', async () => {
+  dms = [dm(true)]
+  const dialog = await openPicker()
+  fireEvent.click(dialog.getByRole('radio', { name: /佐藤.*退出済み/ }))
+  fireEvent.click(dialog.getByRole('button', { name: '始める' }))
+  await screen.findByRole('heading', { name: 'DM: 佐藤 @sato' })
+  expect(sent).toEqual([])
+})
+
+test.each([
+  [20, 20, null],
+  [23, 20, 'ほか 3 人は検索で探す'],
+])('DM が %i 人なら、開いても左は %i 人まで', async (count, shown, more) => {
+  dms = many(count)
+  open('/w/1/c/10')
+  await screen.findByRole('link', { name: '相手0' })
+  fireEvent.click(side().getByRole('button', { name: 'ほか 15 人を表示' }))
+  expect(dmNames()).toHaveLength(shown)
+  expect(side().queryByRole('button', { name: /検索で探す/ })?.textContent ?? null).toBe(more)
+  if (more) {
+    fireEvent.click(side().getByRole('button', { name: more }))
+    expect(screen.getByRole('dialog', { name: 'DM を始める' })).toBeTruthy()
+  }
 })
