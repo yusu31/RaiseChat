@@ -29,17 +29,27 @@ const message: Message = {
     { id: 5, name: '写真.png', contentType: 'image/png', size: 2048 },
     { id: 6, name: '動画.mp4', contentType: 'video/mp4', size: 100 },
     { id: 7, name: '資料.pdf', contentType: 'application/pdf', size: 3 * 1024 * 1024 },
+    { id: 8, name: '表.xlsx', contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', size: 2048 },
   ],
 }
 
-test('画像は表示し、動画はその場で再生でき、ほかはダウンロードする', () => {
+test('画像は表示し、動画はその場で再生でき、PDF は開くこともダウンロードもでき、ほかはダウンロードする', () => {
   const { container } = render(<MessageItem message={message} loginId="yamada" onChanged={vi.fn()} onRemoved={vi.fn()} />)
   expect(screen.getByRole('img', { name: '写真.png' }).getAttribute('src')).toBe('/api/attachments/5')
   expect(container.querySelector('video')?.getAttribute('src')).toBe('/api/attachments/6')
   expect(container.querySelector('video')?.hasAttribute('controls')).toBe(true)
-  const file = screen.getByRole('link', { name: '資料.pdf（3.0 MB）' })
-  expect(file.getAttribute('href')).toBe('/api/attachments/7')
-  expect(file.hasAttribute('download')).toBe(true)
+  const preview = screen.getByRole('link', { name: '資料.pdf（3.0 MB）' })
+  expect(preview.getAttribute('href')).toBe('/api/attachments/7?preview=true')
+  expect(preview.getAttribute('target')).toBe('_blank')
+  expect(preview.getAttribute('rel')).toBe('noopener noreferrer')
+  expect(preview.hasAttribute('download')).toBe(false)
+  const save = screen.getByRole('link', { name: '資料.pdf をダウンロード' })
+  expect(save.getAttribute('href')).toBe('/api/attachments/7')
+  expect(save.hasAttribute('download')).toBe(true)
+  const other = screen.getByRole('link', { name: '表.xlsx（2 KB）' })
+  expect(other.getAttribute('href')).toBe('/api/attachments/8')
+  expect(other.hasAttribute('download')).toBe(true)
+  expect(screen.queryByRole('link', { name: '表.xlsx をダウンロード' })).toBeNull()
 })
 
 const stubPost = (status = 201) => {

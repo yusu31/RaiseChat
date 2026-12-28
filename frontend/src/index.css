@@ -1134,6 +1134,21 @@ textarea {
   border: 1px solid var(--rc-border);
   border-radius: var(--radius-sm);
 }
+/* PDF: 名前を押すと開き、右の矢印で保存する */
+.files .pdf {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.files .save {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--rc-border);
+  border-radius: var(--radius-sm);
+}
 
 /* 検索 */
 .search {

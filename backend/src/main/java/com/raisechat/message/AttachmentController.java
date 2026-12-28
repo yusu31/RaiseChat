@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -32,12 +33,16 @@ class AttachmentController {
 
 	// Resource で返すと、動画の途中からの取得（Range）に Spring が応える
 	@GetMapping("/api/attachments/{attachmentId}")
-	ResponseEntity<Resource> get(@PathVariable long attachmentId, Principal principal) {
+	ResponseEntity<Resource> get(@PathVariable long attachmentId,
+			@RequestParam(defaultValue = "false") boolean preview, Principal principal) {
 		AttachmentMapper.Stored found = attachments.find(attachmentId);
 		if (found == null || !access.canRead(found.channelId(), Long.parseLong(principal.getName()))) {
 			throw notFound();
 		}
-		boolean inline = found.contentType().startsWith("image/") || found.contentType().startsWith("video/");
+		// PDF は頼まれたときだけ中で開く（#145）。頼まれなければ今まで通り保存の扱い。
+		// 公開では置き場（アプリと別のオリジン）が返すので、PDF の中の仕掛けはログインの情報に触れない
+		boolean inline = found.contentType().startsWith("image/") || found.contentType().startsWith("video/")
+				|| preview && found.contentType().equals("application/pdf");
 		ContentDisposition disposition = (inline ? ContentDisposition.inline() : ContentDisposition.attachment())
 				.filename(found.originalName(), StandardCharsets.UTF_8).build();
 		UUID key = UUID.fromString(found.storageKey());
