@@ -8,6 +8,11 @@ variable "name" {
   default = "raisechat"
 }
 
+variable "domain_name" {
+  description = "Route 53 で買ったドメイン（例: example.click）。CloudFront と ALB の間の証明書に使う（ADR-0014）"
+  type        = string
+}
+
 variable "registration_enabled" {
   description = "新規登録を受け付けるか。知らない人の登録が続いたら false にして止める（ADR-0013）"
   type        = bool

@@ -64,15 +64,15 @@ resource "aws_cloudfront_distribution" "main" {
     origin_access_control_id = aws_cloudfront_origin_access_control.web.id
   }
 
-  # 独自ドメインが無いので、CloudFront と ALB の間は HTTP（前作と同じ）
+  # 証明書の名前と合わせるため、ALB の既定の名前ではなく自分のドメインで呼ぶ（ADR-0014）
   origin {
     origin_id   = "app"
-    domain_name = aws_lb.main.dns_name
+    domain_name = aws_route53_record.origin.name
 
     custom_origin_config {
       http_port              = 80
       https_port             = 443
-      origin_protocol_policy = "http-only"
+      origin_protocol_policy = "https-only"
       origin_ssl_protocols   = ["TLSv1.2"]
       origin_read_timeout    = 60
     }

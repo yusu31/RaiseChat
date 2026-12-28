@@ -35,7 +35,7 @@ CI はクラウドに何も作らない。公開の作業（Terraform）は手�
 ```mermaid
 flowchart LR
   U[ブラウザ] -- HTTPS --> CF[CloudFront]
-  CF -- "/api/* と /ws<br>＋秘密のヘッダー" --> ALB[ALB]
+  CF -- "HTTPS<br>/api/* と /ws<br>＋秘密のヘッダー" --> ALB[ALB]
   CF -- "それ以外（画面）" --> S3W[(S3: 画面の静的ファイル)]
   ALB -- "秘密のヘッダーが合うときだけ" --> APP[ECS Fargate<br>Spring Boot 1 タスク]
   APP --> RDS[(RDS for PostgreSQL 18<br>db.t4g.micro 1 台)]
@@ -47,6 +47,7 @@ flowchart LR
 |---|---|---|
 | CloudFront | HTTPS だけ（HTTP は HTTPS へ転送）。`/api/*`・`/ws` は ALB へ、キャッシュしない・Cookie とヘッダーを全部渡す。それ以外は S3 へ、知らないパスは `index.html` を返す（画面の中の移動のため）。**この置き換えは CloudFront の「カスタムエラーレスポンス」では作らない**。カスタムエラーレスポンスは配信全体（`/api/*` を含む）に効くので、API の 403・404 が `index.html` の 200 に化け、画面が権限の拒否を見分けられなくなる（実物でも確認済み＝ADR-0012）。代わりに、画面（S3）の振り分けにだけ CloudFront Functions を付け、拡張子の無いパスを `/index.html` に書き換える | ADR-0002（Cookie）・ADR-0004（通知は HTTPS が前提） |
 | CloudFront → ALB のヘッダー | ①自分の CloudFront だけが付ける**秘密のヘッダー**（値は Terraform が乱数で作る。読む相手がいないので Secrets Manager には置かない）②`CloudFront-Viewer-Address`（送り元の IP。オリジンリクエストポリシーで渡す） | ADR-0008（IP の偽装を防ぐ） |
+| CloudFront → ALB の暗号化 | `origin.<ドメイン>` と ACM の証明書で HTTPS だけにする。ALB は 443 だけを開ける | ADR-0014 |
 | ALB | セキュリティグループは CloudFront のマネージドプレフィックスリストだけを許可。**さらにリスナーの規則で秘密のヘッダーを確かめ、無い・違うときは 403**。アイドルタイムアウトは WebSocket が切れにくいよう 300 秒（推測。Phase 10 で確かめる） | プレフィックスリストは他人の CloudFront も通すため（ADR-0008） |
 | ECS Fargate | タスクは 1 つに固定（自動で増やさない）。0.25vCPU・0.5GB から始め、足りなければ 0.5vCPU・1GB。足りるかは Phase 7-d の後に同じ大きさのタスクで測る（Argon2id の 1 回の照合・添付の中身の判定・51MB の送信。design.md §4.1） | ADR-0001（内蔵ブローカー）・ADR-0002（メモリのセッション） |
 | RDS | 公開しない（アプリのセキュリティグループからだけ）。自動バックアップ 1 日 1 回・保存 1 日以上。暗号化を有効にする | §5 の復旧（RPO 24 時間） |
