@@ -264,8 +264,9 @@ function Frame({ me, onChange, onLogout }: Props) {
         </select>
         </div>
         {currentWorkspace && (
-          // key が変わると作り直され、中身が切り替わった動きが出る
-          <div className="wsbody" key={loaded?.workspaceId}>
+          // key が変わると作り直され、中身が切り替わった動きが出る。最初の読み込みでは変えない
+          // （作り直すと、先に見えていたボタンを押しても何も起きない。#161）
+          <div className="wsbody" key={channels?.workspaceId ?? current}>
             <h2>チャンネル</h2>
             {list?.map((c) => (
               <NavLink key={c.id} className="item" to={`/w/${current}/c/${c.id}`}>
