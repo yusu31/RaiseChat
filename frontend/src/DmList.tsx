@@ -10,6 +10,8 @@ import { useSubmit } from './useSubmit.ts'
 
 /** 畳まずに出す人数。これより多いと「ほか N 人を表示」にまとめる */
 const SHOWN = 5
+/** 「ほか N 人を表示」で開いても、左に出すのはここまで。それより後の相手は窓で検索する */
+const EXPANDED = 20
 
 type Props = {
   workspaceId: string
@@ -29,17 +31,19 @@ const mark = ({ loginId, displayName, hasAvatar }: Pick<Member, 'loginId' | 'dis
 
 /**
  * 左の一覧の DM。話したことのある相手（退出した相手との過去の DM を含む）を、サーバーが返す最近話した順に出す。
- * 多いときは上の SHOWN 人まで。未読がある相手と、今開いている相手は畳まない（docs/screen-design.md）
+ * 多いときは上の SHOWN 人まで（開くと EXPANDED 人まで）。未読がある相手と、今開いている相手は畳まない（docs/screen-design.md）
  */
 function DmList({ workspaceId, loginId, members, dms, unread, mentions }: Props) {
   const [expanded, setExpanded] = useState(false)
   const [starting, setStarting] = useState(false)
   const open = useMatch('/w/:wsId/c/:channelId')?.params.channelId
   const countOf = (channelId: number) => unread.find((u) => u.channelId === channelId)
-  const visible = dms.filter(
-    (d, i) => expanded || i < SHOWN || String(d.channelId) === open || (countOf(d.channelId)?.unread ?? 0) > 0,
-  )
-  const hidden = dms.length - visible.length
+  const upTo = (limit: number) =>
+    dms.filter((d, i) => i < limit || String(d.channelId) === open || (countOf(d.channelId)?.unread ?? 0) > 0)
+  const visible = upTo(expanded ? EXPANDED : SHOWN)
+  // 開くと出てくる人数と、開いても出ない人数
+  const folded = upTo(EXPANDED).length - upTo(SHOWN).length
+  const beyond = dms.length - upTo(EXPANDED).length
 
   return (
     <>
@@ -51,9 +55,14 @@ function DmList({ workspaceId, loginId, members, dms, unread, mentions }: Props)
           <Badge count={countOf(d.channelId)} mentions={mentions} />
         </NavLink>
       ))}
-      {(hidden > 0 || (expanded && dms.length > SHOWN)) && (
+      {expanded && beyond > 0 && (
+        <button type="button" className="item more" onClick={() => setStarting(true)}>
+          ほか {beyond} 人は検索で探す
+        </button>
+      )}
+      {(folded > 0 || (expanded && dms.length > SHOWN)) && (
         <button type="button" className="item more" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-          {expanded ? '少なく表示' : `ほか ${hidden} 人を表示`}
+          {expanded ? '少なく表示' : `ほか ${folded} 人を表示`}
         </button>
       )}
       <button type="button" className="item" onClick={() => setStarting(true)}>
@@ -63,7 +72,7 @@ function DmList({ workspaceId, loginId, members, dms, unread, mentions }: Props)
       {starting && (
         <StartDialog
           workspaceId={workspaceId}
-          partners={members.filter((m) => m.loginId !== loginId)}
+          partners={partnersOf(dms, members, loginId)}
           onClose={() => setStarting(false)}
         />
       )}
@@ -71,17 +80,41 @@ function DmList({ workspaceId, loginId, members, dms, unread, mentions }: Props)
   )
 }
 
-type StartProps = { workspaceId: string; partners: Member[]; onClose: () => void }
+type Partner = Pick<Member, 'loginId' | 'displayName' | 'hasAvatar'> & { leftChannelId?: number }
+
+/** 選べる相手。話したことのある相手を最近の順に先に、続けて残りのメンバー。退出した相手は過去の DM を開く */
+function partnersOf(dms: Dm[], members: Member[], me: string): Partner[] {
+  const talked = new Set(dms.map((d) => d.loginId))
+  return [
+    ...dms.map((d) => ({ ...d, leftChannelId: d.left ? d.channelId : undefined })),
+    ...members.filter((m) => m.loginId !== me && !talked.has(m.loginId)),
+  ]
+}
+
+/** 大文字小文字・全角半角の違いと、先頭の @ を気にせず比べる */
+const normalize = (text: string) => text.normalize('NFKC').trim().replace(/^@/, '').toLowerCase()
+
+type StartProps = { workspaceId: string; partners: Partner[]; onClose: () => void }
 
 /** 相手を選んで DM を始める。もう DM がある相手なら、その DM を開く（API が同じ DM を返す） */
 function StartDialog({ workspaceId, partners, onClose }: StartProps) {
+  const [query, setQuery] = useState('')
   const [partner, setPartner] = useState('')
   const navigate = useNavigate()
+  const wanted = normalize(query)
+  const matches = partners.filter(
+    (p) => normalize(p.displayName).includes(wanted) || normalize(p.loginId).includes(wanted),
+  )
+  // 絞り込みで見えなくなった相手は送らない。1 人だけ残ったら、その人を選んだことにする
+  const chosen = matches.find((p) => p.loginId === partner) ?? (matches.length === 1 ? matches[0] : undefined)
   const { error, sending, submit } = useSubmit(
-    () => startDm(Number(workspaceId), partner),
-    (dm: Dm) => {
+    async () => {
+      if (!chosen) throw new Error('相手を選んでください')
+      return chosen.leftChannelId ?? (await startDm(Number(workspaceId), chosen.loginId)).channelId
+    },
+    (channelId: number) => {
       onClose()
-      void navigate(`/w/${workspaceId}/c/${dm.channelId}`)
+      void navigate(`/w/${workspaceId}/c/${channelId}`)
     },
   )
 
@@ -91,17 +124,36 @@ function StartDialog({ workspaceId, partners, onClose }: StartProps) {
         {partners.length === 0 ? (
           <p>ほかのメンバーがいません。メンバーを招待すると始められます</p>
         ) : (
-          <label className="field">
-            相手
-            <select required value={partner} onChange={(e) => setPartner(e.target.value)}>
-              <option value="">選んでください</option>
-              {partners.map((m) => (
-                <option key={m.loginId} value={m.loginId}>
-                  {m.displayName}（@{m.loginId}）
-                </option>
-              ))}
-            </select>
-          </label>
+          <>
+            <label className="field">
+              相手を名前か ID で探す
+              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
+            </label>
+            {matches.length === 0 ? (
+              <p role="status">当てはまる相手がいません</p>
+            ) : (
+              <fieldset className="partners">
+                <legend className="sr-only">相手</legend>
+                {matches.map((p) => (
+                  <label key={p.loginId}>
+                    <input
+                      type="radio"
+                      name="partner"
+                      required
+                      value={p.loginId}
+                      checked={chosen?.loginId === p.loginId}
+                      onChange={() => setPartner(p.loginId)}
+                    />
+                    {mark(p)}
+                    <span>
+                      {p.displayName} <small>@{p.loginId}</small>
+                      {p.leftChannelId !== undefined && <small>（退出済み）</small>}
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+            )}
+          </>
         )}
         <FormFoot error={error} sending={sending} label="始める" onClose={onClose} />
       </form>
