@@ -17,6 +17,13 @@ public interface UserMapper {
 			""")
 	void insert(String loginId, String passwordHash);
 
+	/** 登録を 1 件ずつにする。読み取りは待たせず、トランザクションの終わりに外れる */
+	@Update("LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE")
+	void lockForInsert();
+
+	@Select("SELECT count(*) FROM users")
+	int count();
+
 	@Select("SELECT " + COLUMNS + " FROM users WHERE lower(login_id) = lower(#{loginId})")
 	User findByLoginId(String loginId);
 

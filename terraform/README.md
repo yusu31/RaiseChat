@@ -8,7 +8,7 @@
 1. `terraform init`
 2. 入れ物の置き場だけ先に作る: `terraform apply -target=aws_ecr_repository.app`
 3. `backend/` で `docker build` して、`ecr_url` へ push する（タグは `latest`）
-4. `terraform apply`（確認用の利用者を作る間だけ `-var registration_enabled=true`）
+4. `terraform apply`（新規登録は 10 人まで受け付ける。止めるときは `-var registration_enabled=false`。ADR-0013）
 5. `frontend/` で `npm run build` して、`dist/` を `web_bucket` へ `aws s3 sync` する
 
 イメージを入れ直したときは、タグが同じなので `aws ecs update-service --cluster raisechat --service raisechat --force-new-deployment` で入れ替える。

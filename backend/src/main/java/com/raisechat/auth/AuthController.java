@@ -38,19 +38,21 @@ class AuthController {
 	private final SessionAuthenticationStrategy sessionStrategy;
 	private final SecurityContextRepository contextRepository;
 	private final boolean registrationEnabled;
+	private final RegistrationService registration;
 	private final LoginAttemptService attempts;
 	private final ClientIp clientIp;
 
 	AuthController(UserMapper users, PasswordEncoder passwordEncoder, AuthenticationManager authenticationManager,
 			SessionAuthenticationStrategy sessionStrategy, SecurityContextRepository contextRepository,
-			@Value("${raisechat.registration.enabled}") boolean registrationEnabled, LoginAttemptService attempts,
-			ClientIp clientIp) {
+			@Value("${raisechat.registration.enabled}") boolean registrationEnabled,
+			RegistrationService registration, LoginAttemptService attempts, ClientIp clientIp) {
 		this.users = users;
 		this.passwordEncoder = passwordEncoder;
 		this.authenticationManager = authenticationManager;
 		this.sessionStrategy = sessionStrategy;
 		this.contextRepository = contextRepository;
 		this.registrationEnabled = registrationEnabled;
+		this.registration = registration;
 		this.attempts = attempts;
 		this.clientIp = clientIp;
 	}
@@ -58,13 +60,15 @@ class AuthController {
 	@PostMapping("/register")
 	@ResponseStatus(HttpStatus.CREATED)
 	void register(@Valid @RequestBody RegisterRequest request) {
-		// 公開中は登録を止められるようにする（ADR-0007）
+		// 知らない人の登録が続いたときに、すぐ止められるようにする（ADR-0013）
 		if (!registrationEnabled) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "新規登録は停止しています");
 		}
+		// 上限なら、重いハッシュの計算をする前に断る
+		registration.requireRoom();
 		try {
 			// 先に「使われていないか」を調べると同時の登録をすり抜けるので、DB の一意の索引に任せる
-			users.insert(request.loginId(), passwordEncoder.encode(request.password()));
+			registration.insert(request.loginId(), passwordEncoder.encode(request.password()));
 		}
 		catch (DuplicateKeyException e) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "このユーザーID はすでに使われています");
