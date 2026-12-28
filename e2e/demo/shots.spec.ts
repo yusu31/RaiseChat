@@ -3,6 +3,9 @@ import { api, newId, signUp } from '../fixtures/users'
 
 // 説明資料（docs/guide.html）の画面の写真を撮る。出力: docs/guide/*.png
 // 撮り直し: e2e/ で npx playwright test -c playwright.demo.config.ts shots
+// 画面なしの軽量版のブラウザは通知を「拒否」と返し、写真に「ブロックされています」の帯が出るので、通常版で許可して撮る
+test.use({ channel: 'chromium', permissions: ['notifications'] })
+
 const SIZE = { width: 1280, height: 800 }
 const OUT = '../docs/guide'
 
