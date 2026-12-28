@@ -158,6 +158,25 @@ class AttachmentApiTest {
 				.andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.startsWith("attachment")));
 	}
 
+	// #145: 中で開くのは、頼まれた PDF だけ。ほかの種類は頼まれても保存の扱いのまま
+	@ParameterizedTest
+	@CsvSource({ "a.pdf, %PDF-1.7, true, inline", "a.pdf, %PDF-1.7, false, attachment",
+			"a.txt, hello, true, attachment" })
+	void プレビューを頼まれたPDFだけ中で開く扱いで返す(String name, String text, String preview, String expected)
+			throws Exception {
+		long id = sentAttachment(name, text.getBytes(StandardCharsets.UTF_8));
+		mvc.perform(get("/api/attachments/{id}", id).param("preview", preview).with(user(suzuki)))
+				.andExpect(status().isOk()).andExpect(header().string("X-Content-Type-Options", "nosniff"))
+				.andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.startsWith(expected)));
+	}
+
+	@Test
+	void プレビューを頼んでも読めない人には返さない() throws Exception {
+		long id = sentAttachment("a.pdf", PDF);
+		mvc.perform(get("/api/attachments/{id}", id).param("preview", "true").with(user(ito)))
+				.andExpect(status().isNotFound());
+	}
+
 	@ParameterizedTest
 	@CsvSource({ "a.png, <html><script>alert(1)</script>, 415", "a.html, <p>x</p>, 415", "a.svg, <svg/>, 415",
 			"a.exe, MZ, 415", "a.txt, '', 400" })
