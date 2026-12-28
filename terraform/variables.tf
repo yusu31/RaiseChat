@@ -9,9 +9,20 @@ variable "name" {
 }
 
 variable "registration_enabled" {
-  description = "新規登録を受け付けるか。公開中は false（ADR-0007）。確認用の利用者を作る間だけ true にする"
+  description = "新規登録を受け付けるか。知らない人の登録が続いたら false にして止める（ADR-0013）"
   type        = bool
-  default     = false
+  default     = true
+}
+
+variable "registration_max_users" {
+  description = "登録できる人数の上限（確認用の 3 人を含む。ADR-0013）。0 は上限なしになるので、公開では使わせない"
+  type        = number
+  default     = 10
+
+  validation {
+    condition     = var.registration_max_users >= 1
+    error_message = "公開では 1 以上にする（0 は上限なし）。"
+  }
 }
 
 variable "task_cpu" {

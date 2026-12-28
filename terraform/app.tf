@@ -96,6 +96,7 @@ resource "aws_ecs_task_definition" "app" {
       { name = "RAISECHAT_STORAGE_TYPE", value = "s3" },
       { name = "RAISECHAT_STORAGE_BUCKET", value = aws_s3_bucket.this["files"].bucket },
       { name = "RAISECHAT_REGISTRATION_ENABLED", value = tostring(var.registration_enabled) },
+      { name = "RAISECHAT_REGISTRATION_MAXUSERS", value = tostring(var.registration_max_users) },
       { name = "RAISECHAT_LOGIN_CLIENTIPHEADER", value = "CloudFront-Viewer-Address" },
       { name = "RAISECHAT_WEBSOCKET_ALLOWEDORIGIN", value = "https://${aws_cloudfront_distribution.main.domain_name}" },
     ]

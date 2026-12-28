@@ -54,7 +54,7 @@ flowchart LR
 | S3（画面） | 公開アクセスは止め、CloudFront（OAC）からだけ読める | |
 | アクセスログ | **CloudFront と ALB のアクセスログは有効にしない** | 送り元の IP が残るため（F-02 の法令確認・ADR-0006）。障害はアプリのログ（IP・本文を出さない。design.md §5）で調べる |
 | アプリのログ | CloudWatch Logs。保存は 7 日（推測。確認期間に足りる長さ） | 消し忘れても残る量を小さくする |
-| 新規登録 | 環境変数 `REGISTRATION_ENABLED=false` | ADR-0007（R-01） |
+| 新規登録 | 10 人まで受け付ける（`RAISECHAT_REGISTRATION_MAXUSERS=10`）。止めるときは `RAISECHAT_REGISTRATION_ENABLED=false` | ADR-0013（R-01） |
 
 ### Phase 7-d の後に AWS で確かめること（#42。2026-12-18 に確認済み＝[ADR-0012](adr/0012-AWSの実物で確かめた結果.md)）
 
@@ -94,4 +94,4 @@ flowchart LR
 | 自動コードレビューのトークン | 不要 | GitHub の Secrets（`CLAUDE_CODE_OAUTH_TOKEN`） | 不要 |
 | Terraform の state（秘密のヘッダーの値が平文で入る） | 不要 | 不要 | 本人の手元のファイル（`*.tfstate` を `.gitignore` に入れる。リポジトリに入れない）。destroy の後に消す |
 | AWS の鍵 | 本人の手元の AWS の設定（ルートユーザーは使わない・MFA） | **置かない**（CI からクラウドを触らない） | タスクのロール（鍵を持たせない） |
-| 確認用のアカウントのパスワード（ADR-0007） | — | — | 本人が講師に直接渡す。リポジトリ・Issue・PR に書かない |
+| 確認用のアカウントのパスワード（ADR-0013） | — | — | 本人が講師に直接渡す。リポジトリ・Issue・PR に書かない |
