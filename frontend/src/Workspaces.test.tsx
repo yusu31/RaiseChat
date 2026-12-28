@@ -11,12 +11,16 @@ let workspaces: Ws[] = []
 let patched: { path: string; body: unknown }[] = []
 let posted: unknown[] = []
 let failWith: string | null = null
+let channelsGate = Promise.resolve()
+let channels: { id: number; name: string; kind: string }[] = []
 
 beforeEach(() => {
   workspaces = []
   posted = []
   patched = []
   failWith = null
+  channelsGate = Promise.resolve()
+  channels = []
   document.cookie = 'XSRF-TOKEN=token-1'
   vi.stubGlobal('fetch', (path: string, init: RequestInit = {}) => {
     const reply = (status: number, data: unknown) => Promise.resolve(new Response(JSON.stringify(data), { status }))
@@ -37,7 +41,7 @@ beforeEach(() => {
       workspaces = workspaces.map((w) => (w.id === id ? { ...w, ...body } : w))
       return reply(200, workspaces.find((w) => w.id === id))
     }
-    if (path.endsWith('/channels')) return reply(200, [])
+    if (path.endsWith('/channels')) return channelsGate.then(() => reply(200, channels))
     return reply(200, workspaces)
   })
 })
@@ -200,4 +204,19 @@ test('知らない絵の名前でも既定の絵で出て、画面は壊れな�
   open('/')
   expect(await screen.findByRole('heading', { name: '開発チーム' })).toBeTruthy()
   expect(lampColor()).toBe('#69caff')
+})
+
+// #161: 読み込みが終わった時点で一覧を作り直すと、先に見えていたボタンを押しても何も起きない
+test('開いた直後に見えたボタンは、一覧の読み込みが終わっても同じまま押せる', async () => {
+  workspaces = [{ id: 1, name: '開発チーム', isOwner: true }]
+  channels = [{ id: 10, name: '雑談', kind: 'PUBLIC' }]
+  let load = () => {}
+  channelsGate = new Promise((resolve) => (load = resolve))
+  open('/w/1')
+  const button = await screen.findByRole('button', { name: 'アイコンを編集' })
+  load()
+  await screen.findByRole('link', { name: '# 雑談' })
+  expect(button.isConnected).toBe(true)
+  fireEvent.click(button)
+  expect(screen.getByRole('dialog')).toBeTruthy()
 })
