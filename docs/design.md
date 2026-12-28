@@ -182,7 +182,7 @@ flowchart LR
 - **Origin の確認**: `/ws` は自分のオリジンだけを許す（手元 `http://localhost:5173`、公開は公開の URL。`setAllowedOrigins` に設定から渡す。`*` にしない）
 - **心拍（ハートビート）**: 内蔵ブローカーに `TaskScheduler` を渡し、サーバーと画面の両方が 10 秒ごとに送る（`@stomp/stompjs` の `heartbeatIncoming`・`heartbeatOutgoing` も 10000）。渡さないと心拍は動かない（公式文書で確認）。止まった接続を見つけて片付け、ALB のアイドルタイムアウト（300 秒）で切れないようにする
 - **ログインの後に CSRF トークンを取り直す**: ログインでセッションが入れ替わると CSRF トークンも変わる。画面はログイン・ログアウトの後に、新しいトークンで CONNECT し直す（古いトークンの CONNECT は断られる）
-- **プロキシの後ろ**（公開）: 送り元の IP は `X-Forwarded-For` を使わず `CloudFront-Viewer-Address`（ADR-0008）。CloudFront から後ろは HTTP なので、`https` で来たかは接続やヘッダーから判定せず、Cookie（`JSESSIONID`・`XSRF-TOKEN`）には常に `Secure` を付ける（[ADR-0012](adr/0012-AWSの実物で確かめた結果.md)）
+- **プロキシの後ろ**（公開）: 送り元の IP は `X-Forwarded-For` を使わず `CloudFront-Viewer-Address`（ADR-0008）。ALB からアプリの間は HTTP なので（CloudFront から ALB までは HTTPS。ADR-0014）、`https` で来たかは接続やヘッダーから判定せず、Cookie（`JSESSIONID`・`XSRF-TOKEN`）には常に `Secure` を付ける（[ADR-0012](adr/0012-AWSの実物で確かめた結果.md)）
 
 購読の決まり（高3）: SUBSCRIBE の宛先は、次の 4 つの形に**完全に一致するものだけ**受け付け、ほかは断る（ERROR のフレーム）。内蔵ブローカーは購読の宛先を `AntPathMatcher` で照合する（既定。2026-12-17 公式文書で確認）ので、`/topic/**` や `/topic/channels/*` の購読を通すと、全部のチャンネルが届いてしまうため。`*`・`{`・`?` を含む宛先は、形を見る前に断る。
 - `/topic/channels/{channelId}`（`{channelId}` は 1 以上の数字だけ。正規表現 `^/topic/channels/[1-9][0-9]{0,17}$`。19 桁は数値の型に収まらないことがある）
