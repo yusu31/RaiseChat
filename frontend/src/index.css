@@ -741,6 +741,14 @@ textarea {
   align-items: center;
   gap: 4px;
 }
+.typing {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--rc-text-muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .composer-foot .btn {
   margin-left: auto;
   display: inline-flex;

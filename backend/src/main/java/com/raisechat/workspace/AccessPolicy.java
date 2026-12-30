@@ -113,6 +113,13 @@ public class AccessPolicy {
 		return channel != null && channel.isParticipant();
 	}
 
+	/** 保存しない知らせ（入力中）を送ってよいか。行は押さえない。保存する書き込みは requireWriter で確かめる */
+	public boolean canWrite(long channelId, long userId) {
+		ChannelAccess channel = workspaces.findChannelAccess(channelId, userId);
+		return channel != null && channel.isParticipant()
+				&& (!channel.kind().equals("DM") || workspaces.findDmRecipients(channelId).size() == 2);
+	}
+
 	/** リアルタイムの配信を受け取ってよいか。DM は /user の宛先で配るので、ここでは断る */
 	public boolean canSubscribe(long channelId, long userId) {
 		ChannelAccess channel = workspaces.findChannelAccess(channelId, userId);

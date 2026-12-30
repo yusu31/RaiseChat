@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App.tsx'
 
-vi.mock('./realtime.ts', () => ({ connectRealtime: () => ({ setChannels: () => {}, close: () => {} }) }))
+vi.mock('./realtime.ts', () => ({ connectRealtime: () => ({ setChannels: () => {}, close: () => {}, typing: () => {} }) }))
 
 type Call = { method: string; path: string; body: unknown; token: string | null }
 let calls: Call[] = []

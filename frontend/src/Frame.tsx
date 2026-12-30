@@ -35,6 +35,7 @@ import { ReadContext } from './read.ts'
 import SearchBox from './SearchBox.tsx'
 import SearchPage from './SearchPage.tsx'
 import SidebarDither from './SidebarDither.tsx'
+import { TypingContext } from './typing.ts'
 import { connectRealtime, type Realtime, type RealtimeEvent } from './realtime.ts'
 
 type Props = { me: Me; onChange: (me: Me) => void; onLogout: () => void; onExpired: () => void }
@@ -104,6 +105,8 @@ function Frame({ me, onChange, onLogout, onExpired }: Props) {
   useEffect(() => {
     onMention.current = (event) => notify(event, (path) => void navigate(path), current)
   }, [navigate, current])
+
+  const tellTyping = useCallback((channelId: number) => realtime.current?.typing(channelId), [])
 
   const read = useCallback((channelId: number, lastMessageId: number) => {
     // 失敗しても画面は使える。数は次に開いたときに直る
@@ -366,6 +369,7 @@ function Frame({ me, onChange, onLogout, onExpired }: Props) {
       )}
       <div className="main">
         <ReadContext.Provider value={read}>
+        <TypingContext.Provider value={tellTyping}>
         <Routes>
           <Route path="/profile" element={page('プロフィール', <Profile me={me} onChange={onChange} />)} />
           <Route
@@ -477,6 +481,7 @@ function Frame({ me, onChange, onLogout, onExpired }: Props) {
           />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </TypingContext.Provider>
         </ReadContext.Provider>
       </div>
       {addingChannel && currentWorkspace && (

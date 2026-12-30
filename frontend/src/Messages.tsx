@@ -9,6 +9,7 @@ import { applyEvent, merge, replay } from './messageList.ts'
 import { useMarkRead } from './read.ts'
 import type { RealtimeEvent } from './realtime.ts'
 import Thread from './Thread.tsx'
+import { typingText, useTellTyping, useTypingNames } from './typing.ts'
 
 export type Listen = (listener: (event: RealtimeEvent) => void) => () => void
 
@@ -25,6 +26,8 @@ function Messages({ channelId, loginId, listen, readOnly = false }: Props) {
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0)
   const [params, setParams] = useSearchParams()
+  const typing = useTellTyping(channelId)
+  const typingNames = useTypingNames(channelId, loginId, listen)
   // 検索の結果から来たときは、その投稿の前後を出す
   const around = Number(params.get('around')) || undefined
   // 後ろにまだ読んでいない投稿があるか
@@ -124,7 +127,11 @@ function Messages({ channelId, loginId, listen, readOnly = false }: Props) {
 
   const toLatest = () => setParams({})
   // 後ろを読み切っていないときに送ったら、最新へ移る
-  const sent = (message: Message) => (gap ? toLatest() : put(message))
+  const sent = (message: Message) => {
+    typing.reset()
+    if (gap) toLatest()
+    else put(message)
+  }
 
   return (
     <div className={parent ? 'panes open' : 'panes'}>
@@ -167,7 +174,16 @@ function Messages({ channelId, loginId, listen, readOnly = false }: Props) {
           )}
           <div ref={end} />
         </div>
-        {!readOnly && <Composer channelId={channelId} label="メッセージ" attachable onSent={sent} />}
+        {!readOnly && (
+          <Composer
+            channelId={channelId}
+            label="メッセージ"
+            attachable
+            onTyped={typing.typed}
+            note={typingText(typingNames)}
+            onSent={sent}
+          />
+        )}
       </div>
       {parent && (
         <Thread

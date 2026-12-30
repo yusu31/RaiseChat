@@ -8,7 +8,7 @@ let emit: (event: RealtimeEvent) => void
 vi.mock('./realtime.ts', () => ({
   connectRealtime: (onEvent: (event: RealtimeEvent) => void) => {
     emit = onEvent
-    return { setChannels: () => {}, close: () => {} }
+    return { setChannels: () => {}, close: () => {}, typing: () => {} }
   },
 }))
 

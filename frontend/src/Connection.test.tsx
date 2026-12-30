@@ -9,7 +9,7 @@ let closed = 0
 vi.mock('./realtime.ts', () => ({
   connectRealtime: (onEvent: (event: RealtimeEvent) => void) => {
     emit = onEvent
-    return { setChannels: () => {}, close: () => (closed += 1) }
+    return { setChannels: () => {}, close: () => (closed += 1), typing: () => {} }
   },
 }))
 
