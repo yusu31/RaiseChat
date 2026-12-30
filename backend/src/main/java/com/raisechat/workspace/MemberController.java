@@ -1,6 +1,7 @@
 package com.raisechat.workspace;
 
 import com.raisechat.realtime.DisconnectEvent;
+import com.raisechat.realtime.Presence;
 import com.raisechat.realtime.UserEvent;
 import com.raisechat.user.User;
 import com.raisechat.user.UserMapper;
@@ -33,11 +34,12 @@ class MemberController {
 	private final WorkspaceMapper workspaces;
 	private final UserMapper users;
 	private final AccessPolicy access;
-
+	private final Presence presence;
 	private final ApplicationEventPublisher events;
 
-	MemberController(WorkspaceMapper workspaces, UserMapper users, AccessPolicy access,
+	MemberController(WorkspaceMapper workspaces, UserMapper users, AccessPolicy access, Presence presence,
 			ApplicationEventPublisher events) {
+		this.presence = presence;
 		this.events = events;
 		this.workspaces = workspaces;
 		this.users = users;
@@ -47,7 +49,7 @@ class MemberController {
 	@GetMapping
 	List<Member> list(@PathVariable long wsId, Principal principal) {
 		access.requireMember(wsId, Long.parseLong(principal.getName()));
-		return workspaces.findMembers(wsId);
+		return workspaces.findMembers(wsId).stream().map(row -> row.with(presence.isOnline(row.id()))).toList();
 	}
 
 	@PostMapping

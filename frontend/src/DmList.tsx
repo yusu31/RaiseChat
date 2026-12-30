@@ -6,6 +6,7 @@ import Avatar from './Avatar.tsx'
 import Badge from './Badge.tsx'
 import Dialog from './Dialog.tsx'
 import FormFoot from './FormFoot.tsx'
+import PresenceDot from './PresenceDot.tsx'
 import { useSubmit } from './useSubmit.ts'
 
 /** 畳まずに出す人数。これより多いと「ほか N 人を表示」にまとめる */
@@ -19,6 +20,7 @@ type Props = {
   members: Member[]
   dms: Dm[]
   unread: Unread[]
+  online: Record<string, boolean>
   mentions: boolean
 }
 
@@ -33,7 +35,7 @@ const mark = ({ loginId, displayName, hasAvatar }: Pick<Member, 'loginId' | 'dis
  * 左の一覧の DM。話したことのある相手（退出した相手との過去の DM を含む）を、サーバーが返す最近話した順に出す。
  * 多いときは上の SHOWN 人まで（開くと EXPANDED 人まで）。未読がある相手と、今開いている相手は畳まない（docs/screen-design.md）
  */
-function DmList({ workspaceId, loginId, members, dms, unread, mentions }: Props) {
+function DmList({ workspaceId, loginId, members, dms, unread, online, mentions }: Props) {
   const [expanded, setExpanded] = useState(false)
   const [starting, setStarting] = useState(false)
   const open = useMatch('/w/:wsId/c/:channelId')?.params.channelId
@@ -50,7 +52,7 @@ function DmList({ workspaceId, loginId, members, dms, unread, mentions }: Props)
       <h2>DM</h2>
       {visible.map((d) => (
         <NavLink key={d.loginId} className="item" to={`/w/${workspaceId}/c/${d.channelId}`}>
-          {mark(d)}
+          {d.left ? mark(d) : <PresenceDot online={online[d.loginId] ?? false}>{mark(d)}</PresenceDot>}
           <span className="label">{d.left ? `${d.displayName}（退出済み）` : d.displayName}</span>
           <Badge count={countOf(d.channelId)} mentions={mentions} />
         </NavLink>

@@ -359,6 +359,37 @@ p.sub {
 .mini .avatar.face {
   border-radius: 50%;
 }
+/* 在席の点（F-21）。右下は頭文字の札があるので右上。地の色の輪で、アバターと見分ける */
+.presence {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+.presence .dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--rc-text-muted);
+  border-radius: 9999px;
+  background: var(--rc-bg);
+  box-shadow: 0 0 0 2px var(--rc-bg);
+}
+.presence .dot.on {
+  border-color: var(--rc-online);
+  background: var(--rc-online);
+}
+.side .presence .dot {
+  width: 8px;
+  height: 8px;
+  border-width: 1.5px;
+  background: var(--rc-sidebar);
+  box-shadow: 0 0 0 1.5px var(--rc-sidebar);
+}
+.side .presence .dot.on {
+  background: var(--rc-online);
+}
 .side select {
   background: var(--rc-sidebar-hover);
   border: 1px solid var(--rc-input-border);

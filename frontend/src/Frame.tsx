@@ -78,6 +78,9 @@ function Frame({ me, onChange, onLogout, onExpired }: Props) {
   const [unreadVersion, setUnreadVersion] = useState(0)
   const [permission, setPermission] = useState(permissionNow)
   const [offline, setOffline] = useState(false)
+  const [online, setOnline] = useState<Record<string, boolean>>({})
+  // 一覧を取り直している途中に届いた在席。答えは途中の時点の中身なので、上に重ねる
+  const arrivedPresence = useRef<Record<string, boolean>>({})
   const realtime = useRef<Realtime>(undefined)
   const listeners = useRef(new Set<(event: RealtimeEvent) => void>())
   // つながった直後は、一覧を取り直して購読してから、開いている画面に知らせる
@@ -135,6 +138,10 @@ function Frame({ me, onChange, onLogout, onExpired }: Props) {
         connected.current = true
         setChannelVersion((v) => v + 1)
       } else if (event.type === 'MEMBERSHIP_CHANGED') setChannelVersion((v) => v + 1)
+      else if (event.type === 'PRESENCE_CHANGED') {
+        arrivedPresence.current[event.loginId] = event.online
+        setOnline((before) => ({ ...before, [event.loginId]: event.online }))
+      }
       else {
         // 購読の前に配られた分も未読の数に入れる
         if (['MESSAGE_CREATED', 'MESSAGE_DELETED', 'MENTIONED', 'SUBSCRIBED'].includes(event.type)) setUnreadVersion((v) => v + 1)
@@ -179,9 +186,12 @@ function Frame({ me, onChange, onLogout, onExpired }: Props) {
     if (!current || !isMember) return
     let stale = false
     const id = Number(current)
+    arrivedPresence.current = {}
     Promise.all([listChannels(id), listDms(id), listMembers(id)]).then(
       ([list, dms, members]) => {
-        if (!stale) setChannels({ workspaceId: current, key: location.key, list, dms, members })
+        if (stale) return
+        setChannels({ workspaceId: current, key: location.key, list, dms, members })
+        setOnline({ ...Object.fromEntries(members.map((m) => [m.loginId, m.online])), ...arrivedPresence.current })
       },
       (e: Error) => {
         if (stale) return
@@ -323,6 +333,7 @@ function Frame({ me, onChange, onLogout, onExpired }: Props) {
                 members={loaded.members}
                 dms={loaded.dms}
                 unread={counts}
+                online={online}
                 mentions={showMentions}
               />
             )}
@@ -433,6 +444,8 @@ function Frame({ me, onChange, onLogout, onExpired }: Props) {
                     key={workspace.id}
                     workspaceId={workspace.id}
                     isOwner={workspace.isOwner}
+                    // 自分は今この画面を開いている
+                    online={{ ...online, [me.loginId]: true }}
                     onLost={handleLost}
                   />
                 )}

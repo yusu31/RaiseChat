@@ -51,3 +51,29 @@ test('接続が切れたときにログインも消えていたら、理由を�
   await expect(owner.getByText('ログインが切れました。もう一度ログインしてください')).toBeVisible()
   await expect(owner).toHaveURL(/\/login$/)
 })
+
+test('相手が画面を開くとオンライン、閉じるとオフラインに、読み込み直さずに変わる', async ({ browser }) => {
+  const memberId = newId('e2ep')
+  const owner = await signUp(browser, newId('e2eo'))
+  const member = await signUp(browser, memberId)
+  const { wsId, path } = await workspaceWithChannel(owner, [memberId])
+  // 招待の前から開いていた画面は、いったん閉じる
+  await member.goto('about:blank')
+  await owner.goto(`/w/${wsId}/members`)
+  const row = owner.getByRole('listitem').filter({ hasText: `@${memberId}` })
+  await expect(row.getByText('オフライン')).toBeAttached({ timeout: 10_000 })
+
+  await member.goto(`/w/${wsId}`)
+  await expect(row.getByText('オンライン')).toBeAttached()
+
+  // タブが 2 つなら、1 つ閉じてもオンラインのまま
+  const second = await member.context().newPage()
+  await second.goto(path.replace(/\/c\/.*/, '/members'))
+  await expect(second.getByText(`@${memberId}`)).toBeVisible()
+  await second.close()
+  await owner.waitForTimeout(6000)
+  await expect(row.getByText('オンライン')).toBeAttached()
+
+  await member.close()
+  await expect(row.getByText('オフライン')).toBeAttached({ timeout: 10_000 })
+})
