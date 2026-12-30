@@ -3,37 +3,55 @@
 型: web-react-spring
 
 ## 採用する技術
-版は 2026-12-17 に実在と最新版を確かめた（Maven Central・npm・endoflife.date）。リリース後は固定する。方式の比較と却下した案は docs/adr/ に 1 判断 1 ファイルで書いた。
+版は 2026-12-17 に実在と最新版を確かめた（Maven Central・npm・endoflife.date）。「Spring Boot が版を決める」部品の数字は、実際にビルドに入っている版（2026-12-30 に `gradlew dependencies` で確認）。リリース後は固定する。方式の比較と却下した案は docs/adr/ に 1 判断 1 ファイルで書いた。
 
 | 役割 | 技術 | 版 | 選んだ理由 | 比較した状況 |
 |---|---|---|---|---|
 | 言語（バックエンド） | Java（Eclipse Temurin） | 25（LTS） | 新しい LTS。Spring Boot 4.2 が対応（17〜27）。サポートは 2030-09 まで | 比較済み（21 は 2028-09 まで。新規なら長い方） |
 | バックエンド | Spring Boot | 4.2.0 | 主軸の技術を深め、課題の本題（リアルタイム・権限・レビュー）に集中する。4.2 の無償サポートは 2027-12 まで（4.0 は 2026-12 で終わる） | 比較済み |
-| 認証・認可 | Spring Security（Spring Boot が版を決める） | 7.2 | 標準のセッション＋CSRF（`csrf.spa()`）。パスワードは Argon2id | 比較済み（[ADR-0002](adr/0002-ログインの方式.md)） |
-| WebSocket の認可 | `spring-security-messaging` | Spring Boot が版を決める | Spring Security の WebSocket 用の部品（CONNECT の CSRF・利用者の確認） | 比較なし（Spring Security の標準の部品） |
-| リアルタイム通信 | Spring WebSocket＋STOMP（`spring-boot-starter-websocket`）／画面は `@stomp/stompjs` | 4.2.0／7.5.0 | Spring の標準。宛先ごとの配信と購読の認可 | 比較済み（[ADR-0001](adr/0001-リアルタイム通信の方式.md)） |
+| 認証・認可 | Spring Security（Spring Boot が版を決める） | 7.2.0 | 標準のセッション＋CSRF（`csrf.spa()`）。パスワードは Argon2id | 比較済み（[ADR-0002](adr/0002-ログインの方式.md)） |
+| WebSocket の認可 | `spring-security-messaging` | 7.2.0（Spring Boot が決める） | Spring Security の WebSocket 用の部品（CONNECT の CSRF・利用者の確認） | 比較なし（Spring Security の標準の部品） |
+| リアルタイム通信 | Spring WebSocket＋STOMP（`spring-boot-starter-websocket`）／画面は `@stomp/stompjs` | 4.2.0（中身の Spring Framework は 7.1.0）／7.5.0 | Spring の標準。宛先ごとの配信と購読の認可 | 比較済み（[ADR-0001](adr/0001-リアルタイム通信の方式.md)） |
 | フロントエンド | React | 19.3.1 | 型（web-react-spring）の選択に含まれる | 比較済み |
 | 型 | TypeScript | 6.0.3 | 型つきの lint（typescript-eslint 8.76.0）が対応するのは 6.1 未満のため。最新の 7.0.2 は lint が未対応 | 比較済み |
 | 画面の組み立て | Vite | 8.4.4 | 手元で `/api`・`/ws` をバックエンドへ中継し、同じオリジンにできる（ADR-0002） | 比較なし（型に含まれる。Phase 5 で使って問題があれば比べる） |
-| データベース | PostgreSQL | 18（手元・CI・RDS で同じ版） | 前の制作物で使っている。RDS が 18.7 に対応（19 は RDS ではまだ試用版） | 比較済み（検索の方式は [ADR-0003](adr/0003-日本語の部分一致検索.md)） |
-| DB のマイグレーション | Flyway（`spring-boot-starter-flyway`） | Spring Boot が版を決める（Flyway の最新は 13.15.0・2026-12-17 確認） | SQL のファイルをそのまま書けて、適用済みの書き換えを検出して止まる（[database-design.md](database-design.md)）。RaiseTimeLine で使い、Spring Boot 4 では専用の starter が要ることも分かっている | 比較済み（下の却下案） |
-| DB の読み書き | MyBatis（`mybatis-spring-boot-starter`） | 4.1.0 | 設計の SQL（行のロックなど）をそのまま書ける | 比較済み（[ADR-0010](adr/0010-DBの読み書きはMyBatis.md)） |
-| ログインの失敗回数の記録 | Caffeine（メモリのキャッシュ） | Spring Boot が版を決める（3.3.1） | 期限と件数の上限を持て、時計を差し替えてテストできる（[ADR-0008](adr/0008-総当たり対策と上限の数値.md)） | 比較なし（ADR-0008 で例に挙げた部品。自作の Map だと期限切れの掃除と件数の上限を自分で作ることになる） |
+| データベース | PostgreSQL | 18.7（手元・CI・テスト。RDS は 18 系を指定） | 前の制作物で使っている。RDS が 18.7 に対応（19 は RDS ではまだ試用版） | 比較済み（検索の方式は [ADR-0003](adr/0003-日本語の部分一致検索.md)） |
+| DB のマイグレーション | Flyway（`spring-boot-starter-flyway`） | 12.11.0（Spring Boot が決める。Flyway だけの最新は 13.15.0・2026-12-17 確認） | SQL のファイルをそのまま書けて、適用済みの書き換えを検出して止まる（[database-design.md](database-design.md)）。RaiseTimeLine で使い、Spring Boot 4 では専用の starter が要ることも分かっている | 比較済み（下の却下案） |
+| DB の読み書き | MyBatis（`mybatis-spring-boot-starter`） | 4.1.0（中身の MyBatis は 3.5.19） | 設計の SQL（行のロックなど）をそのまま書ける | 比較済み（[ADR-0010](adr/0010-DBの読み書きはMyBatis.md)） |
+| ログインの失敗回数の記録 | Caffeine（メモリのキャッシュ） | 3.3.1（Spring Boot が決める） | 期限と件数の上限を持て、時計を差し替えてテストできる（[ADR-0008](adr/0008-総当たり対策と上限の数値.md)） | 比較なし（ADR-0008 で例に挙げた部品。自作の Map だと期限切れの掃除と件数の上限を自分で作ることになる） |
 | 画面の切り替え | React Router（`react-router`） | 8.5.5 | React で広く使われ、URL ごとの画面とログインの移動を書ける | 比較済み（下の却下案） |
-| テスト用の DB | Testcontainers（`testcontainers-postgresql`） | Spring Boot が版を決める | テストのたびに空の PostgreSQL 18 を立て、手元と CI で同じになる | 比較済み（下の却下案） |
+| テスト用の DB | Testcontainers（`testcontainers-postgresql`） | 2.0.5（Spring Boot が決める） | テストのたびに空の PostgreSQL 18 を立て、手元と CI で同じになる | 比較済み（下の却下案） |
 | ビルド（バックエンド） | Gradle（Wrapper） | 9.9.4（2026-12-10。Spring Boot 4.2 と組めるかは Phase 5 で確かめる） | RaiseTimeLine・TaskManagement で使った。Wrapper で版をリポジトリに固定できる | 比較済み（下の却下案） |
-| 入れ物（手元の DB・CI・公開のアプリ） | Docker／Docker Compose（`postgres:18`） | イメージは `postgres:18`（18.7） | 手元・CI・RDS の DB の版をそろえる。公開の ECS Fargate は入れ物の形が前提（ADR-0006） | 比較済み（下の却下案） |
+| 入れ物（手元の DB・CI・公開のアプリ） | Docker／Docker Compose（`postgres:18.7`） | 18.7（イメージの版を 2026-12-30 に固定。それまでは `postgres:18` で、手元は 18.6 のままだった） | 手元・CI・RDS の DB の版をそろえる。公開の ECS Fargate は入れ物の形が前提（ADR-0006） | 比較済み（下の却下案） |
 | ブラウザ通知 | Notification API（Service Worker の `showNotification()`） | ブラウザの標準 | 開いている間だけ通知。サーバーの部品が要らない | 比較済み（[ADR-0004](adr/0004-ブラウザ通知の送り方.md)） |
 | 添付の置き場 | Amazon S3（公開）／ディスク（手元） | — | API で検査して保存。取得は参加者だけ | 比較済み（[ADR-0005](adr/0005-添付ファイルの置き場.md)） |
 | S3 の操作 | AWS SDK for Java 2.x（`s3`） | 2.61.2（BOM） | 署名つき URL を作れる公式の部品。鍵はタスクのロールから取る | 比較なし（AWS の公式の SDK） |
-| 本文の装飾 | react-markdown・remark-gfm・remark-breaks | 10.1・4.0・4.0 | 生の HTML を文字のまま出せる | 比較済み（[F-12 の詳細設計](features/マークダウン.md)） |
+| 本文の装飾 | react-markdown・remark-gfm・remark-breaks | 10.1.0・4.0.1・4.0.0 | 生の HTML を文字のまま出せる | 比較済み（[F-12 の詳細設計](features/マークダウン.md)） |
 | CI・自動レビュー | GitHub Actions・claude-code-action・gitleaks | ワークフローで SHA 固定 | 講師の指定（自動コードレビュー） | 導入済み |
-| 公開 | AWS（CloudFront・ALB・ECS Fargate・RDS・S3）・Terraform | Terraform は Phase 10 で確かめる | 前作で作成・削除を実機で通した形。確認期間だけ動かす（2 週間で約 $27） | 比較済み（[ADR-0006](adr/0006-公開の構成と費用.md)） |
-| テスト（バックエンド） | JUnit（`spring-boot-starter-webmvc-test`） | Spring Boot が版を決める | Spring Boot の公式の雛形に含まれる | 比較なし（雛形の標準。困ったら比べる） |
+| 公開 | AWS（CloudFront・ALB・ECS Fargate・RDS・S3）・Terraform | Terraform 1.15.5・AWS の部品 6.75.0・random の部品 3.9.1（`.terraform.lock.hcl`） | 前作で作成・削除を実機で通した形。確認期間だけ動かす（2 週間で約 $27） | 比較済み（[ADR-0006](adr/0006-公開の構成と費用.md)） |
+| テスト（バックエンド） | JUnit（`spring-boot-starter-webmvc-test`） | JUnit 6.1.3・AssertJ 3.27.7（Spring Boot が決める） | Spring Boot の公式の雛形に含まれる | 比較なし（雛形の標準。困ったら比べる） |
 | テスト（フロントエンド） | Vitest・Testing Library・jsdom | 5.1.2・16.3.3・31.3.0 | Vite の設定をそのまま使える | 比較済み（下の却下案） |
 | lint（フロントエンド） | ESLint・typescript-eslint・eslint-plugin-react-hooks | 10.17.0・8.76.0・7.1.1 | 型の情報を使う検査ができる（TypeScript の版の決定の前提） | 比較済み（下の却下案） |
 | E2E テスト | Playwright（`@playwright/test`）・`@axe-core/playwright` | 1.66.0・4.14.1 | 2人分の画面を同時に動かせて、リアルタイムの確認ができる。axe でアクセシビリティも同じ道具で見る | 比較済み（下の却下案） |
 | JDK の取得 | foojay-resolver-convention（Gradle の部品） | 1.0.0 | JDK 25 が無い PC でも Gradle が取得する。`JAVA_HOME` を変えない | 比較済み（下の却下案） |
+
+### そのほかの部品の版（2026-12-30 追記）
+上の表に行が無かった物。Spring Boot が一緒に入れる物も、不具合や脆弱性を調べるときに要るので書く。
+
+| 役割 | 技術 | 版 |
+|---|---|---|
+| 画面のビルドと CI の実行環境 | Node.js | 24（CI は `24`、手元は 24.15.0） |
+| パスワードの計算（Argon2id。[ADR-0002](adr/0002-ログインの方式.md)） | Bouncy Castle（`bcprov-jdk18on`） | 1.87 |
+| サーバー本体 | Tomcat（Spring Boot が決める） | 11.0.27 |
+| DB への接続 | PostgreSQL の JDBC ドライバー（Spring Boot が決める） | 42.7.14 |
+| JSON の読み書き | Jackson（Spring Boot が決める） | 3.1.8 |
+| ログ | Logback（Spring Boot が決める） | 1.6.6 |
+| 依存の版をそろえる Gradle の部品 | `io.spring.dependency-management` | 1.1.7 |
+| React を Vite で使う部品 | `@vitejs/plugin-react` | 6.3.1 |
+| lint の標準の規則・型の一覧 | `@eslint/js`・`globals` | 10.0.1・17.15.0 |
+| 型の定義 | `@types/react`・`@types/react-dom`・`@types/node` | 19.3.4・19.3.0・24.19.5 |
+
+版を固定している正本は、画面が `frontend/package-lock.json`・`e2e/package-lock.json`、サーバーが `backend/build.gradle`、クラウドが `terraform/.terraform.lock.hcl`。この文書は読む人のための写しなので、版を上げる PR で一緒に直す。
 
 ### 画面の部品・アイコン・書体（2026-12-18 追記。Issue #92）
 Phase 2・3 で選んでいなかったため、見た目の作り直しの前に決める。根拠の計測は [design-benchmark.md](design-benchmark.md)、値の決まりは [design-system.md](design-system.md)。版は 2026-12-18 に npm で確かめた。**導入は本人の確認の後**（Phase 9 はあらかじめ承認された範囲の外）。

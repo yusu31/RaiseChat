@@ -13,7 +13,7 @@
 |---|---|---|
 | 画面（Vite の開発サーバー） | `npm run dev` | 5173 |
 | API・WebSocket（Spring Boot） | `./gradlew bootRun` | 8080 |
-| PostgreSQL 18 | Docker Compose（公式の `postgres:18` の入れ物） | 5432 |
+| PostgreSQL 18.7 | Docker Compose（公式の `postgres:18.7` の入れ物） | 5432 |
 | 添付の置き場 | ディスクのフォルダ（Git の管理外） | — |
 
 - ブラウザは 5173 だけを開く。Vite が `/api` と `/ws` を 8080 へ中継するので、画面・API・WebSocket が同じオリジンになる（ADR-0002。Cookie と CSRF を素直に使うため）
@@ -25,7 +25,7 @@
 | gitleaks | 秘密情報の混入を調べる（§5 の安全（秘密情報）） |
 | 文書の試験 | `tests/` の pytest（要件・機能・法令の書き漏れ） |
 | フロント | lint・型の確認・テスト・ビルド（Phase 5 で中身を入れる） |
-| バック | ビルド・テスト。DB を使うテストのために、ジョブに `services: postgres`（`postgres:18`）を足す（Phase 5） |
+| バック | ビルド・テスト。DB を使うテストのために、ジョブに `services: postgres`（`postgres:18.7`）を足す（Phase 5） |
 | 自動コードレビュー | claude-code-action（法令の観点を含む prompt） |
 
 CI はクラウドに何も作らない。公開の作業（Terraform）は手元から本人の確認の後に行う（CD は作らない。期間限定の公開で、自動で作られると費用が予定外に出るため）。

@@ -126,7 +126,7 @@ jobs:
     timeout-minutes: 15
     services:
       db:
-        image: postgres:18
+        image: postgres:18.7
         env:
           POSTGRES_DB: raisechat_e2e
           POSTGRES_USER: raisechat
