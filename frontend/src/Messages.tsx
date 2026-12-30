@@ -77,7 +77,7 @@ function Messages({ channelId, loginId, listen, readOnly = false }: Props) {
         if (event.type === 'CONNECTED') setVersion((v) => v + 1)
         else if (event.type === 'SUBSCRIBED') {
           if (event.channelIds.includes(channelId)) setVersion((v) => v + 1)
-        } else if (event.type === 'MEMBERSHIP_CHANGED' || event.channelId !== channelId) return
+        } else if (!('channelId' in event) || event.channelId !== channelId) return
         else if (arrived.current) arrived.current.push(event)
         else if (event.type === 'MESSAGE_CREATED') {
           // 返信はスレッドの中に出す

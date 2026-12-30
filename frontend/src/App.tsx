@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import AuthForm from './AuthForm.tsx'
 import Frame from './Frame.tsx'
@@ -8,6 +8,9 @@ function App() {
   // undefined は「確かめている最中」、null は「ログインしていない」
   const [me, setMe] = useState<Me | null>()
   const [error, setError] = useState('')
+  const [expired, setExpired] = useState(false)
+  // 自分でログアウトしたときも接続が切れる。ログインが切れたとは言わない
+  const leaving = useRef(false)
   const location = useLocation()
 
   useEffect(() => {
@@ -26,14 +29,28 @@ function App() {
   // ログインした後は、開こうとしていた画面に戻す
   const from = (location.state as { from?: string } | null)?.from ?? '/'
   const guest = (mode: 'login' | 'register') =>
-    me ? <Navigate to={from} replace /> : <AuthForm key={mode} mode={mode} onLogin={setMe} />
+    me ? <Navigate to={from} replace /> : <AuthForm key={mode} mode={mode} expired={expired} onLogin={handleLogin} />
+
+  function handleLogin(user: Me) {
+    leaving.current = false
+    setExpired(false)
+    setMe(user)
+  }
+
+  function handleExpired() {
+    if (leaving.current) return
+    setExpired(true)
+    setMe(null)
+  }
 
   async function handleLogout() {
+    leaving.current = true
     try {
       await logout()
       setMe(null)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
+      leaving.current = false
     }
   }
 
@@ -45,7 +62,7 @@ function App() {
         path="*"
         element={
           me ? (
-            <Frame me={me} onChange={setMe} onLogout={() => void handleLogout()} />
+            <Frame me={me} onChange={setMe} onLogout={() => void handleLogout()} onExpired={handleExpired} />
           ) : (
             <Navigate to="/login" replace state={{ from: location.pathname }} />
           )
