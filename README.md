@@ -54,7 +54,18 @@
 <!-- 全体の構成を1枚（Mermaid か画像）。公開しない・常時稼働させない理由があるなら、ここに書く -->
 
 ## 技術スタック
-<!-- 使った技術を表で（採用物とその理由は docs/tech-stack.md が正本）。本番 URL があればここに書く -->
+
+| 分野 | 技術と版 |
+|---|---|
+| バックエンド | Java 25・Spring Boot 4.2.0・Spring Security 7.2.0・MyBatis 3.5.19・Flyway 12.11.0・Gradle 9.9.4 |
+| リアルタイム | Spring WebSocket＋STOMP（Spring Framework 7.1.0）・@stomp/stompjs 7.5.0 |
+| フロントエンド | React 19.3.1・TypeScript 6.0.3・Vite 8.4.4・React Router 8.5.5・Tailwind CSS 4.3.5・Base UI 1.10.0・Node.js 24 |
+| データベース | PostgreSQL 18.7 |
+| テスト | JUnit 6.1.3・Testcontainers 2.0.5・Vitest 5.1.2・Testing Library 16.3.3・Playwright 1.66.0 |
+| CI | GitHub Actions・claude-code-action（自動レビュー）・gitleaks |
+| 公開 | AWS（CloudFront・ALB・ECS Fargate・RDS・S3）・Terraform 1.15.5 |
+
+選んだ理由・採用しなかった技術・細かい部品の版は [docs/tech-stack.md](docs/tech-stack.md)。
 
 ## 起動手順
 
