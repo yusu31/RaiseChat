@@ -40,6 +40,8 @@
   --rc-code-bg: #0c2128;
   --rc-code-text: #93e4bf;
   --rc-code-border: #456f87;
+  /* 在席の点（オンライン）: コードの文字と同じ緑。オフラインは枠だけなので --rc-text-muted */
+  --rc-online: #93e4bf;
   /* ダイアログの後ろの幕 */
   --rc-backdrop: rgba(0, 0, 0, 0.6);
   --rc-sidebar: #01060a;

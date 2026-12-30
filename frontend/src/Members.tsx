@@ -3,12 +3,13 @@ import { ApiError, inviteMember, kickMember, listMembers, type Member } from './
 import Avatar from './Avatar.tsx'
 import Dialog from './Dialog.tsx'
 import FormFoot from './FormFoot.tsx'
+import PresenceDot from './PresenceDot.tsx'
 import { useSubmit } from './useSubmit.ts'
 
-type Props = { workspaceId: number; isOwner: boolean; onLost: () => void }
+type Props = { workspaceId: number; isOwner: boolean; online: Record<string, boolean>; onLost: () => void }
 
 /** S-07 メンバー一覧（docs/screen-design.md）。ボタンの出し分けは使いやすさのためで、拒否は API がする */
-function Members({ workspaceId, isOwner, onLost }: Props) {
+function Members({ workspaceId, isOwner, online, onLost }: Props) {
   const [members, setMembers] = useState<Member[]>()
   const [error, setError] = useState('')
   const [inviting, setInviting] = useState(false)
@@ -48,7 +49,9 @@ function Members({ workspaceId, isOwner, onLost }: Props) {
       <ul className="rows">
         {members.map((member) => (
           <li key={member.loginId} className="row">
-            <Avatar {...member} alt={`${member.displayName}のアバター`} decorative />
+            <PresenceDot online={online[member.loginId] ?? member.online} spellOffline>
+              <Avatar {...member} alt={`${member.displayName}のアバター`} decorative />
+            </PresenceDot>
             <div className="who">
               <b>{member.displayName}</b> <span className="sub">@{member.loginId}</span>
               {member.statusText && <div className="sub">{member.statusText}</div>}

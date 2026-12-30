@@ -7,6 +7,7 @@ export type RealtimeEvent =
   | { type: 'REPLY_COUNT_CHANGED'; channelId: number; messageId: number; replyCount: number }
   | { type: 'REACTIONS_CHANGED'; channelId: number; messageId: number; reactions: Reaction[] }
   | { type: 'MEMBERSHIP_CHANGED' }
+  | { type: 'PRESENCE_CHANGED'; loginId: string; online: boolean }
   | {
       type: 'MENTIONED'
       channelId: number

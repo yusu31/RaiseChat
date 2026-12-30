@@ -90,6 +90,7 @@ export type Member = {
   statusText: string | null
   hasAvatar: boolean
   role: 'OWNER' | 'MEMBER'
+  online: boolean
 }
 
 export const listMembers = async (workspaceId: number): Promise<Member[]> =>

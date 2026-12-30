@@ -102,6 +102,11 @@ public class AccessPolicy {
 		return workspaces.findDmRecipients(channelId);
 	}
 
+	/** 在席を知らせてよい相手。同じワークスペースのメンバーだけ（A-24） */
+	public List<Long> colleagues(long userId) {
+		return workspaces.findColleagues(userId);
+	}
+
 	/** 中身（添付）を読んでよいか。参加者だけ（公開チャンネルでも、DM でも同じ） */
 	public boolean canRead(long channelId, long userId) {
 		ChannelAccess channel = workspaces.findChannelAccess(channelId, userId);

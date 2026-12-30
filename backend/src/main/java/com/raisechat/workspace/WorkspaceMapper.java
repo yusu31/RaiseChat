@@ -49,7 +49,7 @@ interface WorkspaceMapper {
 	Boolean findOwnership(long workspaceId, long userId);
 
 	@Select("""
-			SELECT u.login_id, u.display_name, u.status_text, u.avatar_key IS NOT NULL,
+			SELECT u.id, u.login_id, u.display_name, u.status_text, u.avatar_key IS NOT NULL,
 			       CASE WHEN w.owner_id = u.id THEN 'OWNER' ELSE 'MEMBER' END
 			FROM workspace_members m
 			JOIN users u ON u.id = m.user_id
@@ -57,7 +57,15 @@ interface WorkspaceMapper {
 			WHERE m.workspace_id = #{workspaceId}
 			ORDER BY m.joined_at, u.id
 			""")
-	List<Member> findMembers(long workspaceId);
+	List<MemberRow> findMembers(long workspaceId);
+
+	/** どれかのワークスペースに一緒にいる人 */
+	@Select("""
+			SELECT DISTINCT b.user_id
+			FROM workspace_members a JOIN workspace_members b USING (workspace_id)
+			WHERE a.user_id = #{userId} AND b.user_id <> a.user_id
+			""")
+	List<Long> findColleagues(long userId);
 
 	@Insert("""
 			INSERT INTO workspace_members (workspace_id, user_id) VALUES (#{workspaceId}, #{userId})

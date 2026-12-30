@@ -6,6 +6,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.WebSocketHandler;
@@ -19,6 +20,11 @@ class ConnectionRegistry {
 	private static final Logger log = LoggerFactory.getLogger(ConnectionRegistry.class);
 
 	private final Map<String, WebSocketSession> connections = new ConcurrentHashMap<>();
+	private final ApplicationEventPublisher events;
+
+	ConnectionRegistry(ApplicationEventPublisher events) {
+		this.events = events;
+	}
 
 	WebSocketHandler decorate(WebSocketHandler handler) {
 		return new WebSocketHandlerDecorator(handler) {
@@ -26,14 +32,31 @@ class ConnectionRegistry {
 			public void afterConnectionEstablished(WebSocketSession session) throws Exception {
 				connections.put(session.getId(), session);
 				super.afterConnectionEstablished(session);
+				tell(session, true);
 			}
 
 			@Override
 			public void afterConnectionClosed(WebSocketSession session, CloseStatus status) throws Exception {
 				connections.remove(session.getId());
 				super.afterConnectionClosed(session, status);
+				tell(session, false);
 			}
 		};
+	}
+
+	private void tell(WebSocketSession session, boolean open) {
+		if (session.getPrincipal() != null) {
+			events.publishEvent(new ConnectionEvent(Long.parseLong(session.getPrincipal().getName()), open));
+		}
+	}
+
+	boolean isConnected(long userId) {
+		return connections.values().stream().anyMatch(ownedBy(userId));
+	}
+
+	private static Predicate<WebSocketSession> ownedBy(long userId) {
+		String name = Long.toString(userId);
+		return s -> s.getPrincipal() != null && s.getPrincipal().getName().equals(name);
 	}
 
 	/** 利用者の番号。引けなければ null */
@@ -44,7 +67,7 @@ class ConnectionRegistry {
 	}
 
 	void closeByUser(long userId) {
-		closeMatching(s -> s.getPrincipal() != null && s.getPrincipal().getName().equals(Long.toString(userId)));
+		closeMatching(ownedBy(userId));
 	}
 
 	void close(String connectionId) {
