@@ -3,10 +3,10 @@ import { Link } from 'react-router'
 import { login, register, type Me } from './api.ts'
 import PasswordField from './PasswordField.tsx'
 
-type Props = { mode: 'login' | 'register'; onLogin: (me: Me) => void }
+type Props = { mode: 'login' | 'register'; expired?: boolean; onLogin: (me: Me) => void }
 
 /** S-01 ログインと S-02 新規登録（docs/screen-design.md） */
-function AuthForm({ mode, onLogin }: Props) {
+function AuthForm({ mode, expired = false, onLogin }: Props) {
   const isRegister = mode === 'register'
   const [loginId, setLoginId] = useState('')
   const [password, setPassword] = useState('')
@@ -31,6 +31,7 @@ function AuthForm({ mode, onLogin }: Props) {
       <form className="card" onSubmit={(e) => void handleSubmit(e)}>
         <h1>RaiseChat</h1>
         <p className="lead">{isRegister ? '新規登録' : 'ログイン'}</p>
+        {expired && <p role="status">ログインが切れました。もう一度ログインしてください</p>}
         <label className="field">
           ユーザーID {isRegister && <small>半角英数字と _ の 3〜20 文字</small>}
           <input

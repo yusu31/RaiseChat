@@ -1,4 +1,4 @@
-import { Client, type IMessage, type StompSubscription } from '@stomp/stompjs'
+import { Client, ReconnectionTimeMode, type IMessage, type StompSubscription } from '@stomp/stompjs'
 import type { Message, Reaction } from './api.ts'
 
 export type RealtimeEvent =
@@ -18,6 +18,8 @@ export type RealtimeEvent =
     }
   /** つながった（つなぎ直しを含む）。届かなかった分は一覧を取り直して埋める */
   | { type: 'CONNECTED' }
+  /** 切れた。つなぎ直しに失敗するたびにも知らせる */
+  | { type: 'DISCONNECTED' }
   /** 新しく購読したチャンネルを、サーバーが受け付けた。購読の前に配られた分は一覧を取り直して埋める（#112） */
   | { type: 'SUBSCRIBED'; channelIds: number[] }
 
@@ -28,6 +30,7 @@ const csrfToken = () => decodeURIComponent(/(?:^|; )XSRF-TOKEN=([^;]*)/.exec(doc
 /** design.md §4.2 の接続。画面からは送らず、受け取るだけ */
 export function connectRealtime(onEvent: (event: RealtimeEvent) => void): Realtime {
   let wanted: number[] = []
+  let closed = false
   const subscriptions = new Map<number, StompSubscription>()
   const receive = (frame: IMessage) => onEvent(JSON.parse(frame.body) as RealtimeEvent)
   // サーバーは同じ接続から来た物を順に処理するので、この返事が来たときには、その前に送った購読が登録済み（design.md §4.2）
@@ -40,7 +43,10 @@ export function connectRealtime(onEvent: (event: RealtimeEvent) => void): Realti
 
   const client = new Client({
     brokerURL: `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`,
+    // サーバーが止まったとき、全員が短い間隔でつなぎに来ないように延ばしていく
     reconnectDelay: 2000,
+    maxReconnectDelay: 30000,
+    reconnectTimeMode: ReconnectionTimeMode.EXPONENTIAL,
     heartbeatIncoming: 10000,
     heartbeatOutgoing: 10000,
     // ログインで CSRF トークンが変わるので、つなぐたびに読み直す
@@ -53,6 +59,9 @@ export function connectRealtime(onEvent: (event: RealtimeEvent) => void): Realti
       client.subscribe('/user/queue/dm', receive)
       // 切られていた間の分は一覧を取り直して埋める。購読が受け付けられる前に取り直すと、その間に配られた分が抜ける
       whenReady(() => onEvent({ type: 'CONNECTED' }))
+    },
+    onWebSocketClose: () => {
+      if (!closed) onEvent({ type: 'DISCONNECTED' })
     },
   })
 
@@ -75,6 +84,9 @@ export function connectRealtime(onEvent: (event: RealtimeEvent) => void): Realti
       wanted = ids
       sync()
     },
-    close: () => void client.deactivate(),
+    close: () => {
+      closed = true
+      void client.deactivate()
+    },
   }
 }

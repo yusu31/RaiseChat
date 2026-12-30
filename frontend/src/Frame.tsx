@@ -4,6 +4,7 @@ import { Link, Navigate, NavLink, Route, Routes, useLocation, useMatch, useNavig
 import EmptyState from './EmptyState.tsx'
 import {
   ApiError,
+  fetchMe,
   listChannels,
   listDms,
   listMembers,
@@ -36,9 +37,11 @@ import SearchPage from './SearchPage.tsx'
 import SidebarDither from './SidebarDither.tsx'
 import { connectRealtime, type Realtime, type RealtimeEvent } from './realtime.ts'
 
-type Props = { me: Me; onChange: (me: Me) => void; onLogout: () => void }
+type Props = { me: Me; onChange: (me: Me) => void; onLogout: () => void; onExpired: () => void }
 
 const LOST = 'この場所は見られなくなりました'
+/** 切れてから知らせを出すまで。すぐに（2 秒後に）つなぎ直せたときは出さない */
+const OFFLINE_AFTER = 3000
 
 const permissionNow = () => ('Notification' in window ? Notification.permission : undefined)
 
@@ -56,7 +59,7 @@ function notify(event: Extract<RealtimeEvent, { type: 'MENTIONED' }>, open: (pat
 }
 
 /** 共通の枠（左の一覧＋上の帯）。S-03 以降の画面はこの中に出す（docs/screen-design.md） */
-function Frame({ me, onChange, onLogout }: Props) {
+function Frame({ me, onChange, onLogout, onExpired }: Props) {
   const [workspaces, setWorkspaces] = useState<Workspace[]>()
   const [error, setError] = useState('')
   const [creating, setCreating] = useState(false)
@@ -74,6 +77,7 @@ function Frame({ me, onChange, onLogout }: Props) {
   const [unread, setUnread] = useState<{ workspaceId: string; list: Unread[] }>()
   const [unreadVersion, setUnreadVersion] = useState(0)
   const [permission, setPermission] = useState(permissionNow)
+  const [offline, setOffline] = useState(false)
   const realtime = useRef<Realtime>(undefined)
   const listeners = useRef(new Set<(event: RealtimeEvent) => void>())
   // つながった直後は、一覧を取り直して購読してから、開いている画面に知らせる
@@ -106,9 +110,28 @@ function Frame({ me, onChange, onLogout }: Props) {
     )
   }, [])
 
+  const expire = useRef(onExpired)
   useEffect(() => {
+    expire.current = onExpired
+  }, [onExpired])
+
+  useEffect(() => {
+    let timer: number | undefined
     const connection = connectRealtime((event) => {
-      if (event.type === 'CONNECTED') {
+      if (event.type === 'DISCONNECTED') {
+        timer ??= window.setTimeout(() => setOffline(true), OFFLINE_AFTER)
+        // サーバーが再起動するとログインも消える。そのままでは何度つなぎ直しても断られる（AC-57）
+        fetchMe().then(
+          (user) => {
+            if (!user) expire.current()
+          },
+          // サーバーに届かない間は、つなぎ直しを待つ
+          () => {},
+        )
+      } else if (event.type === 'CONNECTED') {
+        window.clearTimeout(timer)
+        timer = undefined
+        setOffline(false)
         connected.current = true
         setChannelVersion((v) => v + 1)
       } else if (event.type === 'MEMBERSHIP_CHANGED') setChannelVersion((v) => v + 1)
@@ -120,7 +143,10 @@ function Frame({ me, onChange, onLogout }: Props) {
       }
     })
     realtime.current = connection
-    return () => connection.close()
+    return () => {
+      window.clearTimeout(timer)
+      connection.close()
+    }
   }, [tell])
 
   useEffect(() => {
@@ -226,6 +252,11 @@ function Frame({ me, onChange, onLogout }: Props) {
         <h1>{title}</h1>
         {currentWorkspace && <SearchBox key={currentWorkspace.id} workspaceId={currentWorkspace.id} />}
       </header>
+      {offline && (
+        <p className="banner" role="status">
+          接続が切れました。つなぎ直しています…
+        </p>
+      )}
       <NotificationBanner permission={permission} onChange={setPermission} />
       {notice && (
         <p className="banner" role="status">

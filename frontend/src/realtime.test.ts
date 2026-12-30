@@ -2,7 +2,15 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import { connectRealtime, type RealtimeEvent } from './realtime.ts'
 
 type Handler = (frame: { body: string }) => void
+type Options = {
+  onConnect: () => void
+  onWebSocketClose: () => void
+  reconnectDelay: number
+  maxReconnectDelay: number
+  reconnectTimeMode: number
+}
 type Fake = {
+  options: Options
   connected: boolean
   onConnect: () => void
   subscribed: string[]
@@ -16,8 +24,10 @@ type Fake = {
 let fake: Fake
 // new で呼ばれると、返した物が Client の代わりになる
 vi.mock('@stomp/stompjs', () => ({
-  Client: function (options: { onConnect: () => void }) {
+  ReconnectionTimeMode: { LINEAR: 0, EXPONENTIAL: 1 },
+  Client: function (options: Options) {
     fake = {
+      options,
       connected: false,
       onConnect: options.onConnect,
       subscribed: [],
@@ -87,4 +97,19 @@ test('新しいチャンネルが無いときは、受け付け済みの返事�
   realtime.setChannels([])
   expect(fake.subscribed).toEqual([])
   expect(events.filter((e) => e.type === 'SUBSCRIBED')).toHaveLength(1)
+})
+
+test('切れるたびに DISCONNECTED を知らせ、自分で閉じた後は知らせない', () => {
+  const realtime = connect()
+  fake.options.onWebSocketClose()
+  fake.options.onWebSocketClose()
+  expect(events).toEqual([{ type: 'DISCONNECTED' }, { type: 'DISCONNECTED' }])
+  realtime.close()
+  fake.options.onWebSocketClose()
+  expect(events).toHaveLength(2)
+})
+
+test('つなぎ直しは 2 秒から始めて 2 倍ずつ延ばし、30 秒で頭打ちにする', () => {
+  connect()
+  expect(fake.options).toMatchObject({ reconnectDelay: 2000, maxReconnectDelay: 30000, reconnectTimeMode: 1 })
 })
