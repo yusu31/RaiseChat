@@ -59,7 +59,7 @@ import org.springframework.web.socket.messaging.WebSocketStompClient;
 
 /** 本番の接続の設定で、REST の書き込みから画面に届くまでを確かめる（design.md §4.2・ADR-0009） */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-		properties = "server.tomcat.background-processor-delay=1s")
+		properties = { "server.tomcat.background-processor-delay=1s", "raisechat.presence.offline-after=1s" })
 @Import({ PostgresTestConfig.class, RealtimeTest.Sessions.class, RealtimeTest.SlowBroker.class })
 class RealtimeTest {
 
@@ -181,6 +181,12 @@ class RealtimeTest {
 			return response.statusCode();
 		}
 
+		String members() throws Exception {
+			var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/workspaces/" + workspace + "/members"))
+					.header("Cookie", cookieHeader()).build();
+			return http.send(request, HttpResponse.BodyHandlers.ofString()).body();
+		}
+
 		String credentials() {
 			return "{\"loginId\":\"" + loginId + "\",\"password\":\"" + PASSWORD + "\"}";
 		}
@@ -277,7 +283,13 @@ class RealtimeTest {
 
 		/** 目印を除いた通知 */
 		List<String> events() {
-			return received.stream().filter(m -> m.startsWith("{")).toList();
+			return received.stream().filter(m -> m.startsWith("{") && !m.contains("PRESENCE_CHANGED")).toList();
+		}
+
+		/** その人の在席の知らせ（オンラインなら true）を届いた順に */
+		List<Boolean> presenceOf(Browser browser) {
+			return received.stream().filter(m -> m.contains("PRESENCE_CHANGED") && m.contains("\"" + browser.loginId + "\""))
+					.map(m -> m.contains("\"online\":true")).toList();
 		}
 
 		@Override
@@ -432,7 +444,7 @@ class RealtimeTest {
 		assertThat(listener.events().get(0)).contains("MESSAGE_CREATED", "hello");
 		assertThat(listener.events().get(1)).contains("MESSAGE_UPDATED", "changed");
 		assertThat(listener.events().get(2)).contains("MESSAGE_DELETED").doesNotContain("changed", "hello");
-		assertThat(silent.received).isEmpty();
+		assertThat(silent.events()).isEmpty();
 	}
 
 	@Test
@@ -501,7 +513,57 @@ class RealtimeTest {
 		await("増えた分", () -> mine.events().size() == 2);
 		Thread.sleep(300);
 		assertThat(mine.events()).hasSize(2);
-		assertThat(other.received).isEmpty();
+		assertThat(other.events()).isEmpty();
+	}
+
+	/** AC-58〜AC-60。最後の 1 本が切れて、猶予（ここでは 1 秒）が過ぎてからオフライン */
+	@Test
+	void 在席は最初の接続と最後の切断で同じワークスペースの人にだけ届く() throws Exception {
+		Browser target = outsideChannel();
+		Tab colleague = outsideChannel().open("/user/queue/notifications", "/app/ready");
+		Tab stranger = login().open("/user/queue/notifications", "/app/ready");
+		await("購読", () -> colleague.received.contains("ready") && stranger.received.contains("ready"));
+
+		Tab first = target.open();
+		Tab second = target.open();
+		await("オンライン", () -> colleague.presenceOf(target).equals(List.of(true)));
+		assertThat(target.members()).contains("\"loginId\":\"" + target.loginId + "\"").contains("\"online\":true");
+
+		first.disconnect();
+		Thread.sleep(1500);
+		assertThat(colleague.presenceOf(target)).as("1 つ残っていればオンラインのまま").containsExactly(true);
+
+		second.disconnect();
+		await("オフライン", () -> colleague.presenceOf(target).equals(List.of(true, false)));
+		assertThat(stranger.received).containsExactly("ready");
+	}
+
+	@Test
+	void 再読み込みですぐつなぎ直したときは在席を知らせない() throws Exception {
+		Browser target = outsideChannel();
+		Tab colleague = outsideChannel().open("/user/queue/notifications", "/app/ready");
+		await("購読", () -> colleague.received.contains("ready"));
+		Tab before = target.open();
+		await("オンライン", () -> colleague.presenceOf(target).size() == 1);
+		before.disconnect();
+		Thread.sleep(300);
+		target.open();
+		Thread.sleep(1500);
+		assertThat(colleague.presenceOf(target)).containsExactly(true);
+	}
+
+	@Test
+	void 退出させられた人の在席はもう届かない() throws Exception {
+		Browser owner = owner();
+		Browser target = outsideChannel();
+		Tab colleague = owner.open("/user/queue/notifications", "/app/ready");
+		await("購読", () -> colleague.received.contains("ready"));
+		target.open();
+		await("オンライン", () -> colleague.presenceOf(target).size() == 1);
+		assertThat(owner.send("DELETE", "/api/workspaces/" + workspace + "/members/" + target.loginId, null))
+				.isEqualTo(204);
+		Thread.sleep(2000);
+		assertThat(colleague.presenceOf(target)).containsExactly(true);
 	}
 
 	@Test
@@ -554,7 +616,7 @@ class RealtimeTest {
 		assertThat(owner.send("POST", "/api/channels/" + channel + "/members",
 				"{\"loginId\":\"" + invited.loginId + "\"}")).isEqualTo(201);
 		await("通知", () -> tab.received.stream().anyMatch(m -> m.contains("MEMBERSHIP_CHANGED")));
-		assertThat(other.received).isEmpty();
+		assertThat(other.events()).isEmpty();
 	}
 
 	@Test

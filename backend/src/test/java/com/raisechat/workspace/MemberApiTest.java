@@ -119,6 +119,7 @@ class MemberApiTest {
 					.andExpect(jsonPath("$[1].statusText").value("作業中"))
 					.andExpect(jsonPath("$[1].hasAvatar").value(false))
 					.andExpect(jsonPath("$[1].role").value("MEMBER"))
+					.andExpect(jsonPath("$[1].online").value(false))
 					.andExpect(jsonPath("$[1].passwordHash").doesNotExist());
 		}
 	}
