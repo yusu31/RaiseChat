@@ -77,3 +77,35 @@ test('相手が画面を開くとオンライン、閉じるとオフライン�
   await member.close()
   await expect(row.getByText('オフライン')).toBeAttached({ timeout: 10_000 })
 })
+
+test('入力中が相手にだけ出て、送ると消え、やめても数秒で消える', async ({ browser }) => {
+  const memberId = newId('e2et')
+  const ownerId = newId('e2eu')
+  const owner = await signUp(browser, ownerId)
+  const member = await signUp(browser, memberId)
+  const { channelId, path } = await workspaceWithChannel(owner, [memberId])
+  await api(member, 'PUT', `/api/channels/${channelId}/membership`)
+  await owner.goto(path)
+  await member.goto(path)
+  await expect(member.getByText('まだメッセージがありません')).toBeVisible()
+  const box = owner.getByLabel('メッセージ', { exact: true })
+  const note = member.getByText(`${ownerId} が入力中…`)
+
+  // 購読が済む前に打った分は届かないので、出るまで打つ
+  await expect(async () => {
+    await box.pressSequentially('あ')
+    await expect(note).toBeVisible({ timeout: 1000 })
+  }).toPass({ timeout: 15_000 })
+  await expect(owner.getByText(/が入力中…/)).toHaveCount(0)
+
+  await box.press('Enter')
+  await expect(member.getByText(/^あ+$/)).toBeVisible()
+  await expect(note).toHaveCount(0)
+
+  // 送った直後は間引かれることがあるので、少し空けてから打つ
+  await owner.waitForTimeout(2500)
+  await box.fill('書きかけ')
+  await expect(note).toBeVisible()
+  await expect(note).toHaveCount(0, { timeout: 7000 })
+  await expect(member.getByText('書きかけ')).toHaveCount(0)
+})

@@ -15,6 +15,7 @@ vi.mock('./realtime.ts', () => ({
     closed = false
     return {
       setChannels: (ids: number[]) => (subscribed = ids),
+      typing: () => {},
       close: () => (closed = true),
     }
   },

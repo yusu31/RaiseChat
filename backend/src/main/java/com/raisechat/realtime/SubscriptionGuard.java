@@ -10,7 +10,7 @@ import org.springframework.messaging.simp.SimpMessageType;
 import org.springframework.messaging.support.ChannelInterceptor;
 import org.springframework.stereotype.Component;
 
-/** 入口の確認: 決まった 4 つの形の購読だけを通し、画面からの SEND はすべて断る（design.md §4.2） */
+/** 入口の確認: 決まった 4 つの形の購読と、入力中の SEND だけを通す（design.md §4.2・ADR-0015） */
 @Component
 class SubscriptionGuard implements ChannelInterceptor {
 
@@ -26,8 +26,9 @@ class SubscriptionGuard implements ChannelInterceptor {
 	@Override
 	public Message<?> preSend(Message<?> message, MessageChannel channel) {
 		var headers = SimpMessageHeaderAccessor.wrap(message);
-		if (headers.getMessageType() == SimpMessageType.MESSAGE) {
-			throw new MessageDeliveryException("SEND は受け付けない");
+		// 送ってよい相手かは TypingController が確かめて、だめなら捨てる
+		if (headers.getMessageType() == SimpMessageType.MESSAGE && !Destinations.isTyping(headers.getDestination())) {
+			throw new MessageDeliveryException("この宛先への SEND は受け付けない");
 		}
 		if (headers.getMessageType() == SimpMessageType.SUBSCRIBE && !allowed(headers)) {
 			throw new MessageDeliveryException("この宛先は購読できない");

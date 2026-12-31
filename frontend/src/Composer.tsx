@@ -12,10 +12,14 @@ type Props = {
   label: string
   /** 添付は親のメッセージにだけ付く（design.md §4.1） */
   attachable?: boolean
+  /** 空でない文を打つたびに呼ぶ */
+  onTyped?: () => void
+  /** 送信ボタンの左に出す文（入力中の人） */
+  note?: string
   onSent: (message: Message) => void
 }
 
-function Composer({ channelId, parentId, label, attachable = false, onSent }: Props) {
+function Composer({ channelId, parentId, label, attachable = false, onTyped, note, onSent }: Props) {
   const [body, setBody] = useState('')
   const [files, setFiles] = useState<File[]>([])
   const [error, setError] = useState('')
@@ -99,7 +103,10 @@ function Composer({ channelId, parentId, label, attachable = false, onSent }: Pr
         aria-label={label}
         placeholder={`${label}を書く（Enter で送信・Shift+Enter で改行）`}
         value={body}
-        onChange={(e) => setBody(e.target.value)}
+        onChange={(e) => {
+          setBody(e.target.value)
+          if (e.target.value.trim()) onTyped?.()
+        }}
         onKeyDown={handleKeyDown}
       />
       <div className="composer-foot">
@@ -109,6 +116,9 @@ function Composer({ channelId, parentId, label, attachable = false, onSent }: Pr
             <input type="file" multiple aria-label="ファイルを添付" onChange={choose} />
           </label>
         )}
+        <span className="typing" aria-live="polite">
+          {note}
+        </span>
         <button className="btn" disabled={sending}>
           <SendHorizontal key={flights} className={flights ? 'icon fly' : 'icon'} aria-hidden />
           送信

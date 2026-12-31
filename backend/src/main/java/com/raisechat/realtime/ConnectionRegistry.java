@@ -38,8 +38,8 @@ class ConnectionRegistry {
 			@Override
 			public void afterConnectionClosed(WebSocketSession session, CloseStatus status) throws Exception {
 				connections.remove(session.getId());
-				super.afterConnectionClosed(session, status);
 				tell(session, false);
+				super.afterConnectionClosed(session, status);
 			}
 		};
 	}

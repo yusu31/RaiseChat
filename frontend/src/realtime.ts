@@ -7,6 +7,7 @@ export type RealtimeEvent =
   | { type: 'REPLY_COUNT_CHANGED'; channelId: number; messageId: number; replyCount: number }
   | { type: 'REACTIONS_CHANGED'; channelId: number; messageId: number; reactions: Reaction[] }
   | { type: 'MEMBERSHIP_CHANGED' }
+  | { type: 'TYPING'; channelId: number; loginId: string; displayName: string }
   | { type: 'PRESENCE_CHANGED'; loginId: string; online: boolean }
   | {
       type: 'MENTIONED'
@@ -24,11 +25,11 @@ export type RealtimeEvent =
   /** 新しく購読したチャンネルを、サーバーが受け付けた。購読の前に配られた分は一覧を取り直して埋める（#112） */
   | { type: 'SUBSCRIBED'; channelIds: number[] }
 
-export type Realtime = { setChannels: (ids: number[]) => void; close: () => void }
+export type Realtime = { setChannels: (ids: number[]) => void; typing: (channelId: number) => void; close: () => void }
 
 const csrfToken = () => decodeURIComponent(/(?:^|; )XSRF-TOKEN=([^;]*)/.exec(document.cookie)?.[1] ?? '')
 
-/** design.md §4.2 の接続。画面からは送らず、受け取るだけ */
+/** design.md §4.2 の接続。画面から送るのは、保存しない入力中だけ（ADR-0015） */
 export function connectRealtime(onEvent: (event: RealtimeEvent) => void): Realtime {
   let wanted: number[] = []
   let closed = false
@@ -84,6 +85,9 @@ export function connectRealtime(onEvent: (event: RealtimeEvent) => void): Realti
     setChannels: (ids) => {
       wanted = ids
       sync()
+    },
+    typing: (channelId) => {
+      if (client.connected) client.publish({ destination: `/app/channels/${channelId}/typing` })
     },
     close: () => {
       closed = true

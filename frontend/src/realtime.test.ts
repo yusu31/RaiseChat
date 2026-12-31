@@ -11,6 +11,8 @@ type Options = {
 }
 type Fake = {
   options: Options
+  published: { destination: string }[]
+  publish: (frame: { destination: string }) => void
   connected: boolean
   onConnect: () => void
   subscribed: string[]
@@ -28,6 +30,8 @@ vi.mock('@stomp/stompjs', () => ({
   Client: function (options: Options) {
     fake = {
       options,
+      published: [],
+      publish: (frame) => fake.published.push(frame),
       connected: false,
       onConnect: options.onConnect,
       subscribed: [],
@@ -112,4 +116,13 @@ test('切れるたびに DISCONNECTED を知らせ、自分で閉じた後は知
 test('つなぎ直しは 2 秒から始めて 2 倍ずつ延ばし、30 秒で頭打ちにする', () => {
   connect()
   expect(fake.options).toMatchObject({ reconnectDelay: 2000, maxReconnectDelay: 30000, reconnectTimeMode: 1 })
+})
+
+test('入力中は宛先だけを送り、つながっていないときは送らない', () => {
+  const realtime = connect()
+  realtime.typing(10)
+  expect(fake.published).toEqual([{ destination: '/app/channels/10/typing' }])
+  fake.connected = false
+  realtime.typing(10)
+  expect(fake.published).toHaveLength(1)
 })

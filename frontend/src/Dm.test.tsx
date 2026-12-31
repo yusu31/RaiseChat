@@ -10,7 +10,7 @@ let subscribed: number[] = []
 vi.mock('./realtime.ts', () => ({
   connectRealtime: (onEvent: (event: RealtimeEvent) => void) => {
     emit = onEvent
-    return { setChannels: (ids: number[]) => (subscribed = ids), close: () => {} }
+    return { setChannels: (ids: number[]) => (subscribed = ids), close: () => {}, typing: () => {} }
   },
 }))
 

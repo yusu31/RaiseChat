@@ -428,6 +428,75 @@ class RealtimeTest {
 		assertThat(listener.received).doesNotContain("forged");
 	}
 
+	private static String typing(long channelId) {
+		return "/app/channels/" + channelId + "/typing";
+	}
+
+	/** ほかの SEND は今までどおり断る（ADR-0015） */
+	@ParameterizedTest
+	@ValueSource(strings = { "/app/ready", "/app/channels/1", "/app/channels/01/typing", "/app/channels/*/typing",
+			"/app/channels/1/typing/x", "/user/queue/dm", "/queue/dm" })
+	void 入力中でない宛先へのSENDは断る(String destination) throws Exception {
+		Tab sender = member().open();
+		sender.session.send(destination, new byte[0]);
+		await("断る " + destination, sender::closed);
+	}
+
+	/** AC-61・AC-63・AC-64 */
+	@Test
+	void 入力中は参加者にだけ届き書きかけの文も保存も無い() throws Exception {
+		Browser writer = member();
+		Tab listener = subscribed(member());
+		Browser outside = outsideChannel();
+		Tab outsideTab = outside.open("/user/queue/notifications", "/user/queue/dm");
+		Tab sender = writer.open();
+		sender.session.send(typing(channel), "書きかけの文".getBytes(StandardCharsets.UTF_8));
+		await("届く", () -> listener.events().size() == 1);
+		assertThat(listener.events().get(0)).contains("\"type\":\"TYPING\"", "\"channelId\":" + channel, writer.loginId)
+				.doesNotContain("書きかけ");
+
+		// 参加していない人の分は捨てる。接続は切らない（退出した直後の 1 通で切れないように）
+		outsideTab.session.send(typing(channel), new byte[0]);
+		// すぐの 2 通目は間引く
+		sender.session.send(typing(channel), new byte[0]);
+		Thread.sleep(500);
+		assertThat(listener.events()).hasSize(1);
+		assertThat(outsideTab.events()).isEmpty();
+		assertThat(outsideTab.closed()).isFalse();
+		assertThat(sender.closed()).isFalse();
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM messages", Long.class)).isZero();
+	}
+
+	@Test
+	void DMの入力中は相手にだけ届き相手が退出したら配らない() throws Exception {
+		Browser owner = owner();
+		Browser sender = outsideChannel();
+		Browser partner = outsideChannel();
+		assertThat(sender.send("POST", "/api/workspaces/" + workspace + "/dms",
+				"{\"loginId\":\"" + partner.loginId + "\"}")).isEqualTo(201);
+		long dm = jdbc.queryForObject("SELECT id FROM channels WHERE kind = 'DM'", Long.class);
+		Tab mine = sender.open("/user/queue/dm", "/app/ready");
+		Tab theirs = partner.open("/user/queue/dm", "/app/ready");
+		Tab other = owner.open("/user/queue/dm", "/app/ready");
+		await("購読", () -> List.of(mine, theirs, other).stream().allMatch(t -> t.received.contains("ready")));
+
+		// 当事者でないオーナーの分は捨てる
+		other.session.send(typing(dm), new byte[0]);
+		mine.session.send(typing(dm), new byte[0]);
+		await("相手に届く", () -> theirs.events().size() == 1);
+		assertThat(theirs.events().get(0)).contains("TYPING", sender.loginId);
+		Thread.sleep(300);
+		assertThat(theirs.events()).hasSize(1);
+		assertThat(mine.events()).isEmpty();
+		assertThat(other.events()).isEmpty();
+
+		jdbc.update("DELETE FROM workspace_members WHERE user_id = ?", partner.userId);
+		Thread.sleep(2000);
+		mine.session.send(typing(dm), new byte[0]);
+		Thread.sleep(500);
+		assertThat(theirs.events()).hasSize(1);
+	}
+
 	@Test
 	void 投稿と編集と削除が参加者に届き削除は本文を載せない() throws Exception {
 		Browser author = member();
