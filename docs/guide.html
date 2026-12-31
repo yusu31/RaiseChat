@@ -187,7 +187,8 @@ dialog.zoom img{max-width:96vw;max-height:94vh;border-radius:8px;display:block}
     <ul>
       <li><b>左</b>: ワークスペースの切り替え・チャンネル（🔒 は非公開）・DM・メンバー・自分（オーナーには「アイコンを編集」でワークスペースの絵と色を選ぶ項目もある）。読んでいない数が青い札で出る（写真の「雑談 2」）</li>
       <li><b>中央</b>: メッセージ。新しい順に 50 件、上へ戻ると前の 50 件</li>
-      <li><b>下</b>: 入力欄。<kbd>Enter</kbd> で送信、<kbd>Shift</kbd>+<kbd>Enter</kbd> で改行。📎 で画像・動画・PDF などを添付（10MB まで）。PDF は名前を押すと新しいタブで開き、右の矢印で保存する</li>
+      <li><b>下</b>: 入力欄。<kbd>Enter</kbd> で送信、<kbd>Shift</kbd>+<kbd>Enter</kbd> で改行。📎 で画像・動画・PDF などを添付（10MB まで）。PDF は名前を押すと新しいタブで開き、右の矢印で保存する。相手が打っている間は、欄の下の段に「○○ が入力中…」と出る（数秒で消える）</li>
+      <li><b>上</b>: サーバーとの接続が切れて 3 秒戻らないと「接続が切れました。つなぎ直しています…」と出る。戻ると消え、切れていた間の投稿も出る</li>
     </ul>
     <ol>
       <li>書いて送ると、同じチャンネルの人の画面に<b>再読み込みなしで</b>出る</li>
@@ -242,7 +243,7 @@ dialog.zoom img{max-width:96vw;max-height:94vh;border-radius:8px;display:block}
   <div>
     <h3><span class="id">S-07</span>メンバー一覧</h3>
     <ol>
-      <li>アバター・表示名・<code>@ID</code>・ステータス・役割が並ぶ</li>
+      <li>アバター・表示名・<code>@ID</code>・ステータス・役割が並ぶ。アバターの右上の点が在席で、塗りがオンライン、枠だけがオフライン（左の DM の一覧も同じ）</li>
       <li><span class="role owner">オーナー</span>だけ「招待する」（相手のユーザーID を入れる）と、自分以外の行の「退出させる」が出る</li>
       <li>退出させると、その人はこのワークスペースのチャンネルもメッセージも見られなくなる（すぐ接続が切れる）</li>
     </ol>
@@ -293,7 +294,7 @@ dialog.zoom img{max-width:96vw;max-height:94vh;border-radius:8px;display:block}
 
 <!-- ============================================================ -->
 <h2 id="arch"><span class="no">03</span>仕組みの図</h2>
-<p class="lead">道は 2 本あります。<b>書く・読む</b>は HTTP の <code>/api</code>（REST）、<b>知らせを受け取る</b>は WebSocket の <code>/ws</code>（STOMP）。画面から WebSocket で書き込むことはしません。</p>
+<p class="lead">道は 2 本あります。<b>書く・読む</b>は HTTP の <code>/api</code>（REST）、<b>知らせを受け取る</b>は WebSocket の <code>/ws</code>（STOMP）。画面から WebSocket で送るのは、保存しない「入力中」だけです。</p>
 <div class="fig" id="fig-arch"></div>
 <div class="grid2">
   <div class="card"><b>手元（開発）</b><br>Vite の開発サーバー（5173）が画面を配り、<code>/api</code> と <code>/ws</code> を Spring Boot（8080）へ中継する。DB は Docker の PostgreSQL 18（5432）。添付はディスクに置く。</div>
@@ -307,6 +308,7 @@ dialog.zoom img{max-width:96vw;max-height:94vh;border-radius:8px;display:block}
   <tr><td>AccessPolicy</td><td>権限の判定を 1 か所に集めたもの（③）</td><td><code>workspace/AccessPolicy.java</code></td></tr>
   <tr><td>MyBatis の Mapper</td><td>SQL を書いて DB を読み書きする</td><td><code>*/…Mapper.java</code></td></tr>
   <tr><td>RealtimeSender と内蔵ブローカー</td><td>書き込みが確定したら、購読している画面へ知らせを配る（②）</td><td><code>realtime/</code></td></tr>
+  <tr><td>Presence・TypingController</td><td>在席（接続が 1 本でもあればオンライン）と、入力中を配る。どちらも DB に保存しない</td><td><code>realtime/</code></td></tr>
   <tr><td>SubscriptionGuard・DeliveryGuard</td><td>購読の入口と、届ける直前の 2 か所で「読んでよい人か」を確かめる（④）</td><td><code>realtime/</code></td></tr>
 </table>
 
@@ -358,7 +360,7 @@ dialog.zoom img{max-width:96vw;max-height:94vh;border-radius:8px;display:block}
   </ol>
   <div class="why">
     <div><b>確定してから配る理由</b>途中でエラーになって取り消された投稿が、相手の画面にだけ出てしまうのを防ぐ（<code>@TransactionalEventListener</code>）</div>
-    <div><b>書き込みを REST にする理由</b>入力の確認・権限・エラーの返し方を 1 つの道にまとめられる。WebSocket は受け取り専用（SEND は断る）</div>
+    <div><b>書き込みを REST にする理由</b>入力の確認・権限・エラーの返し方を 1 つの道にまとめられる。WebSocket で送れるのは、保存も答えも要らない「入力中」だけ（ほかの SEND は断る。ADR-0015）</div>
     <div><b>取りこぼしの対策（#112）</b>参加の直後やつなぎ直しの後は、サーバーの「受け付け済み」（<code>/app/ready</code>）の返事を待ってから一覧を取り直す。読み込みの途中に届いた知らせは、ためて答えに重ねる</div>
   </div>
   <p class="where">コード: <code>message/MessageController.java</code>（create・post・publish）・<code>realtime/RealtimeSender.java</code>・<code>realtime/DeliveryGuard.java</code>・<code>realtime/ReadyController.java</code>／画面 <code>frontend/src/realtime.ts</code>・<code>Messages.tsx</code>・<code>messageList.ts</code></p>
@@ -367,6 +369,8 @@ dialog.zoom img{max-width:96vw;max-height:94vh;border-radius:8px;display:block}
     <details><summary>Q1. なぜ「保存したらすぐ配る」ではなく「確定したら配る」？</summary>保存のあとでエラーが起きると、DB の書き込みは取り消される。先に配っていると、DB に無い投稿が相手の画面にだけ残る。確定してから配れば、画面と DB が食い違わない。</details>
     <details><summary>Q2. 相手が別のチャンネルを開いていても、未読の数が増えるのはなぜ？</summary>画面は、参加している全部のチャンネルの <code>/topic/channels/{id}</code> を最初に購読しているから。開いていないチャンネルの知らせが来たら、未読の数を取り直す。</details>
     <details><summary>Q3. 参加した直後の投稿を取りこぼした原因と、直し方は？</summary>原因は 2 つあった。①購読がサーバーに登録される前に配られた。→ サーバーが受け取りを 1 本の列で順に処理し、<code>/app/ready</code> に返事をする。画面は返事が来てから一覧を取り直す。②一覧の読み込みの途中に届いた知らせが、読み込みの答えで上書きされた。→ 途中の知らせをためておき、答えに重ねる。</details>
+    <details><summary>Q4. 在席は、どうやって「いる」「いない」を決めている？</summary>その人の WebSocket の接続を数える。1 本でもあればオンライン。タブを 2 つ開いていたら、最後の 1 つが切れるまでオンラインのまま。切れてもすぐには決めず 5 秒待つので、再読み込みでは点滅しない。知らせるのは同じワークスペースの人だけ（ADR-0015）。</details>
+    <details><summary>Q5. サーバーが再起動したら、画面はどうなる？</summary>接続が切れ、画面は 2 秒・4 秒・8 秒…（上限 30 秒）と間隔を延ばしてつなぎ直す。ログインの記録はサーバーのメモリにあるので再起動で消える。画面は切れたときに <code>/api/me</code> を呼び、401 なら「ログインが切れました」と出してログイン画面へ移す。</details>
   </div>
 </section>
 
@@ -458,7 +462,7 @@ dialog.zoom img{max-width:96vw;max-height:94vh;border-radius:8px;display:block}
 <dl class="terms">
   <dt>REST<small>Representational State Transfer</small></dt><dd>「状態をやりとりする」。URL で物を指し、GET（読む）・POST（作る）・PATCH（直す）・DELETE（消す）で操作する HTTP の使い方。RaiseChat の書き込みと読み出しは全部これ。知らせの受け取りは WebSocket が受け持つ。</dd>
   <dt>WebSocket<small>web + socket（差し込み口）</small></dt><dd>ブラウザとサーバーをつなぎっぱなしにする通信。HTTP は「画面が聞いたら答える」だけだが、これはサーバーから好きなときに送れる。再読み込みなしで届くのはこのおかげ。</dd>
-  <dt>STOMP<small>Simple Text Oriented Messaging Protocol</small></dt><dd>WebSocket の上で使う「宛先つきの手紙」の決まり。<code>SUBSCRIBE</code>（この宛先を受け取りたい）・<code>MESSAGE</code>（届いた）など。Spring の内蔵ブローカーと、画面の <code>@stomp/stompjs</code> がこれで話す。</dd>
+  <dt>STOMP<small>Simple Text Oriented Messaging Protocol</small></dt><dd>WebSocket の上で使う「宛先つきの手紙」の決まり。<code>SUBSCRIBE</code>（この宛先を受け取りたい）・<code>MESSAGE</code>（届いた）・<code>SEND</code>（送る。RaiseChat では入力中だけ）など。Spring の内蔵ブローカーと、画面の <code>@stomp/stompjs</code> がこれで話す。</dd>
   <dt>ブローカー<small>broker（仲介人）</small></dt><dd>だれがどの宛先を購読しているかを覚えていて、宛先に届いた知らせを購読者へ配る係。RaiseChat は Spring の内蔵の物（サーバーのメモリ）を使う。そのため、公開でもサーバーは 1 台。</dd>
   <dt>セッション<small>session（ひと続きの時間）</small></dt><dd>ログインしてからログアウトするまでの「ひと続き」。サーバーが番号を発行して Cookie で渡し、番号から「だれか」を引く。WebSocket の接続も同じ番号でだれかを決める。</dd>
   <dt>CSRF<small>Cross-Site Request Forgery</small></dt><dd>「よそのサイトからの、なりすましの送信」。Cookie は勝手に付くので、合言葉をヘッダーに写させて見分ける（①）。</dd>
@@ -594,7 +598,7 @@ function sequence(id, lanes, steps, cap) {
   const pub = [['CloudFront', 'HTTPS の入口'], ['ALB', '/api・/ws を中継'], ['ECS Fargate', 'Spring Boot 1 つ'], ['RDS', 'PostgreSQL']]
   pub.forEach(([t, sub], i) => { box(s, 20 + i * 180, 390, 150, 52, t, sub, { fill: C.surface }); if (i) line(s, 20 + i * 180 - 30, 416, 20 + i * 180 - 2, 416, { color: C.muted, marker: 'am' }) })
   label(s, 20, 465, '画面のファイルと添付は S3 に置く（画面のファイルは CloudFront が直接配る）', { anchor: 'start', size: 12, color: C.muted })
-  el.appendChild(s); caption(el, '青い矢印は書く・読む（REST）と配る流れ、水色は知らせ（WebSocket）。画面から WebSocket へは購読（SUBSCRIBE）しか送らない。')
+  el.appendChild(s); caption(el, '青い矢印は書く・読む（REST）と配る流れ、水色は知らせ（WebSocket）。画面から WebSocket へ送るのは、購読（SUBSCRIBE）と入力中の SEND だけ。')
 })()
 
 // ---------- 主な処理の図 ----------
